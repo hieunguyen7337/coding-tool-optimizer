@@ -418,6 +418,10 @@ ships.
 - *No pack name in a shipped file.* The lean kit refuses any file that contains a skill-pack folder name, so a file
   name that began with a pack's folder name failed `test_lane_main` (2026-11-24.1; the review-risk override is now
   `.review-risk.json`). Name packs in notes by what they do, never by folder.
+- *Re-run a model check's ablation after changing how it receives its inputs.* The keep check's prompt was tested
+  with Haiku reading the files through tools. Passing the same files inline raised holds on untouched briefs from 0 of
+  6 to 4 of 6, all of them on release-wide ledger promises (2026-12-05.1, FINDINGS §22). The same words are a new
+  check once the delivery changes.
 - *Check where a cloud run lands, not what the web picker shows.* An uploaded setup script looked live, but CLI cloud
   sessions ran on `cloud_default` until `remote.defaultEnvironmentId` was set (2026-11-24.2). After any environment
   change, run one verify that prints `$CLAUDE_CODE_REMOTE_ENVIRONMENT_TYPE` and the setup log's last line.

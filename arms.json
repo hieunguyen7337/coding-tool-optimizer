@@ -1546,17 +1546,15 @@
       ]
     },
     {
-      "status": "active",
-      "weight": 1.0,
+      "status": "retired",
+      "weight": 0,
       "prior_pct": 0.3,
       "prior_usable": 0.7,
       "lane": "grok",
       "model": "grok-4.7-build-fast",
       "effort": "low",
-      "classes": [
-        "mechanical",
-        "review"
-      ]
+      "classes": [],
+      "reason": "2026-12-05: the grok CLI rejects the id (unknown model id; `grok models` lists only grok-4.7), so every pick failed before starting"
     },
     {
       "status": "manual",

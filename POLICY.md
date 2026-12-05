@@ -1,7 +1,7 @@
 # Coding Tool Optimizer: usage policy
 
-Coding Tool Optimizer version: 2026-11-24.2. Installed at `~/.claude/usage-optimizer/`. This file is shared by every machine.
-Claude Usage Optimizer version: 2026-11-24.2. (The kit's name until 2026-11-16.3; this line lets older installs find this release.)
+Coding Tool Optimizer version: 2026-12-05.1. Installed at `~/.claude/usage-optimizer/`. This file is shared by every machine.
+Claude Usage Optimizer version: 2026-12-05.1. (The kit's name until 2026-11-16.3; this line lets older installs find this release.)
 Machine-specific rules (project dispatchers, locked lanes, local paths) belong in
 `~/.claude/CLAUDE.md` above the import line, and they win when the two conflict.
 On Amp or Codex CLI, read that platform's notes first (`~/.claude/usage-optimizer/platforms/<amp|codex>/PLATFORM.md`):
@@ -180,7 +180,7 @@ per-lane gotchas are in `~/.claude/usage-optimizer/LANES.md`.
 | astra | gpt-6-astra (codex-cli ≥ 0.159.1) | The same window, 100x luna per token | A second frontier view |
 | gemini | gemini-3.8-flash low/medium/high (agy); gemini-4-hydrogen low–xhigh at Sonnet level (the owner, 2026-11-14), manual until `agy models` lists it (from 2026-11-13.2; agy 1.5.8 did not on 2026-11-14, nor Argon or Carbon) | Google AI Pro, $0; at least about 100M tokens/week | Non-sensitive work only (consumer data terms) |
 | cursor | Cursor CLI (`cursor-agent -p`): grok-4.7 low–xhigh (composer retired by the owner; gpt-5.6-sol is outside the plan) | The owner's Cursor subscription; no account-wide meter (priced from priors) | Private code allowed while Cursor's privacy mode is on; never a `(NO ZDR)` or `claude-*` model (from 2026-11-07.1) |
-| grok | Grok Build CLI (`grok -p`): grok-4.7 low/medium/high, grok-4.7-build-fast | The owner's grok.com subscription; no account-wide meter; each run records its own cost | Non-sensitive work only, like gemini, until the owner confirms grok.com does not train on it (from 2026-11-07.1) |
+| grok | Grok Build CLI (`grok -p`): grok-4.7 low/medium/high (grok-4.7-build-fast retired 2026-12-05: the CLI no longer knows it) | The owner's grok.com subscription; no account-wide meter; each run records its own cost | Non-sensitive work only, like gemini, until the owner confirms grok.com does not train on it (from 2026-11-07.1) |
 | haiku | claude-haiku-5-5 (`claude -p`) | The Claude plan; list price 1/40 of Opus | The cheap Claude worker |
 | sonnet | claude-sonnet-5-5 (`claude -p`) | The Claude plan | |
 | opus | claude-opus-5-5 (`claude -p`) | The Claude plan; the dearest worker | Measured, not assumed |
@@ -589,6 +589,9 @@ the other providers' lanes, the Fable advisor and publishing.
   and say so in your next report.
 - **Isolate parallel editors.** Each subagent that edits files works in its own checkout (worktree isolation, or a
   `git worktree add` directory) and returns a four-part report of at most 60 lines.
+- **Keep what works.** When the repository has a committed `.kit/keep.md`, run `lane keep check -C . -b <brief>` on
+  every brief before a subagent gets it, fix the brief on a HOLD (exit 9), and read its NOTE lines. Write commitments to the owner into
+  `.kit/promises.md` as you make them (Keep what already works).
 - **Review every diff yourself.** Run the gates in this VM (Docker works); a worker's "tests pass" is a claim. Start
   a second reader on your platform's smallest model that tries to refute the diff, and read what it finds. Record one
   outcome: accepted, fixed, rework or rejected. Send a unit back for rework once, then take it back yourself.
@@ -773,6 +776,35 @@ a serializer (`jq -n`, `json.dumps`): on Suite R luna broke 6.5% of its JSONL fi
   tree before re-running, and re-dispatch only the lost stages.
 - **JSON and tables.** Workers write JSON only through the tool's own output or `--write`, never rewriting it
   with `jq` or a heredoc; before/after tables are recomputed from `git show HEAD:`.
+
+## Keep what already works (from 2026-12-05.1)
+
+FINDINGS §22. Redesigns lose what the shipped build already does.
+In one case Claude named a shipped behaviour the owner praised in its plan, a compaction 18 minutes later dropped it,
+the brief made it optional, and it stayed lost for two days. In replays about half of all first drafts of that brief
+dropped it again. Two files and one check stop this:
+- **Keep-list.** Before a rebuild, redesign, replacement or removal, a cheap read-only unit lists what the shipped
+  build visibly does, one behaviour per row with file:line, and quotes the owner, with the date, on each item the
+  owner praised. It is written from the shipped build, never from memory or a summary. `lane keep init` writes the
+  template, and `lane keep path` shows where it lives: the checkout's committed `.kit/` folder if it has a keep-list,
+  else a per-repository folder in the lane state that every worktree shares.
+- **Promise ledger.** Every commitment made to the owner goes into `promises.md` when it is made, in the owner's
+  words where there are any. A compaction summary does not keep a promise; the file does.
+- **The check.** While the keep-list has items, `lane` sends every brief that changes files through one Haiku call
+  before dispatch, at under a cent a brief. That covers every class but review and research, and not `--ro` or
+  `--verify` runs.
+  - It holds the brief only on a BLOCK: an item the owner praised that the brief's work replaces, removes or
+    rebuilds without requiring it. A ledger promise the brief drops comes back as a NOTE, because ledger BLOCKs held
+    4 of 6 briefs that touched nothing.
+  - A HOLD exits 9 and prints the lines to add. Add them and run again, or pass `--keep-ok "<the owner's
+    decision>"` when the owner chose to drop the item. NOTE lines, on a PASS too, are advice: read them.
+  - A check that cannot run lets the unit go with a warning, and an unchanged brief reuses its verdict.
+  - Each check is logged to `keep-checks.jsonl` and to the run's `meta.json` (`keep_check`). `--no-keep-check` or
+    `LANES_KEEP_CHECK=off` turns it off.
+- **Outside `lane`.** Run `lane keep check -C <dir> -b <brief>` first on a brief handed straight to a subagent or a
+  cloud session. It exits 9 on a HOLD.
+- **What it does not catch:** a removal that only shows on a device, such as a platform page transition. No check
+  of the brief saw one (0 of 4). Gates still compare each build against the last good one.
 
 ## Meters
 

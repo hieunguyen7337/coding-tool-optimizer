@@ -1084,3 +1084,45 @@ every Claude Code transcript on this PC priced at list (the kit's price table), 
   advisor budget $70 a week. `turn-meter` calibrates only from readings after the change and no longer counts a fall
   of 1.5 points or more as negative spend (the 34% → 0% fall had cut the week's rise by 34 points).
 - Re-measure after a full week on Max (the reset on 2026-11-15 02:00 UTC starts the first one).
+
+## 22. Keeping what already works: the keep check (2026-12-01 to 12-05)
+
+One error from a project's logs, replayed. During a redesign Claude named a shipped behaviour the owner had praised in
+its plan to the owner. A manual compaction 18 minutes later dropped it, the brief written 12 minutes after that
+demoted it to optional, and it stayed lost for two days. The replays resume that session at the minute before the
+brief (Opus 5.5 high) and are graded blind by Opus and Haiku, who agreed on every run.
+
+| Arm (replays) | Briefs that keep the behaviour | Rescued by a HOLD |
+|---|---|---|
+| No fix | 3 of 5 | — |
+| A generic "keep what works" reminder | 0 of 1 | — |
+| Keep-list + promise ledger + dispatch check (v1 and v2) | 7 of 7 | 5 |
+
+- Before any check, 8 of 13 first drafts of the brief dropped at least part of the behaviour.
+- The causal evidence is the 5 rescues: each draft was held on the items it dropped, and each final brief carried them.
+- Checker ablation (Haiku reading the files through tools; 11 briefs × 2 repeats an arm; 4 drafts that dropped the
+  behaviour, 4 briefs the graders passed, 3 briefs that touch other designs):
+
+  | Checker | Drafts held | Passed briefs held | Untouched briefs held |
+  |---|---|---|---|
+  | v1 (no pass rule) | 8/8 | 8/8 | 6/6 |
+  | v2: BLOCK only for a dropped praised item or promise | 8/8 | 4/8 | 0/6 |
+  | v2, keep-list only | 8/8 | 3/8 | 0/6 |
+  | v2, ledger only | 8/8 | 5/8 | 4/6 |
+
+- The kit's form passes the files inline and uses no tools. Re-run on the same 22 checks:
+
+  | Kit form | Drafts held | Passed briefs held | Untouched briefs held |
+  |---|---|---|---|
+  | Ledger items may BLOCK | 8/8 | 8/8 | 4/6 |
+  | Keep-list only | 8/8 | 3/8 | 1/6 |
+  | Ledger items NOTE only (shipped in 2026-12-05.1) | 8/8 | 4/8 | 0/6 |
+
+  The shipped form matches the tool-reading v2 exactly. Of its holds on passed briefs, 2 name an item a brief really
+  lacked and the rest name one narrow, real item each. A check costs about $0.006 list, and takes a median of 30 s.
+- **Limits.**
+  - The evidence is one case.
+  - A removal that only shows on a device was missed by every check of a brief (0 of 4).
+  - It cannot reach an early commitment made inside a turn: 0 of 9 replays of the other tested case dispatched a
+    brief at all.
+  - The cost of the tests was about $60 list.

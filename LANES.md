@@ -60,7 +60,8 @@ provider's meter through `usage-status` before and after (`LANE_NO_USAGE=1` skip
 `ledger.jsonl` there, then prints one line —
 `lane=… verdict=… exit=… session=…` — plus `git status --short` of the workspace. Verdicts:
 OK · NOOP (did nothing) · QUOTA · PARTIAL (cut off mid-turn) · SANDBOX (shell refused, its gates
-are predictions) · FAILED · DISABLED · TIMEOUT · BUSY (task headroom stayed below reserve; exit 70).
+are predictions) · FAILED · DISABLED · TIMEOUT · BUSY (task headroom stayed below reserve; exit 70) · HOLD (the keep check held the
+brief; exit 9, nothing ran).
 A verdict is still a claim: **read the diff.** A Claude lane's NOOP compares `git status --short` and HEAD
 before and after, and an untracked file prints the same `?? path` line whatever it holds, so a resumed unit
 that only edits files the killed run had already created reads NOOP after real work. Check the files' times
@@ -74,6 +75,30 @@ readings store the account's `plan`, so `lane-stats` can tell Pro Lite runs from
 Codex runs read the session rollout named by `session_id` and record the observed model, input, cached input,
 output and reasoning tokens, credits and list USD using the Codex rate card in `arms.json`. A missing rollout
 or unpriced model is recorded in `usage.tokens_error` and does not change the run verdict.
+
+**Keep check (from 2026-12-05.1; POLICY.md, Keep what already works).** Before anything launches, `lane` looks for the project's
+keep-list. It looks in `LANES_KEEP_DIR` first, then in the checkout's `.kit/keep.md`, then in
+`$LANES_STATE/keep/<repo>-<hash>/`, which is keyed by the main checkout so that worktrees share it. Once the list
+holds a `KEEP-n` item outside HTML comments, every run that is not `--ro`, `--verify` or class review or research
+works as follows:
+- **The call.** One call to `claude -p --model claude-haiku-5-5 --tools "" --strict-mcp-config --setting-sources
+  project,local`, from an empty temporary folder. It gets the brief, the keep-list and `promises.md` inline; the
+  ledger is used only when it holds an `X-n |` row.
+- **The reply.** Each item is `id | BLOCK or NOTE | what is lost | line to add`, then `VERDICT:`. A BLOCK line or a
+  HOLD verdict means HOLD. Only a row with a `KEEP-n` id before its BLOCK cell counts as a block. A BLOCK on a
+  ledger row is read as a NOTE, and a HOLD that rests only on such rows passes. A KEEP BLOCK holds even without a
+  verdict line. NOTE lines are printed on a PASS too.
+- **On HOLD.** The run exits 9 with verdict HOLD before any run folder exists. `--keep-ok REASON` dispatches anyway
+  and records the reason.
+- **When the check can't run.** A timeout (`LANES_KEEP_CHECK_TIMEOUT`, 180 s), a `claude` that cannot start, a
+  reply with neither a verdict nor a KEEP BLOCK, or over 120,000 characters of brief, keep-list and ledger records
+  ERROR, and the unit goes ahead. A keep-list or ledger with table rows but no ids prints a warning.
+  A relative `LANES_KEEP_DIR` resolves against `-C`, and the check runs after the cloud-in-cloud refusal.
+- **Records.** Every check appends to `$LANES_STATE/keep-checks.jsonl` under a key: the SHA-256 of the prompt. An
+  unchanged brief, keep-list and ledger reuse the last verdict at no cost. The run's `meta.json` carries
+  `keep_check`. Dry runs print `keep check skipped: dry run`.
+- **`lane keep path|init|check`.** These show the folder, write the two templates (`--repo` writes them into
+  `.kit/` to commit), or check one brief now (`check -C DIR -b BRIEF [--class C] [--json]`, exit 9 on HOLD).
 
 Before a worker starts, `lane` checks task headroom across the cgroup hierarchy and reserves 150 tasks for Codex
 or 40 for other lanes (`LANES_PIDS_RESERVE` overrides the reserve). Low headroom is polled every 10 seconds;
@@ -1051,7 +1076,8 @@ grok --prompt-file brief.sent.md --output-format json --cwd <dir> -m grok-4.7 --
 ```
 
 - `lane grok` writes the prompt file in the run record. Writing runs use `--always-approve`; `--ro` uses
-  `--permission-mode plan`. `grok-4.7-build-fast` is nominal low effort and deliberately receives no effort flag.
+  `--permission-mode plan`. `grok-4.7-build-fast` is nominal low effort and deliberately receives no effort flag; its arm is retired since
+  2026-12-05, when the CLI stopped accepting the id (`--off-catalog` still runs it).
 - `LANES_GROK_BIN` overrides the executable; its fallback is `~/.grok/bin/grok` (or `.exe` on Windows). The JSON
   record keeps `sessionId`, tokens and `total_cost_usd`, but never the CLI's `thought` field.
 

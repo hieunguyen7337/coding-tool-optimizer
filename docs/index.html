@@ -149,10 +149,10 @@ footer { color: var(--muted); font-size: 0.86rem; border-top: 1px solid var(--ru
     <h1>Coding Tool Optimizer</h1>
     <p class="lede">One usage policy, fourteen worker lanes across Claude, ChatGPT (Codex), Gemini, Cursor, Grok and Amp, an arms catalog and a run ledger, usage meters with a per-turn cost meter, and a mobile-style terminal view, shared by every Claude Code, Codex CLI or Amp session on every machine. Your main agent plans and reviews; cheaper lanes do the writing.</p>
     <div class="meta">
-      <span class="chip">v2026-11-24.2</span>
-      <span>bundle built 2026-11-24 13:37 UTC</span>
+      <span class="chip">v2026-12-05.1</span>
+      <span>bundle built 2026-12-05 14:16 UTC</span>
     </div>
-    <div class="term" data-for="claude" aria-label="Example of the status line it installs"><span class="dim">Claude Code statusline ›</span> Opus 5.5 · xhigh · ctx 189k/250k (76%) · ETA ~13m ≈0.07% wk · Coding Tool Optimizer 2026-11-24.2
+    <div class="term" data-for="claude" aria-label="Example of the status line it installs"><span class="dim">Claude Code statusline ›</span> Opus 5.5 · xhigh · ctx 189k/250k (76%) · ETA ~13m ≈0.07% wk · Coding Tool Optimizer 2026-12-05.1
 Claude 5h 12% resets 19:00 · wk 61% resets Sun 02:00 · Fable 7% resets Sun 02:00 │ Codex wk 37% resets Mon 21:51</div>
     <div class="term" data-for="codex" hidden aria-label="Example of usage-status in a Codex setup"><span class="dim">$</span> usage-status
 Codex/luna: 5h 12%, resets 19:00; weekly 37%, resets Mon 21:51; live, read 0s ago (plan plus)
@@ -392,16 +392,16 @@ Later updates use this same prompt. Re-running the bundle is safe.
     <p>Every setup prompt installs from this single file, attached to the repository's <a href="https://github.com/hieunguyen7337/coding-tool-optimizer/releases/latest">latest GitHub Release</a> with a <code>SHA256SUMS</code> file. It extracts the kit to <code>~/claude-usage-optimizer</code>, checks every file's sha256 and runs <code>install.sh</code> with the arguments you give it (<code>--dry-run</code> first; <code>--platform amp</code> or <code>--platform codex</code> for those agents).</p>
     <dl class="facts">
       <dt>File</dt><dd><a href="https://github.com/hieunguyen7337/coding-tool-optimizer/releases/latest/download/coding-tool-optimizer-bundle.sh">coding-tool-optimizer-bundle.sh</a></dd>
-      <dt>Version</dt><dd>2026-11-24.2</dd>
-      <dt>Size</dt><dd>10,060,267 bytes (9824 KB)</dd>
-      <dt>sha256</dt><dd id="sha">e46bfa80a50749a115006ff40fe48a3aa5ee905df45e1febb109f67434af1573</dd>
+      <dt>Version</dt><dd>2026-12-05.1</dd>
+      <dt>Size</dt><dd>10,106,723 bytes (9870 KB)</dd>
+      <dt>sha256</dt><dd id="sha">cde31d5a96a00a74d55c907875f22da55c01bf558b20b46068ceec02250f9bab</dd>
     </dl>
     <div class="btns">
       <button class="quiet" id="copy-sha" type="button">Copy sha256</button>
     </div>
     <div class="status" id="bundle-status" role="status"></div>
     <p>Check it with <code>sha256sum coding-tool-optimizer-bundle.sh</code> (or <code>shasum -a 256</code> on macOS) against the hash above or its line in <code>SHA256SUMS</code>, then run <code>bash coding-tool-optimizer-bundle.sh --dry-run</code>. The kit sends nothing to its authors. Its tools reach only the services you already use, through your own logins; the two exceptions are off until you turn them on (<code>lane-stats share</code>, and phone notifications from cloud sessions), and an install from a git clone checks that clone's origin for a newer release every 6 hours (<code>USAGE_OPTIMIZER_UPDATE_CHECK=off</code> stops it). The README's "What leaves your machine" section lists every connection.</p>
-    <p>The Suite R rescore evidence (FINDINGS section 8: the per-run rescores, the v2 outcomes and the v2 table) is attached to the same release as <a href="https://github.com/hieunguyen7337/coding-tool-optimizer/releases/latest/download/coding-tool-optimizer-evidence.sh"><code>coding-tool-optimizer-evidence.sh</code></a>, 4,897,575 bytes (4.9 MB), sha256 <code>1e7329f89c53f356cf1f3ed5ca7a20698031fdb1ac94891750be03e1d69151b2</code>. The kit runs without it. <code>bash coding-tool-optimizer-evidence.sh</code> extracts it next to the kit, checks every sha256 and installs nothing; the next install copies it into the kit.</p>
+    <p>The Suite R rescore evidence (FINDINGS section 8: the per-run rescores, the v2 outcomes and the v2 table) is attached to the same release as <a href="https://github.com/hieunguyen7337/coding-tool-optimizer/releases/latest/download/coding-tool-optimizer-evidence.sh"><code>coding-tool-optimizer-evidence.sh</code></a>, 4,897,575 bytes (4.9 MB), sha256 <code>11cd02ee302abbf7c8b7832f22e97e53432d9cf69e6d23418fbdd3724cfc0f16</code>. The kit runs without it. <code>bash coding-tool-optimizer-evidence.sh</code> extracts it next to the kit, checks every sha256 and installs nothing; the next install copies it into the kit.</p>
   </section>
 
   <section aria-labelledby="opinions-h">
@@ -1588,6 +1588,48 @@ every Claude Code transcript on this PC priced at list (the kit's price table), 
   advisor budget $70 a week. `turn-meter` calibrates only from readings after the change and no longer counts a fall
   of 1.5 points or more as negative spend (the 34% → 0% fall had cut the week's rise by 34 points).
 - Re-measure after a full week on Max (the reset on 2026-11-15 02:00 UTC starts the first one).
+
+## 22. Keeping what already works: the keep check (2026-12-01 to 12-05)
+
+One error from a project's logs, replayed. During a redesign Claude named a shipped behaviour the owner had praised in
+its plan to the owner. A manual compaction 18 minutes later dropped it, the brief written 12 minutes after that
+demoted it to optional, and it stayed lost for two days. The replays resume that session at the minute before the
+brief (Opus 5.5 high) and are graded blind by Opus and Haiku, who agreed on every run.
+
+| Arm (replays) | Briefs that keep the behaviour | Rescued by a HOLD |
+|---|---|---|
+| No fix | 3 of 5 | — |
+| A generic "keep what works" reminder | 0 of 1 | — |
+| Keep-list + promise ledger + dispatch check (v1 and v2) | 7 of 7 | 5 |
+
+- Before any check, 8 of 13 first drafts of the brief dropped at least part of the behaviour.
+- The causal evidence is the 5 rescues: each draft was held on the items it dropped, and each final brief carried them.
+- Checker ablation (Haiku reading the files through tools; 11 briefs × 2 repeats an arm; 4 drafts that dropped the
+  behaviour, 4 briefs the graders passed, 3 briefs that touch other designs):
+
+  | Checker | Drafts held | Passed briefs held | Untouched briefs held |
+  |---|---|---|---|
+  | v1 (no pass rule) | 8/8 | 8/8 | 6/6 |
+  | v2: BLOCK only for a dropped praised item or promise | 8/8 | 4/8 | 0/6 |
+  | v2, keep-list only | 8/8 | 3/8 | 0/6 |
+  | v2, ledger only | 8/8 | 5/8 | 4/6 |
+
+- The kit's form passes the files inline and uses no tools. Re-run on the same 22 checks:
+
+  | Kit form | Drafts held | Passed briefs held | Untouched briefs held |
+  |---|---|---|---|
+  | Ledger items may BLOCK | 8/8 | 8/8 | 4/6 |
+  | Keep-list only | 8/8 | 3/8 | 1/6 |
+  | Ledger items NOTE only (shipped in 2026-12-05.1) | 8/8 | 4/8 | 0/6 |
+
+  The shipped form matches the tool-reading v2 exactly. Of its holds on passed briefs, 2 name an item a brief really
+  lacked and the rest name one narrow, real item each. A check costs about $0.006 list, and takes a median of 30 s.
+- **Limits.**
+  - The evidence is one case.
+  - A removal that only shows on a device was missed by every check of a brief (0 of 4).
+  - It cannot reach an early commitment made inside a turn: 0 of 9 replays of the other tested case dispatched a
+    brief at all.
+  - The cost of the tests was about $60 list.
 </pre></div>
     </details>
   </section>
@@ -2017,6 +2059,10 @@ ships.
 - *No pack name in a shipped file.* The lean kit refuses any file that contains a skill-pack folder name, so a file
   name that began with a pack's folder name failed `test_lane_main` (2026-11-24.1; the review-risk override is now
   `.review-risk.json`). Name packs in notes by what they do, never by folder.
+- *Re-run a model check's ablation after changing how it receives its inputs.* The keep check's prompt was tested
+  with Haiku reading the files through tools. Passing the same files inline raised holds on untouched briefs from 0 of
+  6 to 4 of 6, all of them on release-wide ledger promises (2026-12-05.1, FINDINGS §22). The same words are a new
+  check once the delivery changes.
 - *Check where a cloud run lands, not what the web picker shows.* An uploaded setup script looked live, but CLI cloud
   sessions ran on `cloud_default` until `remote.defaultEnvironmentId` was set (2026-11-24.2). After any environment
   change, run one verify that prints `$CLAUDE_CODE_REMOTE_ENVIRONMENT_TYPE` and the setup log's last line.
@@ -2296,8 +2342,8 @@ maps it. Where the two disagree, this page wins on Amp.
 </pre></div></div>
     <div class="policy" id="policy"><pre id="policy-raw"># Coding Tool Optimizer: usage policy
 
-Coding Tool Optimizer version: 2026-11-24.2. Installed at `~/.claude/usage-optimizer/`. This file is shared by every machine.
-Claude Usage Optimizer version: 2026-11-24.2. (The kit's name until 2026-11-16.3; this line lets older installs find this release.)
+Coding Tool Optimizer version: 2026-12-05.1. Installed at `~/.claude/usage-optimizer/`. This file is shared by every machine.
+Claude Usage Optimizer version: 2026-12-05.1. (The kit's name until 2026-11-16.3; this line lets older installs find this release.)
 Machine-specific rules (project dispatchers, locked lanes, local paths) belong in
 `~/.claude/CLAUDE.md` above the import line, and they win when the two conflict.
 On Amp or Codex CLI, read that platform's notes first (`~/.claude/usage-optimizer/platforms/&lt;amp|codex&gt;/PLATFORM.md`):
@@ -2476,7 +2522,7 @@ per-lane gotchas are in `~/.claude/usage-optimizer/LANES.md`.
 | astra | gpt-6-astra (codex-cli ≥ 0.159.1) | The same window, 100x luna per token | A second frontier view |
 | gemini | gemini-3.8-flash low/medium/high (agy); gemini-4-hydrogen low–xhigh at Sonnet level (the owner, 2026-11-14), manual until `agy models` lists it (from 2026-11-13.2; agy 1.5.8 did not on 2026-11-14, nor Argon or Carbon) | Google AI Pro, $0; at least about 100M tokens/week | Non-sensitive work only (consumer data terms) |
 | cursor | Cursor CLI (`cursor-agent -p`): grok-4.7 low–xhigh (composer retired by the owner; gpt-5.6-sol is outside the plan) | The owner's Cursor subscription; no account-wide meter (priced from priors) | Private code allowed while Cursor's privacy mode is on; never a `(NO ZDR)` or `claude-*` model (from 2026-11-07.1) |
-| grok | Grok Build CLI (`grok -p`): grok-4.7 low/medium/high, grok-4.7-build-fast | The owner's grok.com subscription; no account-wide meter; each run records its own cost | Non-sensitive work only, like gemini, until the owner confirms grok.com does not train on it (from 2026-11-07.1) |
+| grok | Grok Build CLI (`grok -p`): grok-4.7 low/medium/high (grok-4.7-build-fast retired 2026-12-05: the CLI no longer knows it) | The owner's grok.com subscription; no account-wide meter; each run records its own cost | Non-sensitive work only, like gemini, until the owner confirms grok.com does not train on it (from 2026-11-07.1) |
 | haiku | claude-haiku-5-5 (`claude -p`) | The Claude plan; list price 1/40 of Opus | The cheap Claude worker |
 | sonnet | claude-sonnet-5-5 (`claude -p`) | The Claude plan | |
 | opus | claude-opus-5-5 (`claude -p`) | The Claude plan; the dearest worker | Measured, not assumed |
@@ -2885,6 +2931,9 @@ the other providers' lanes, the Fable advisor and publishing.
   and say so in your next report.
 - **Isolate parallel editors.** Each subagent that edits files works in its own checkout (worktree isolation, or a
   `git worktree add` directory) and returns a four-part report of at most 60 lines.
+- **Keep what works.** When the repository has a committed `.kit/keep.md`, run `lane keep check -C . -b &lt;brief&gt;` on
+  every brief before a subagent gets it, fix the brief on a HOLD (exit 9), and read its NOTE lines. Write commitments to the owner into
+  `.kit/promises.md` as you make them (Keep what already works).
 - **Review every diff yourself.** Run the gates in this VM (Docker works); a worker's "tests pass" is a claim. Start
   a second reader on your platform's smallest model that tries to refute the diff, and read what it finds. Record one
   outcome: accepted, fixed, rework or rejected. Send a unit back for rework once, then take it back yourself.
@@ -3069,6 +3118,35 @@ a serializer (`jq -n`, `json.dumps`): on Suite R luna broke 6.5% of its JSONL fi
   tree before re-running, and re-dispatch only the lost stages.
 - **JSON and tables.** Workers write JSON only through the tool's own output or `--write`, never rewriting it
   with `jq` or a heredoc; before/after tables are recomputed from `git show HEAD:`.
+
+## Keep what already works (from 2026-12-05.1)
+
+FINDINGS §22. Redesigns lose what the shipped build already does.
+In one case Claude named a shipped behaviour the owner praised in its plan, a compaction 18 minutes later dropped it,
+the brief made it optional, and it stayed lost for two days. In replays about half of all first drafts of that brief
+dropped it again. Two files and one check stop this:
+- **Keep-list.** Before a rebuild, redesign, replacement or removal, a cheap read-only unit lists what the shipped
+  build visibly does, one behaviour per row with file:line, and quotes the owner, with the date, on each item the
+  owner praised. It is written from the shipped build, never from memory or a summary. `lane keep init` writes the
+  template, and `lane keep path` shows where it lives: the checkout's committed `.kit/` folder if it has a keep-list,
+  else a per-repository folder in the lane state that every worktree shares.
+- **Promise ledger.** Every commitment made to the owner goes into `promises.md` when it is made, in the owner's
+  words where there are any. A compaction summary does not keep a promise; the file does.
+- **The check.** While the keep-list has items, `lane` sends every brief that changes files through one Haiku call
+  before dispatch, at under a cent a brief. That covers every class but review and research, and not `--ro` or
+  `--verify` runs.
+  - It holds the brief only on a BLOCK: an item the owner praised that the brief's work replaces, removes or
+    rebuilds without requiring it. A ledger promise the brief drops comes back as a NOTE, because ledger BLOCKs held
+    4 of 6 briefs that touched nothing.
+  - A HOLD exits 9 and prints the lines to add. Add them and run again, or pass `--keep-ok "&lt;the owner's
+    decision&gt;"` when the owner chose to drop the item. NOTE lines, on a PASS too, are advice: read them.
+  - A check that cannot run lets the unit go with a warning, and an unchanged brief reuses its verdict.
+  - Each check is logged to `keep-checks.jsonl` and to the run's `meta.json` (`keep_check`). `--no-keep-check` or
+    `LANES_KEEP_CHECK=off` turns it off.
+- **Outside `lane`.** Run `lane keep check -C &lt;dir&gt; -b &lt;brief&gt;` first on a brief handed straight to a subagent or a
+  cloud session. It exits 9 on a HOLD.
+- **What it does not catch:** a removal that only shows on a device, such as a platform page transition. No check
+  of the brief saw one (0 of 4). Gates still compare each build against the last good one.
 
 ## Meters
 

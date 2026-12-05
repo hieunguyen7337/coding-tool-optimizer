@@ -1338,7 +1338,7 @@ class CursorGrokLaneTests(LaneTests):
         self.assertEqual(command[command.index("--cwd") + 1], self.workspace)
         self.assertIn("--always-approve", command)
         self.assertEqual(command[command.index("--reasoning-effort") + 1], "medium")
-        fast = self.dry_preview("grok", ["--model", "grok-4.7-build-fast", "-e", "low", "--outdir", self.outdir])
+        fast = self.dry_preview("grok", ["--model", "grok-4.7-build-fast", "-e", "low", "--off-catalog", "--outdir", self.outdir])
         self.assertNotIn("--reasoning-effort", fast)
         self.assertIn("--always-approve", fast)
         read_only = self.dry_preview("grok", ["-e", "high", "--ro", "--outdir", self.outdir])
