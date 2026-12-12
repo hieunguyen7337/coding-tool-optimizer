@@ -1,7 +1,7 @@
 # Coding Tool Optimizer: usage policy
 
-Coding Tool Optimizer version: 2026-12-12.2. Installed at `~/.claude/usage-optimizer/`. This file is shared by every machine.
-Claude Usage Optimizer version: 2026-12-12.2. (The kit's name until 2026-11-16.3; this line lets older installs find this release.)
+Coding Tool Optimizer version: 2026-12-12.3. Installed at `~/.claude/usage-optimizer/`. This file is shared by every machine.
+Claude Usage Optimizer version: 2026-12-12.3. (The kit's name until 2026-11-16.3; this line lets older installs find this release.)
 Machine-specific rules (project dispatchers, locked lanes, local paths) belong in
 `~/.claude/CLAUDE.md` above the import line, and they win when the two conflict.
 On Amp or Codex CLI, read that platform's notes first (`~/.claude/usage-optimizer/platforms/<amp|codex>/PLATFORM.md`):
@@ -844,7 +844,7 @@ dropped it again. Two files and one check stop this:
   (at start, resume or compaction, which reloads it: seen 2026-10-31; `… 2026-10-31.5 → 2026-10-31.6` once a newer
   one is installed: restart or `/compact` to load it; `CTO 10-31.6` when narrow),
   then one row per CLI (from 2026-12-12.1; before, one row of groups): `Claude 5h 9% resets 10:40 · wk 23% (pace 74%)
-  utilization: spend freely resets Sun 12:00 · Fable 4%`, then `Codex …` and `agy 5h 3% … · wk 1% (pace 20%) …`. Each
+  utilization resets Sun 12:00 · Fable 4%`, then `Codex …` and `agy 5h 3% … · wk 1% (pace 20%) …`. Each
   row shortens on its own in a narrow terminal. The agy row reads `gemini-latest.json`, which a detached
   `usage-status --gemini-refresh` (`agy usage --json`, no model call) keeps fresh on the Codex cache's schedule;
   `USAGE_OPTIMIZER_GEMINI=off` hides it. Codex on the free plan is hidden (the picker skips it too, `explore.skip_plans`);
@@ -852,8 +852,8 @@ dropped it again. Two files and one check stop this:
   From 2026-11-16.4 each weekly bar (and a plan's 30-day bar) carries its pace (adapted from antiburn). From 2026-12-12.2
   that is the use rate, used ÷ share of the window gone (that share floored at 5%): 100% is an even pace, 59% means
   room to spare (before, it showed the share gone itself, which read as a rate). From 2026-12-12.1 that bar is coloured by the pace ratio (used ÷ share gone, the rule
-  `auto` uses to choose a mode, `explore.modes`) and named by the mode: green `utilization: spend freely` at 90% or
-  under, plain from 90 to 100%, yellow `ahead of pace` from 100 to 110%, red `saving: conserve` at 110% or more; a fixed
+  `auto` uses to choose a mode, `explore.modes`) and named by the mode: green `utilization` at 90% or
+  under, plain from 90 to 100%, yellow `ahead of pace` from 100 to 110%, red `saving` at 110% or more; a fixed
   mode setting names that mode instead (`saving (set)`). A bar at 95% used is red whatever its pace. 5h bars have no
   pace and keep yellow at 80%, red at 95%. Pace and its label are the first things dropped in a narrow terminal (the
   label shrinks to `use`, `ahead` or `save` first), and `USAGE_OPTIMIZER_PACE=off` hides both. Past the compaction threshold the context reads

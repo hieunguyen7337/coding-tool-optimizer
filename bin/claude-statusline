@@ -699,9 +699,9 @@ def _pace_band(used, raw_pace):
         return None
 
 
-_BAND_WORDS = {"green": ("utilization: spend freely", "use"),
+_BAND_WORDS = {"green": ("utilization", "use"),
                "yellow": ("ahead of pace", "ahead"),
-               "red": ("saving: conserve", "save")}
+               "red": ("saving", "save")}
 
 
 def _paced(used, resets_at, length_minutes, now, mode, enabled):
