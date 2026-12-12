@@ -1,7 +1,7 @@
 # Coding Tool Optimizer: usage policy
 
-Coding Tool Optimizer version: 2026-12-12.3. Installed at `~/.claude/usage-optimizer/`. This file is shared by every machine.
-Claude Usage Optimizer version: 2026-12-12.3. (The kit's name until 2026-11-16.3; this line lets older installs find this release.)
+Coding Tool Optimizer version: 2026-12-12.4. Installed at `~/.claude/usage-optimizer/`. This file is shared by every machine.
+Claude Usage Optimizer version: 2026-12-12.4. (The kit's name until 2026-11-16.3; this line lets older installs find this release.)
 Machine-specific rules (project dispatchers, locked lanes, local paths) belong in
 `~/.claude/CLAUDE.md` above the import line, and they win when the two conflict.
 On Amp or Codex CLI, read that platform's notes first (`~/.claude/usage-optimizer/platforms/<amp|codex>/PLATFORM.md`):
@@ -816,6 +816,27 @@ dropped it again. Two files and one check stop this:
   cloud session. It exits 9 on a HOLD.
 - **What it does not catch:** a removal that only shows on a device, such as a platform page transition. No check
   of the brief saw one (0 of 4). Gates still compare each build against the last good one.
+
+## Disk hygiene (from 2026-12-12.4)
+
+On 2026-12-12 one background job's folder had grown to 15.75 GB, most of it per-run copies, screenshots and browser
+profiles from test arms already closed, and the PC's system drive was down to 25 GB free. Windows can also grow its
+page file back by many GB, so the real headroom is smaller than the free figure. The rule, the owner's: a job's folder
+that grows by 1 GB or more is checked, and cleaned where that is safe, without losing data results depend on.
+- **The check.** At most once an hour the Stop hook starts `turn-meter disk --check` detached (no model call): it sums
+  each folder under `~/.claude/jobs/`, the lane runs folder and any in `USAGE_OPTIMIZER_DISK_DIRS`, against the size
+  at its last notice. Growth of 1 GB or more (`USAGE_OPTIMIZER_DISK_GROWTH_GB`) writes one kit notice, which the next
+  prompt shows; free space under 10% or 15 GB writes a low-disk notice at most once a day. `usage-status` shows a
+  `Disk:` line, and `turn-meter disk` the sizes. `USAGE_OPTIMIZER_DISK=off` turns it off.
+- **On a notice,** the session that owns the folder (any session, if it has ended) finds what grew and removes what
+  can be recreated: copies of plans or repositories, screenshots, browser profiles, scratch builds, caches, and the raw
+  runs of stages that are closed. Leave alone a stage that is still running.
+- **Keep** results, grades, pre-registrations and amendments, each run's own logs and outputs that a result or finding
+  rests on, and anything that cannot be recreated. Before deleting a stage's raw runs, check that its statistics are in
+  the kit (FINDINGS or the plan's results) and keep one small zipped run per arm for audits. Report the size before and
+  after, and what was kept.
+- **Worktrees and lane runs** count too: remove a worktree once its branch has merged (deletions still need the
+  owner's OK), and prune old lane run folders only after their runs are reviewed.
 
 ## Meters
 

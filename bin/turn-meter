@@ -1256,6 +1256,199 @@ def _announce(state, raw, platform="claude-code"):
             _log_hook_error(state, error)
 
 
+# Disk growth. A background job or a lane run can fill the drive with copies, screenshots and browser profiles
+# (2026-12-12: one job folder reached 15.75 GB). `turn-meter disk --check` sums the tracked folders and writes one kit
+# notice when one has grown by USAGE_OPTIMIZER_DISK_GROWTH_GB since its last notice; the Stop hook starts it detached
+# at most once an hour, and usage-status reads <state>/disk.json without walking anything.
+GIB = 1024 ** 3
+DISK_LOW_PCT = 10  # free space under this share of the drive, or under DISK_LOW_GIB, is low
+DISK_LOW_GIB = 15
+DISK_LOW_EVERY = dt.timedelta(hours=24)
+DISK_NOTICE_DAYS = 7
+DISK_GUIDANCE = ("The session that owns it (or any session, if it has ended) should check what grew and remove what "
+                 "is reproducible: copies, screenshots, browser profiles, scratch builds and runs of closed stages. "
+                 "Keep results, grades, pre-registrations, run logs that results depend on, and anything that cannot "
+                 "be recreated; record statistics in the kit before deleting raw files. `turn-meter disk` shows the "
+                 "sizes.")
+
+
+def _jobs_dir():
+    return os.path.abspath(os.path.expanduser(os.environ.get("USAGE_OPTIMIZER_JOBS_DIR", "~/.claude/jobs")))
+
+
+def _disk_growth_bytes():
+    try:
+        value = float(os.environ.get("USAGE_OPTIMIZER_DISK_GROWTH_GB", "1"))
+    except ValueError:
+        value = 1.0
+    return max(0.0, value if math.isfinite(value) else 1.0) * GIB
+
+
+def _disk_folders(state):
+    # The tracked folders: each direct child folder of the jobs root, the lane runs folder, and any extra ones.
+    folders = []
+    try:
+        with os.scandir(_jobs_dir()) as listing:
+            for entry in listing:
+                try:
+                    if entry.is_dir(follow_symlinks=False) and not _is_reparse(entry):
+                        folders.append(os.path.abspath(entry.path))
+                except OSError:
+                    continue
+    except OSError:
+        pass
+    folders.append(os.path.join(state, "runs"))
+    for extra in os.environ.get("USAGE_OPTIMIZER_DISK_DIRS", "").split(os.pathsep):
+        if extra.strip():
+            folders.append(os.path.abspath(os.path.expanduser(extra.strip())))
+    seen, result = set(), []
+    for path in folders:
+        key = os.path.normcase(path)
+        if key not in seen and os.path.isdir(path):
+            seen.add(key)
+            result.append(path)
+    return sorted(result)
+
+
+def _is_reparse(entry):
+    # A Windows junction is not a symlink to scandir (before Python 3.12), but it carries the reparse-point attribute.
+    try:
+        return bool(getattr(entry.stat(follow_symlinks=False), "st_file_attributes", 0) & 0x400)
+    except OSError:
+        return False
+
+
+def _folder_bytes(path):
+    # Sum of file sizes under path. Links and junctions are not followed; an unreadable entry or a file that vanishes
+    # mid-walk counts as zero, so a busy folder still gets a size.
+    total = 0
+    pending = [path]
+    while pending:
+        try:
+            with os.scandir(pending.pop()) as listing:
+                for entry in listing:
+                    try:
+                        if entry.is_symlink() or _is_reparse(entry):
+                            continue
+                        if entry.is_dir(follow_symlinks=False):
+                            pending.append(entry.path)
+                        elif entry.is_file(follow_symlinks=False):
+                            total += entry.stat(follow_symlinks=False).st_size
+                    except OSError:
+                        continue
+        except OSError:
+            continue
+    return total
+
+
+def _home_relative(path):
+    home = os.path.abspath(os.path.expanduser("~"))
+    try:
+        if os.path.commonpath([os.path.normcase(home), os.path.normcase(path)]) == os.path.normcase(home) and path != home:
+            return "~/" + os.path.relpath(path, home).replace(os.sep, "/")
+    except ValueError:  # another drive
+        pass
+    return path
+
+
+def _write_kit_notice(state, notice_id, kind, text, now):
+    notice = {"id": notice_id, "kind": kind, "created_at": _iso(now), "text": text,
+              "expires_at": _iso(now + dt.timedelta(days=DISK_NOTICE_DAYS))}
+    _atomic_json(os.path.join(state, "notices", notice_id + ".json"), notice)
+
+
+def _disk_check(state, now=None):
+    # Measure every tracked folder, write the notices that are due, keep the state in <state>/disk.json: the state.
+    now = now or dt.datetime.now(UTC)
+    path = os.path.join(state, "disk.json")
+    previous = _read_json(path) or {}
+    old = previous.get("folders") if isinstance(previous.get("folders"), dict) else {}
+    threshold = _disk_growth_bytes()
+    folders = {}
+    for folder in _disk_folders(state):
+        size = _folder_bytes(folder)
+        before = old.get(folder) if isinstance(old.get(folder), dict) else {}
+        base, base_at = before.get("baseline_bytes"), before.get("baseline_at")
+        if isinstance(base, bool) or not isinstance(base, (int, float)) or _time(base_at) is None:
+            base, base_at = size, _iso(now)  # first sight: this size is the baseline, and nothing to tell yet
+        elif size - base >= threshold:
+            since = _time(base_at).strftime("%Y-%m-%d")
+            text = "Disk: {} grew from {:.1f} GB to {:.1f} GB since {} (+{:.1f} GB). {}".format(
+                _home_relative(folder), base / GIB, size / GIB, since, (size - base) / GIB, DISK_GUIDANCE)
+            digest = hashlib.sha256(os.path.normcase(folder).encode("utf-8")).hexdigest()[:12]
+            _write_kit_notice(state, "disk-growth-{}-{}".format(digest, now.strftime("%Y%m%d%H%M")),
+                              "disk_growth", text, now)
+            base, base_at = size, _iso(now)  # the next notice needs another full step
+        folders[folder] = {"bytes": size, "baseline_bytes": base, "baseline_at": base_at, "measured_at": _iso(now)}
+    record = {"checked_at": _iso(now), "free_bytes": None, "total_bytes": None, "folders": folders}
+    if previous.get("low_notice_at") is not None:
+        record["low_notice_at"] = previous["low_notice_at"]
+    home = os.path.abspath(os.path.expanduser("~"))
+    try:
+        usage = shutil.disk_usage(home)
+        record["free_bytes"], record["total_bytes"] = int(usage.free), int(usage.total)
+    except OSError:
+        pass
+    free, total = record["free_bytes"], record["total_bytes"]
+    if total and free < total * DISK_LOW_PCT / 100.0 or free is not None and free < DISK_LOW_GIB * GIB:
+        last = _time(previous.get("low_notice_at"))
+        if last is None or now - last >= DISK_LOW_EVERY:
+            drive = os.path.splitdrive(home)[0] or "/"
+            text = "Disk: {} has {:.1f} GB free ({:.0f}%). {}".format(
+                drive, free / GIB, 100.0 * free / total if total else 0.0, DISK_GUIDANCE)
+            _write_kit_notice(state, "disk-low-" + now.strftime("%Y%m%d%H%M"), "disk_low", text, now)
+            record["low_notice_at"] = _iso(now)
+    _atomic_json(path, record)
+    return record
+
+
+def _start_disk_check(state, now=None):
+    # From the Stop hook: start `disk --check --quiet` detached when the last check is older than the interval, and
+    # write the claim time first so two sessions do not start it together. Never waits, and prints nothing.
+    if _switched_off("USAGE_OPTIMIZER_DISK"):
+        return False
+    try:
+        minutes = max(0.0, float(os.environ.get("USAGE_OPTIMIZER_DISK_CHECK_MIN", "60")))
+    except ValueError:
+        minutes = 60.0
+    now = now or dt.datetime.now(UTC)
+    path = os.path.join(state, "disk.json")
+    record = _read_json(path) or {}
+    checked = _time(record.get("checked_at"))
+    if checked is not None and now - checked < dt.timedelta(minutes=minutes):
+        return False
+    record["checked_at"] = _iso(now)
+    _atomic_json(path, record)
+    script = os.path.realpath(__file__)
+    command = [sys.executable, script, "disk", "--check", "--quiet"]
+    # cwd is the kit's own folder: the child would otherwise keep the session's folder open for the whole walk, and on
+    # Windows an open working directory cannot be deleted.
+    subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                     cwd=os.path.dirname(script), start_new_session=True, close_fds=True)
+    return True
+
+
+def _disk_text(record):
+    if not record or not isinstance(record.get("folders"), dict):
+        return "disk: not checked yet (turn-meter disk --check)"
+    rows = [("folder", "size GB", "baseline GB", "growth GB", "measured")]
+    for folder, entry in sorted(record["folders"].items()):
+        measured = _time(entry.get("measured_at"))
+        rows.append((_home_relative(folder), "{:.1f}".format(entry["bytes"] / GIB),
+                     "{:.1f}".format(entry["baseline_bytes"] / GIB),
+                     "{:+.1f}".format((entry["bytes"] - entry["baseline_bytes"]) / GIB),
+                     measured.astimezone().strftime("%Y-%m-%d %H:%M") if measured else "?"))
+    widths = [max(len(row[i]) for row in rows) for i in range(5)]
+    lines = ["  ".join(cell.ljust(widths[i]) if i == 0 else cell.rjust(widths[i]) for i, cell in enumerate(row))
+             for row in rows]
+    free, total = record.get("free_bytes"), record.get("total_bytes")
+    if isinstance(free, (int, float)) and isinstance(total, (int, float)) and total > 0:
+        lines.append("free: {:.1f} GB of {:.0f} GB ({:.0f}%)".format(free / GIB, total / GIB, 100.0 * free / total))
+    checked = _time(record.get("checked_at"))
+    lines.append("checked: " + (checked.astimezone().strftime("%Y-%m-%d %H:%M") if checked else "never"))
+    return "\n".join(lines)
+
+
 def _hook(platform=None, raw=None):
     # raw: the hook event as text (--json); None reads it from stdin, as Claude Code and Codex send it.
     platform = _platform_name(platform)
@@ -1321,6 +1514,10 @@ def _hook(platform=None, raw=None):
             _close_turn(state, usage_dir, session_id, data, interrupted=False, platform_fields=fields,
                         uncosted=uncosted)
             _calibrate(state, usage_dir, force=False)
+            try:
+                _start_disk_check(state)
+            except Exception as error:  # a failed disk-check start must not cost the turn anything
+                _log_hook_error(state, error)
     except BaseException as error:
         _log_hook_error(state, error)
 
@@ -4530,6 +4727,12 @@ def _main(argv=None):
     census.add_argument("--json", action="store_true")
     notices = commands.add_parser("notices")
     notices.add_argument("--json", action="store_true")
+    disk = commands.add_parser("disk", description=(
+        "Sizes of the folders the kit watches for growth: each folder under ~/.claude/jobs/ (USAGE_OPTIMIZER_JOBS_DIR), "
+        "the lane runs folder and USAGE_OPTIMIZER_DISK_DIRS. Prints the last state; --check measures first."))
+    disk.add_argument("--check", action="store_true", help="measure now (writes notices when growth is due)")
+    disk.add_argument("--json", action="store_true")
+    disk.add_argument("--quiet", action="store_true", help="print nothing")
     waste = commands.add_parser("waste")
     waste.add_argument("--days", type=int, default=14)
     waste.add_argument("--json", action="store_true")
@@ -4617,6 +4820,14 @@ def _main(argv=None):
         if args.days < 1:
             parser.error("--days must be a positive integer")
         return _waste_command(args.days, args.platform, args.json)
+    elif args.command == "disk":
+        value = _disk_check(state) if args.check else _read_json(os.path.join(state, "disk.json"))
+        if args.quiet:
+            return 0
+        if args.json:
+            print(json.dumps(value or {}, ensure_ascii=False, separators=(",", ":")))
+        else:
+            print(_disk_text(value))
     elif args.command == "notices":
         value = _notices_list(state, dt.datetime.now(UTC))
         if args.json:

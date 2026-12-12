@@ -1520,6 +1520,44 @@ def compaction_line(item):
                 item["model"], window, top, top)
 
 
+def disk_line(state=None):
+    """The Disk: line from <LANES_STATE>/disk.json, which `turn-meter disk --check` keeps; no walk happens here.
+    None when the owner switched the check off."""
+    if os.environ.get("USAGE_OPTIMIZER_DISK", "").strip().lower() == "off":
+        return None
+    gib = 1024.0 ** 3
+    record = read_json(os.path.join(state or env_path("LANES_STATE", "~/.local/state/lanes"), "disk.json"))
+    if not isinstance(record, dict):
+        return "Disk: not checked yet (turn-meter disk --check)"
+    free, total = record.get("free_bytes"), record.get("total_bytes")
+    checked = parse_time(record.get("checked_at"))
+    if (isinstance(free, bool) or isinstance(total, bool) or not isinstance(free, (int, float)) or
+            not isinstance(total, (int, float)) or total <= 0 or checked is None):
+        return "Disk: not checked yet (turn-meter disk --check)"
+    home = os.path.abspath(os.path.expanduser("~"))
+    drive = os.path.splitdrive(home)[0] or "/"
+    low = free < 0.10 * total or free < 15 * gib  # the same thresholds turn-meter's disk_low notice uses
+    text = "Disk: {} {:.1f} GB free{} of {:.0f} GB ({:.0f}%)".format(
+        drive, free / gib, " LOW" if low else "", total / gib, 100.0 * free / total)
+    jobs_root = env_path("USAGE_OPTIMIZER_JOBS_DIR", "~/.claude/jobs")
+    runs = os.path.join(env_path("LANES_STATE", "~/.local/state/lanes") if state is None else state, "runs")
+    sums = {"jobs": 0, "lane runs": 0, "other": 0}
+    folders = record.get("folders")
+    for path, entry in (folders.items() if isinstance(folders, dict) else ()):
+        size = entry.get("bytes") if isinstance(entry, dict) else None
+        if isinstance(size, bool) or not isinstance(size, (int, float)):
+            continue
+        norm = os.path.normcase(os.path.abspath(path))
+        if os.path.normcase(os.path.dirname(norm)) == os.path.normcase(jobs_root):
+            sums["jobs"] += size
+        elif norm == os.path.normcase(runs):
+            sums["lane runs"] += size
+        else:
+            sums["other"] += size
+    shown = ["{} {:.1f} GB".format(name, size / gib) for name, size in sums.items() if size or name != "other"]
+    return "{}; {} (checked {})".format(text, ", ".join(shown), checked.astimezone().strftime("%H:%M"))
+
+
 def local_line(local):
     if local is None:
         return "Local: RAM unknown on this OS"
@@ -2095,6 +2133,9 @@ def usage_status(args):
     lines.extend(compaction_line(item) for item in overrides)
     if not args.no_local:
         lines.append(local_line(local))
+        disk = disk_line()
+        if disk:
+            lines.append(disk)
     if args.brief:
         # The Hint line is always last, so brief keeps at most five lines before it.
         lines = lines[:5]
