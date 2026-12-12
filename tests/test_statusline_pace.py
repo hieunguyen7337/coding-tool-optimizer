@@ -141,11 +141,11 @@ class StatuslinePaceTests(unittest.TestCase):
         self.assertIsNone(statusline._pace_percent("not-a-date", WEEK_MINUTES, now))
         self.assertIsNone(statusline._pace_percent(resets_for_pace(now, WEEK_MINUTES, 31), None, now))
         self.assertIsNone(statusline._pace_percent(resets_for_pace(now, WEEK_MINUTES, 31), 0, now))
-        self.assertEqual(statusline._pace_marker(40, 31), " (pace 31%)")
-        self.assertEqual(statusline._pace_marker(40.4, 31), " (pace 31%)")
-        self.assertEqual(statusline._pace_marker(41, 31), " (pace 31%)")
-        self.assertEqual(statusline._pace_marker(10, 0), " (pace 0%)")
-        self.assertEqual(statusline._pace_marker(9, 0), " (pace 0%)")
+        self.assertEqual(statusline._pace_marker(40, 31), " (pace 129%)")
+        self.assertEqual(statusline._pace_marker(40.4, 31), " (pace 130%)")
+        self.assertEqual(statusline._pace_marker(41, 31), " (pace 132%)")
+        self.assertEqual(statusline._pace_marker(10, 0), " (pace 200%)")
+        self.assertEqual(statusline._pace_marker(9, 0), " (pace 180%)")
         self.assertEqual(statusline._pace_marker("nope", 31), "")
         self.assertEqual(statusline._pace_marker(23, None), "")
 
@@ -156,8 +156,8 @@ class StatuslinePaceTests(unittest.TestCase):
         scoped = [{"kind": "weekly_scoped", "name": "Fable", "used_percentage": 7,
                    "resets_at": iso(fable_at)}]
         lines = self.run_statusline(self.claude_data(five_at=five_at, week_at=week_at, scoped=scoped))
-        self.assertEqual(lines[1], ("Claude 5h 9% resets {} · wk 23% (pace 31%)" + USE + " resets {} · "
-                         "Fable 7% (pace 31%) resets {}").format(
+        self.assertEqual(lines[1], ("Claude 5h 9% resets {} · wk 23% (pace 74%)" + USE + " resets {} · "
+                         "Fable 7% (pace 23%) resets {}").format(
                              self.shown_reset(five_at, False), self.shown_reset(week_at, True),
                              self.shown_reset(fable_at, True)))
         self.assertNotRegex(lines[1], r"5h \d+% \(pace")
@@ -172,8 +172,8 @@ class StatuslinePaceTests(unittest.TestCase):
             {"label": "daily", "window_minutes": 1440, "used_percent": 10, "resets_at": iso(day_at)},
         ])
         codex_part = self.run_statusline(self.claude_data(), USAGE_OPTIMIZER_CODEX="auto")[2]
-        self.assertEqual(codex_part, ("Codex 5h 3% resets {} · wk 37% (pace 52%)" + USE + " resets {} · "
-                         "1d 10% (pace 50%)" + USE + " resets {}").format(
+        self.assertEqual(codex_part, ("Codex 5h 3% resets {} · wk 37% (pace 71%)" + USE + " resets {} · "
+                         "1d 10% (pace 20%)" + USE + " resets {}").format(
                              self.shown_reset(codex_five, False), self.shown_reset(codex_week, True),
                              self.shown_reset(day_at, True)))
         self.assertNotRegex(codex_part, r"5h \d+% \(pace")
@@ -194,16 +194,16 @@ class StatuslinePaceTests(unittest.TestCase):
         color = dict(NO_COLOR="", USAGE_OPTIMIZER_COLOR="on")
         # ratio 90 (not above 90): green, 100 and 105: yellow side, 110: red, between 90 and 100: plain.
         green = self.week_line(45, **color)
-        self.assertIn(WK + GREEN + "45%" + RESET + " (pace 50%) " + GREEN + "utilization: spend freely" + RESET
+        self.assertIn(WK + GREEN + "45%" + RESET + " (pace 90%) " + GREEN + "utilization: spend freely" + RESET
                       + " " + DIM + "resets ", green)
         plain = self.week_line(47, **color)
-        self.assertIn("wk" + RESET + " 47% (pace 50%) " + DIM + "resets ", plain)
+        self.assertIn("wk" + RESET + " 47% (pace 94%) " + DIM + "resets ", plain)
         self.assertNotIn("utilization", plain)
         self.assertNotIn("ahead", plain)
         yellow = self.week_line(52, **color)
-        self.assertIn(WK + YELLOW + "52%" + RESET + " (pace 50%) " + YELLOW + "ahead of pace" + RESET + " ", yellow)
+        self.assertIn(WK + YELLOW + "52%" + RESET + " (pace 104%) " + YELLOW + "ahead of pace" + RESET + " ", yellow)
         red = self.week_line(56, **color)
-        self.assertIn(WK + RED + "56%" + RESET + " (pace 50%) " + RED + "saving: conserve" + RESET + " ", red)
+        self.assertIn(WK + RED + "56%" + RESET + " (pace 112%) " + RED + "saving: conserve" + RESET + " ", red)
         # The edges, on the band rule itself: 90 green, above 90 plain, 100 yellow, 110 red, elapsed floored at 5%.
         band = statusline._pace_band
         self.assertEqual([band(45, 50), band(46, 50), band(49.9, 50), band(50, 50), band(54.9, 50), band(55, 50)],
@@ -219,15 +219,15 @@ class StatuslinePaceTests(unittest.TestCase):
         # 96 over 99 is ratio 97 (plain band) yet the limit is near: the percent is red, the label is absent.
         self.assertNotIn("spend freely", line)
         line = self.week_line(96, pace=20, **color)
-        self.assertIn(WK + RED + "96%" + RESET + " (pace 20%) " + RED + "saving: conserve" + RESET, line)
+        self.assertIn(WK + RED + "96%" + RESET + " (pace 480%) " + RED + "saving: conserve" + RESET, line)
 
     def test_fixed_mode_shows_its_own_label_and_keeps_the_ratio_colour(self):
         color = dict(NO_COLOR="", USAGE_OPTIMIZER_COLOR="on")
         line = self.week_line(56, USAGE_OPTIMIZER_MODE="utilization", **color)
-        self.assertIn(WK + RED + "56%" + RESET + " (pace 50%) " + RED + "utilization (set)" + RESET, line)
+        self.assertIn(WK + RED + "56%" + RESET + " (pace 112%) " + RED + "utilization (set)" + RESET, line)
         self.assertNotIn("conserve", line)
         self.assertIn("saving (set)", self.week_line(20, USAGE_OPTIMIZER_MODE="saving"))
-        self.assertIn("(pace 50%) default (set) resets", self.week_line(47, USAGE_OPTIMIZER_MODE="default"))
+        self.assertIn("(pace 94%) default (set) resets", self.week_line(47, USAGE_OPTIMIZER_MODE="default"))
         os.makedirs(os.path.join(self.root, "lanes-config"))
         with open(os.path.join(self.root, "lanes-config", "mode"), "w", encoding="utf-8") as handle:
             handle.write("saving  # note\n")
@@ -238,14 +238,14 @@ class StatuslinePaceTests(unittest.TestCase):
     def test_catalog_thresholds_are_read(self):
         with open(self.arms, "w", encoding="utf-8") as handle:
             json.dump({"explore": {"mode": "auto", "modes": {"saving_pct": 150, "utilization_pct": 50}}}, handle)
-        self.assertIn("(pace 50%) resets", self.week_line(40))
+        self.assertIn("(pace 80%) resets", self.week_line(40))
         self.assertIn("ahead of pace", self.week_line(60))
         self.assertIn("saving: conserve", self.week_line(80))
 
     def test_no_color_keeps_the_label_text(self):
         line = self.week_line(23, 31)
         self.assertNotIn("\x1b", line)
-        self.assertIn("wk 23% (pace 31%) utilization: spend freely resets", line)
+        self.assertIn("wk 23% (pace 74%) utilization: spend freely resets", line)
 
     def test_pace_off_restores_the_absolute_rule(self):
         color = dict(NO_COLOR="", USAGE_OPTIMIZER_COLOR="on", USAGE_OPTIMIZER_PACE="off")
@@ -259,7 +259,7 @@ class StatuslinePaceTests(unittest.TestCase):
         week_at = resets_for_pace(self.now, WEEK_MINUTES, 31)
         five_at = self.now + dt.timedelta(hours=3)
         data = self.claude_data(five_at=five_at, week_at=week_at)
-        full = "Claude 5h 9% resets {} · wk 23% (pace 31%) utilization: spend freely resets {}".format(
+        full = "Claude 5h 9% resets {} · wk 23% (pace 74%) utilization: spend freely resets {}".format(
             self.shown_reset(five_at, False), self.shown_reset(week_at, True))
         short = full.replace("utilization: spend freely", "use")
         nopace = "Claude 5h 9% resets {} · wk 23% resets {}".format(
@@ -282,14 +282,14 @@ class StatuslinePaceTests(unittest.TestCase):
                                     USAGE_OPTIMIZER_CODEX="auto", NO_COLOR="", USAGE_OPTIMIZER_COLOR="on")
         line = "\n".join(lines[1:])
         # 85 over 80 is ratio 106: yellow, and the label shares the colour.
-        self.assertIn(YELLOW + "85%" + RESET + " (pace 80%) " + YELLOW + "ahead of pace" + RESET + " " + DIM + "resets ", line)
-        self.assertIn(RED + "96%" + RESET + " (pace 31%) " + RED + "saving: conserve" + RESET, line)
+        self.assertIn(YELLOW + "85%" + RESET + " (pace 106%) " + YELLOW + "ahead of pace" + RESET + " " + DIM + "resets ", line)
+        self.assertIn(RED + "96%" + RESET + " (pace 310%) " + RED + "saving: conserve" + RESET, line)
         for marker in re.findall(r"\(pace [^)]*\)", line):
             self.assertNotIn("\x1b", marker)
         plain = self.run_statusline(self.claude_data(week=85, week_at=week_at),
                                     USAGE_OPTIMIZER_COLOR="off")[1]
         self.assertNotIn("\x1b", plain)
-        self.assertIn("wk 85% (pace 80%) ahead of pace resets", plain)
+        self.assertIn("wk 85% (pace 106%) ahead of pace resets", plain)
 
     def test_narrow_line_drops_pace_before_resets(self):
         five_at = self.now + dt.timedelta(hours=3)
@@ -306,11 +306,11 @@ class StatuslinePaceTests(unittest.TestCase):
             tail = " (pace {}%){}".format(pace, " " + word if word else "") if pace else ""
             return "{} 5h {}% resets {} · wk {}%{} resets {}".format(
                 prefix, five, self.shown_reset(five_at, False), week_pct, tail, self.shown_reset(week_at, True))
-        claude_with = row("Claude", 9, five_at, 23, 31, week_at, "utilization: spend freely")
-        claude_short = row("Claude", 9, five_at, 23, 31, week_at, "use")
+        claude_with = row("Claude", 9, five_at, 23, 74, week_at, "utilization: spend freely")
+        claude_short = row("Claude", 9, five_at, 23, 74, week_at, "use")
         claude_no = row("Claude", 9, five_at, 23, None, week_at, "")
-        codex_with = row("Codex", 3, codex_five, 37, 52, codex_week, "utilization: spend freely")
-        codex_short = row("Codex", 3, codex_five, 37, 52, codex_week, "use")
+        codex_with = row("Codex", 3, codex_five, 37, 71, codex_week, "utilization: spend freely")
+        codex_short = row("Codex", 3, codex_five, 37, 71, codex_week, "use")
         codex_no = row("Codex", 3, codex_five, 37, None, codex_week, "")
         self.assertGreater(len(claude_with), len(codex_with))
         wide = self.run_statusline(data, USAGE_OPTIMIZER_CODEX="auto", COLUMNS=str(len(claude_with) + 3))
@@ -344,7 +344,7 @@ class StatuslinePaceTests(unittest.TestCase):
             json.dump(cache, handle)
 
     def agy_text(self, other=None):
-        text = "agy 5h 3% resets {} · wk 1% (pace 2%) utilization: spend freely resets {}".format(
+        text = "agy 5h 3% resets {} · wk 1% (pace 20%) utilization: spend freely resets {}".format(
             self.shown_reset(self.gemini_five, False), self.shown_reset(self.gemini_week, True))
         return text + (" · Claude/GPT wk {}%".format(other) if other else "")
 
@@ -390,7 +390,7 @@ class StatuslinePaceTests(unittest.TestCase):
                                     USAGE_OPTIMIZER_GEMINI="auto")
         self.assertEqual(len(lines), 4, lines)
         self.assertTrue(lines[1].startswith("Claude 5h 9%"))
-        self.assertEqual(lines[2], "Codex wk 37% (pace 52%){} resets {}".format(
+        self.assertEqual(lines[2], "Codex wk 37% (pace 71%){} resets {}".format(
             USE, self.shown_reset(codex_week, True)))
         self.assertEqual(lines[3], self.agy_text())
         print("\n".join(lines))
@@ -398,12 +398,12 @@ class StatuslinePaceTests(unittest.TestCase):
         narrow = self.run_statusline(self.claude_data(), USAGE_OPTIMIZER_CODEX="auto",
                                      USAGE_OPTIMIZER_GEMINI="auto", COLUMNS=str(len(lines[3]) - 1))
         self.assertEqual(len(narrow), 4)
-        self.assertIn("(pace 2%) use resets", narrow[3])
-        self.assertIn("(pace 52%)", narrow[2])
+        self.assertIn("(pace 20%) use resets", narrow[3])
+        self.assertIn("(pace 71%)", narrow[2])
         narrower = self.run_statusline(self.claude_data(), USAGE_OPTIMIZER_CODEX="auto",
                                        USAGE_OPTIMIZER_GEMINI="auto", COLUMNS=str(len(narrow[3]) - 1))
         self.assertNotIn("(pace", narrower[3])
-        self.assertIn("(pace 52%)", narrower[2])
+        self.assertIn("(pace 71%)", narrower[2])
 
     def test_off_switch_hides_the_marker(self):
         week_at = resets_for_pace(self.now, WEEK_MINUTES, 31)
@@ -412,8 +412,8 @@ class StatuslinePaceTests(unittest.TestCase):
                            "resets_at": iso(codex_week)}])
         data = self.claude_data(week=41, week_at=week_at)
         shown = "\n".join(self.run_statusline(data, USAGE_OPTIMIZER_CODEX="auto")[1:])
-        self.assertIn("(pace 31%) saving: conserve", shown)
-        self.assertIn("(pace 52%) saving: conserve", shown)
+        self.assertIn("(pace 132%) saving: conserve", shown)
+        self.assertIn("(pace 154%) saving: conserve", shown)
         for value in ("off", "OFF", " off "):
             hidden = "\n".join(self.run_statusline(data, USAGE_OPTIMIZER_CODEX="auto",
                                                     USAGE_OPTIMIZER_PACE=value)[1:])

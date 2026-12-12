@@ -597,12 +597,29 @@ def _pace_percent(resets_at, length_minutes, now):
     return None if raw is None else max(0, min(100, int(round(raw))))
 
 
-def _pace_marker(used_percent, pace):
-    # Plain text: the colour belongs to the used percent and the mode label.
+def _pace_ratio(used, raw_pace):
+    """Use rate against an even pace, in percent: used / elapsed share x 100 (100 = on pace), or None.
+
+    The elapsed share is floored at 5% so a window's first hours do not read as a huge rate. This is
+    the ratio `auto` chooses a mode by (explore.modes), so the marker and the colour band always agree.
+    """
     try:
-        if pace is None or _number(used_percent) is None:
+        used = _number(used)
+        if used is None or raw_pace is None:
+            return None
+        return used / max(float(raw_pace), 5.0) * 100.0
+    except Exception:
+        return None
+
+
+def _pace_marker(used_percent, raw_pace):
+    # Plain text: the colour belongs to the used percent and the mode label.
+    # Shows the use rate (used / elapsed share), not the elapsed share itself (from 2026-12-12.2).
+    try:
+        ratio = _pace_ratio(used_percent, raw_pace)
+        if ratio is None or not math.isfinite(ratio):
             return ""
-        return " (pace {}%)".format(pace)
+        return " (pace {}%)".format(int(round(ratio)))
     except Exception:
         return ""
 
@@ -667,10 +684,9 @@ def _mode_setting():
 def _pace_band(used, raw_pace):
     """green, None (plain), yellow or red for used percent against the elapsed share, or None without a pace."""
     try:
-        used = _number(used)
-        if used is None or raw_pace is None:
+        ratio = _pace_ratio(used, raw_pace)
+        if ratio is None:
             return None
-        ratio = used / max(raw_pace, 5.0) * 100.0
         saving, utilization = _pace_limits()
         if ratio >= saving:
             return "red"
@@ -702,7 +718,7 @@ def _paced(used, resets_at, length_minutes, now, mode, enabled):
         shown = _percentage(used, enabled, band)
         if mode == "color":
             return shown, ""
-        extra = _pace_marker(used, max(0, min(100, int(round(raw)))))
+        extra = _pace_marker(used, raw)
         word = None
         if mode == "short":
             word = _BAND_WORDS[band][1] if band else None
@@ -880,7 +896,7 @@ def _claude_text(five, seven, scoped, enabled, reset_mode="all", include_scoped=
             text, extra = _paced(percent, record.get("resets_at"), CLAUDE_WEEK_MINUTES, now, mode, enabled)
         elif weekly and pace_on:
             text = _percentage(percent, enabled)
-            extra = _pace_marker(percent, _pace_percent(record.get("resets_at"), CLAUDE_WEEK_MINUTES, now)) \
+            extra = _pace_marker(percent, _pace_raw(record.get("resets_at"), CLAUDE_WEEK_MINUTES, now)) \
                 if mode != "color" else ""
         else:
             text, extra = _percentage(percent, enabled), ""
