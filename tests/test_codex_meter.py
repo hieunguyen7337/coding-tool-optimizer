@@ -346,8 +346,7 @@ class CodexMeterTests(unittest.TestCase):
                                         dt.timedelta(hours=2)).isoformat().replace("+00:00", "Z")
                 self.write_cache(cache)
                 result = self.sample_statusline()
-                self.assertTrue(result.stdout.rstrip("\n").endswith("│ " + expected),
-                                result.stdout)
+                self.assertEqual(result.stdout.rstrip("\n").splitlines()[-1], expected, result.stdout)
 
     def test_statusline_uses_cached_weekly_label_when_length_is_missing(self):
         cache = self.status_cache(windows=[{"label": "weekly", "used_percent": 36,
@@ -454,13 +453,20 @@ class CodexMeterTests(unittest.TestCase):
         cache.update(extra)
         return cache
 
+    @staticmethod
+    def codex_row(stdout):
+        # Each CLI has its own row; the Codex row is the line that starts with "Codex ".
+        rows = [line for line in stdout.splitlines() if line.startswith("Codex ")]
+        assert len(rows) == 1, stdout
+        return rows[0]
+
     def test_statusline_pro_plus_logged_out_out_stale_off_and_missing_cli(self):
         future = "2099-01-03T12:00:00Z"
         self.write_cache(self.status_cache(windows=[{"label": "weekly", "window_minutes": 10080,
                                                      "used_percent": 36, "resets_at": future}]))
         result = self.sample_statusline()
         self.assertIn("Codex wk 36% resets ", result.stdout)
-        codex_part = result.stdout.split(" │ Codex ", 1)[1]
+        codex_part = self.codex_row(result.stdout)
         self.assertNotIn("5h", codex_part)
 
         self.write_cache(self.status_cache("ok", [
@@ -504,7 +510,7 @@ class CodexMeterTests(unittest.TestCase):
                                                      "used_percent": 36, "resets_at": future}]))
         result = self.sample_statusline()
         self.assertIn("Codex wk 36% resets ", result.stdout)
-        codex_part = result.stdout.split(" │ Codex ", 1)[1]
+        codex_part = self.codex_row(result.stdout)
         self.assertNotIn("5h", codex_part)
         self.write_cache(self.status_cache("ok", [
             {"label": "5h", "window_minutes": 300, "used_percent": 3, "resets_at": future},
@@ -544,8 +550,12 @@ class CodexMeterTests(unittest.TestCase):
                                                      "used_percent": 36, "resets_at": "2099-01-03T12:00:00Z"}]))
         full = self.sample_statusline(self.env(USAGE_OPTIMIZER_CODEX="auto")).stdout
         self.assertEqual(full.splitlines()[0], baseline.splitlines()[0])
-        self.assertEqual(full.splitlines()[1].split(" │ ")[0], baseline.splitlines()[1])
-        self.assertTrue(full.rstrip("\n").split(" │ ")[-1].startswith("Codex wk 36% resets "))
+        self.assertEqual(full.splitlines()[1], baseline.splitlines()[1])
+        # Codex is its own row now; its weekly bar may carry "(pace N%)" and a mode label before "resets".
+        codex_row = self.codex_row(full)
+        self.assertEqual(full.splitlines()[-1], codex_row)
+        self.assertTrue(codex_row.startswith("Codex wk 36%"), codex_row)
+        self.assertIn(" resets ", codex_row)
 
     def layout_data(self, codex=False, scoped=False, plus=False, context=True):
         data = {"model": {"display_name": "Opus 5.5 (1M context)"},
@@ -574,7 +584,7 @@ class CodexMeterTests(unittest.TestCase):
             env.pop("COLUMNS", None)
         return env
 
-    def test_layout_pro_example_is_exactly_two_lines(self):
+    def test_layout_pro_example_is_exactly_three_rows(self):
         cache = self.status_cache(windows=[{"label": "weekly", "window_minutes": 10080,
                                            "used_percent": 37, "resets_at": "2099-01-05T21:51:00Z"}])
         self.write_cache(cache)
@@ -582,7 +592,8 @@ class CodexMeterTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stdout, (
             "Opus 5.5 · xhigh · ctx 321k/450k (71%)\n"
-            "Claude 5h 9% resets 10:40 · wk 23% resets Sun 12:00 │ Codex wk 37% resets Mon 21:51\n"))
+            "Claude 5h 9% resets 10:40 · wk 23% resets Sun 12:00\n"
+            "Codex wk 37% resets Mon 21:51\n"))
 
     def test_layout_plus_and_scoped_claude_window(self):
         cache = self.status_cache("ok", [
@@ -667,13 +678,28 @@ class CodexMeterTests(unittest.TestCase):
         data = self.layout_data(codex=True)
         data["rate_limits"]["five_hour"]["used_percentage"] = 85
 
+        def row(stdout, name):
+            return [line for line in stdout.splitlines() if line.startswith(name + " ")][0]
+
+        # Rows are fitted one by one: each drops resets on its own, and resets go before percentages.
+        for columns in ("64", "40"):
+            lines = self.sample_statusline(self.layout_env(COLUMNS=columns), data=data).stdout.splitlines()
+            self.assertEqual(len(lines), 3, lines)
+            for line in lines:
+                self.assertLessEqual(len(line), int(columns), line)
+
         at_64 = self.sample_statusline(self.layout_env(COLUMNS="64"), data=data).stdout
-        self.assertIn("5h 85% resets 10:40", at_64)
-        self.assertNotIn("wk 23% resets ", at_64)
-        self.assertNotIn("Codex 5h 23% resets ", at_64)
+        self.assertIn("5h 85% resets 10:40", row(at_64, "Claude"))
+        self.assertIn("wk 23% resets ", row(at_64, "Claude"))
+        self.assertIn("Codex 5h 23% resets 14:03", row(at_64, "Codex"))
+        self.assertIn("wk 23% resets ", row(at_64, "Codex"))
 
         at_40 = self.sample_statusline(self.layout_env(COLUMNS="40"), data=data).stdout
-        self.assertNotIn("resets ", at_40)
+        self.assertNotIn("resets ", row(at_40, "Codex"))
+        self.assertIn("Codex 5h 23% · wk 23%", row(at_40, "Codex"))
+        self.assertIn("5h 85%", row(at_40, "Claude"))
+        self.assertIn("wk 23%", row(at_40, "Claude"))
+        self.assertNotIn("wk 23% resets ", row(at_40, "Claude"))
 
         narrow_env = self.env(COLUMNS="20", USAGE_OPTIMIZER_TZ="UTC")
         narrow_env.pop("NO_COLOR", None)

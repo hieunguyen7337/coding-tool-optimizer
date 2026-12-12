@@ -15,14 +15,15 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 PAGE = ROOT / "findings" / "aa-cli-rate" / "index.html"
 PUBLIC = ROOT / "findings" / "public.json"
 FINDINGS = ROOT / "findings" / "findings.json"
-ARMS = ROOT / "arms.json"
 CHECKER = ROOT / "tools" / "check-aa-cli-rate.py"
 GENERATOR = ROOT / "tools" / "make-aa-cli-rate.py"
 DATA_RE = re.compile(r'(<script type="application/json" id="data">)(.*?)(</script>)', re.S)
 HALF_UNIT = 0.0005 + 1e-9  # factors are stored to 3 decimals
 ALLOWED_SCRIPT_HOSTS = ("https://cdnjs.cloudflare.com/", "https://cdn.jsdelivr.net/npm/", "https://unpkg.com/",
                         "https://cdn.tailwindcss.com/", "https://code.jquery.com/")
-DOUBLING_URL = "https://x.com/thsottiaux/status/2115850175868727621"
+PAGE_IDS = ("chart-cai21", "chart-ii", "ii-effort", "sc-index", "sc-basis", "sc-plan", "chart-scatter", "sc-note",
+            "cb-index", "cb-effort", "cb-plan", "chart-cost", "cb-note", "cb-table", "subsidy-table", "source-list",
+            "meta-line", "summary", "ii-note")
 
 
 def read(path):
@@ -58,18 +59,13 @@ def with_data(text, data):
     return DATA_RE.sub(lambda m: m.group(1) + blob + m.group(3), text, count=1)
 
 
-def with_arms_scale(arms, scale):
-    """A copy of arms.json with the Pro Lite window epoch scaled to `scale`."""
-    arms = copy.deepcopy(arms)
-    for epoch in arms["providers"]["codex"]["window_epochs"]:
-        if epoch["plan"] == "prolite":
-            epoch["scale"] = scale
-    return arms
+def plan_per_task(data, index, model, effort, plan_id):
+    row = next(r for r in data["series"][index] if r["model"] == model and r["effort"] == effort)
+    return row["plan_usd"][plan_id]
 
 
-def plan_per_task(data, index, lane, effort, key):
-    row = next(r for r in data["series"][index] if r["lane"] == lane and r["effort"] == effort)
-    return row["plan_usd"][key]
+def plan_entry(findings, plan_id):
+    return next(p for p in findings["subsidy_inputs"]["plans"] if p["id"] == plan_id)
 
 
 class CheckerTest(unittest.TestCase):
@@ -95,36 +91,29 @@ class CheckerTest(unittest.TestCase):
 
     def test_tampered_plan_figure_fails(self):
         def mutate(data):
-            row = next(r for r in data["series"]["cai2"] if r["lane"] == "opus")
-            row["plan_usd"]["max20x_opus"]["point"] = round(row["plan_usd"]["max20x_opus"]["point"] * 1.01, 6)
+            row = next(r for r in data["series"]["cai21"] if r["model"] == "opus@5.5" and r["effort"] == "max")
+            row["plan_usd"]["claude_max"]["point"] = round(row["plan_usd"]["claude_max"]["point"] * 1.01, 6)
         result = run_checker("--page", str(self.tampered_page(mutate)))
         self.assertEqual(result.returncode, 1, result.stdout)
-        self.assertIn("cai2 opus max max20x_opus point", result.stdout)
+        self.assertIn("cai21 opus@5.5 max claude_max", result.stdout)
 
     def test_tampered_factor_fails(self):
         def mutate(data):
-            data["subsidy"]["factors"]["prolite"]["point"] = 14.6
+            data["subsidy"]["factors"]["claude_max"]["factor"]["point"] = 14.6
         result = run_checker("--page", str(self.tampered_page(mutate)))
         self.assertEqual(result.returncode, 1, result.stdout)
-        self.assertIn("page subsidy prolite point", result.stdout)
+        self.assertIn("page subsidy claude_max", result.stdout)
 
-    def test_tampered_doubling_fails(self):
+    def test_tampered_model_status_fails(self):
         def mutate(data):
-            data["subsidy"]["doubling"]["source"] = "Doubled, no source given."
+            data["subsidy"]["model_factors"]["haiku@5.5"]["claude_max"]["factor"]["status"] = "measured"
         result = run_checker("--page", str(self.tampered_page(mutate)))
         self.assertEqual(result.returncode, 1, result.stdout)
-        self.assertIn("page subsidy doubling", result.stdout)
-
-    def test_tampered_bound_status_fails(self):
-        def mutate(data):
-            data["subsidy"]["factors"]["max20x_opus"]["status"] = "measured"
-        result = run_checker("--page", str(self.tampered_page(mutate)))
-        self.assertEqual(result.returncode, 1, result.stdout)
-        self.assertIn("page subsidy max20x_opus status", result.stdout)
+        self.assertIn("haiku@5.5 claude_max status", result.stdout)
 
     def test_rounding_noise_passes(self):
         def mutate(data):
-            value = data["series"]["ii5"][0]["plan_usd"]
+            value = data["series"]["ii"][0]["plan_usd"]
             key = sorted(value)[0]
             value[key]["point"] = value[key]["point"] + 0.0000004
         result = run_checker("--page", str(self.tampered_page(mutate)))
@@ -132,38 +121,39 @@ class CheckerTest(unittest.TestCase):
 
     def test_missing_row_fails(self):
         def mutate(data):
-            data["series"]["ii5"] = [r for r in data["series"]["ii5"] if r["lane"] != "luna"]
+            data["series"]["ii"] = [r for r in data["series"]["ii"] if r["model"] != "gemini-neon@4"]
         result = run_checker("--page", str(self.tampered_page(mutate)))
         self.assertEqual(result.returncode, 1, result.stdout)
-        self.assertIn("ii5 rows", result.stdout)
+        self.assertIn("ii rows", result.stdout)
 
     def test_changed_source_value_fails(self):
-        public = json.loads(read(PUBLIC))
-        for row in public:
-            if row["metric"] == "aa_cai2_cost_per_task_usd" and row["lane"] == "sol":
-                row["value"] = 1.6
+        public = load_json(PUBLIC)
+        hits = [row for row in public if row["metric"] == "aa_cai21_cost_per_task_usd" and row["lane"] == "sol"
+                and row["effort"] == "max" and row["date"] == "2026-12-12"]
+        self.assertTrue(hits)
+        for row in hits:  # every row for the figure, so the latest-row tie-break cannot hide the change
+            row["value"] = 1.6
         path = self.base / "public.json"
         path.write_text(json.dumps(public), encoding="utf-8")
         result = run_checker("--public", str(path))
         self.assertEqual(result.returncode, 1, result.stdout)
-        self.assertIn("cai2 sol max api_usd", result.stdout)
+        self.assertIn("cai21 gpt-sol@6.2 max api_usd", result.stdout)
 
     def test_findings_subsidy_mismatch_fails(self):
-        findings = json.loads(read(FINDINGS))
-        findings["subsidy"]["factors"]["max20x_sonnet"]["interval"][1] = 70.0
+        findings = load_json(FINDINGS)
+        findings["subsidy"]["factors"]["claude_max"]["factor"]["interval"][1] = 70.0
         path = self.base / "findings.json"
-        path.write_text(json.dumps(findings), encoding="utf-8")
+        write_json(path, findings)
         result = run_checker("--findings", str(path))
         self.assertEqual(result.returncode, 1, result.stdout)
-        self.assertIn("findings.json subsidy max20x_sonnet high", result.stdout)
+        self.assertIn("claude_max", result.stdout)
 
     def test_checker_figures_follow_findings_inputs(self):
-        # A changed input, with the page and findings.json both regenerated from it, passes, and the
-        # checker prints the figure the generator computed.
+        # A changed input, with the page and findings.json both regenerated from it, passes.
         gen = load_generator()
         findings = load_json(FINDINGS)
-        findings["subsidy_inputs"]["gemini"]["weekly_api_usd"] = 100
-        data, block = gen.build(load_json(PUBLIC), findings, load_json(ARMS))
+        plan_entry(findings, "google_pro")["weekly_api_usd"]["point"] = 100
+        data, block = gen.build(load_json(PUBLIC), findings)
         findings["subsidy"] = block
         findings_path = self.base / "findings.json"
         write_json(findings_path, findings)
@@ -171,24 +161,16 @@ class CheckerTest(unittest.TestCase):
         page.write_text(with_data(read(PAGE), data), encoding="utf-8")
         result = run_checker("--page", str(page), "--findings", str(findings_path))
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertEqual(block["factors"]["ai_pro"]["point"], round(100 * 4.345 / 19.99, 3))
-        self.assertIn("  {:<15} {:6.2f}x".format("ai_pro", block["factors"]["ai_pro"]["point"]), result.stdout)
+        self.assertEqual(block["factors"]["google_pro"]["factor"]["point"], round(100 * 4.345 / 19.99, 3))
 
     def test_page_disagreeing_with_findings_fails(self):
         findings = load_json(FINDINGS)
-        findings["subsidy_inputs"]["gemini"]["weekly_api_usd"] = 100
+        plan_entry(findings, "google_pro")["weekly_api_usd"]["point"] = 100
         path = self.base / "findings.json"
         write_json(path, findings)
         result = run_checker("--findings", str(path))
         self.assertEqual(result.returncode, 1, result.stdout)
-        self.assertIn("page subsidy ai_pro point", result.stdout)
-
-    def test_page_disagreeing_with_arms_fails(self):
-        path = self.base / "arms.json"
-        write_json(path, with_arms_scale(load_json(ARMS), 3.0))
-        result = run_checker("--arms", str(path))
-        self.assertEqual(result.returncode, 1, result.stdout)
-        self.assertIn("page subsidy prolite point", result.stdout)
+        self.assertIn("page subsidy google_pro", result.stdout)
 
 
 class GeneratorTest(unittest.TestCase):
@@ -196,9 +178,8 @@ class GeneratorTest(unittest.TestCase):
     def setUpClass(cls):
         cls.gen = load_generator()
 
-    def build(self, findings=None, arms=None):
-        return self.gen.build(load_json(PUBLIC), load_json(FINDINGS) if findings is None else findings,
-                              load_json(ARMS) if arms is None else arms)
+    def build(self, findings=None):
+        return self.gen.build(load_json(PUBLIC), load_json(FINDINGS) if findings is None else findings)
 
     def test_page_is_current(self):
         data, _ = self.build()
@@ -206,7 +187,7 @@ class GeneratorTest(unittest.TestCase):
 
     def test_findings_subsidy_is_current(self):
         _, block = self.build()
-        self.assertEqual(json.loads(read(FINDINGS)).get("subsidy"), json.loads(json.dumps(block)))
+        self.assertEqual(load_json(FINDINGS).get("subsidy"), json.loads(json.dumps(block)))
 
     def test_deterministic(self):
         first, _ = self.build()
@@ -216,120 +197,103 @@ class GeneratorTest(unittest.TestCase):
     def test_headline_factors(self):
         _, block = self.build()
         factors = block["factors"]
-        self.assertAlmostEqual(factors["max20x_sonnet"]["point"], 1525 * 4.345 / 200, delta=HALF_UNIT)
-        self.assertEqual(factors["ai_pro"]["interval"][1], None)
-        self.assertEqual(factors["ai_pro"]["interval"][0], factors["ai_pro"]["point"])
-        self.assertAlmostEqual(factors["max20x_opus"]["point"], 2700 * 4.345 / 200, delta=HALF_UNIT)
-        self.assertAlmostEqual(factors["prolite"]["point"], 2 * factors["prolite_before"]["point"], delta=3 * HALF_UNIT)
+        expected = {  # plan: weekly point x 4.345 / monthly price
+            "claude_pro": 170 * 4.345 / 20, "claude_max": 1440 * 4.345 / 100, "claude_ultra": 1590 * 4.345 / 200,
+            "chatgpt_plus": 58 * 4.345 / 20, "chatgpt_pro100": 672 * 4.345 / 100, "chatgpt_pro200": 1095 * 4.345 / 200,
+            "google_pro": 120 * 4.345 / 19.99, "google_pro_discount": 120 * 4.345 / 5.2,
+            "google_ultra20": 2190 * 4.345 / 199.99,
+        }
+        self.assertEqual(set(factors), set(expected))
+        for plan_id, want in expected.items():
+            self.assertAlmostEqual(factors[plan_id]["factor"]["point"], want, delta=HALF_UNIT, msg=plan_id)
 
-    def test_doubling_is_recorded_with_its_source(self):  # F1
+    def test_claude_max_interval_and_conflict_recorded(self):
         _, block = self.build()
-        doubling = block["doubling"]
-        self.assertEqual(doubling["date"], "2026-10-29T16:56:07Z")
-        self.assertEqual(doubling["day"], "2026-10-29")
-        self.assertEqual(doubling["scale"], 2.0)
-        self.assertIn("2026-10-29 16:56:07 UTC", doubling["source"])
-        self.assertIn(DOUBLING_URL, doubling["source"])
-        self.assertIn("Plus is not named", doubling["source"])
-        self.assertEqual(block["factors"]["prolite"]["inputs"]["doubling"]["source"], doubling["source"])
-        data, _ = self.build()
-        self.assertEqual(data["subsidy"]["doubling"], json.loads(json.dumps(doubling)))
+        mx = block["factors"]["claude_max"]
+        self.assertEqual(mx["weekly_api_usd"]["point"], 1440)
+        self.assertEqual(mx["weekly_api_usd"]["interval"], [785, 1510])
+        self.assertAlmostEqual(mx["factor"]["interval"][0], 785 * 4.345 / 100, delta=HALF_UNIT)
+        self.assertAlmostEqual(mx["factor"]["interval"][1], 1510 * 4.345 / 100, delta=HALF_UNIT)
+        self.assertIn("Wokey", mx["source"])
+        self.assertIn("785", mx["source"])
 
-    def test_window_scale_comes_from_arms_not_a_constant(self):  # F4
-        _, block = self.build(arms=with_arms_scale(load_json(ARMS), 3.0))
-        self.assertEqual(block["doubling"]["scale"], 3.0)
-        self.assertAlmostEqual(block["factors"]["prolite"]["point"], 3 * block["factors"]["prolite_before"]["point"],
-                               delta=3 * HALF_UNIT)
-        self.assertNotIn("PRO_LITE_DOUBLING", read(GENERATOR))
-
-    def test_opus_floor_is_a_lower_bound(self):  # F2
-        _, block = self.build()
-        opus = block["factors"]["max20x_opus"]
-        self.assertEqual(opus["status"], "lower_bound")
-        self.assertAlmostEqual(opus["point"], 58.7, delta=0.05)
-        self.assertIn("calibration floor", opus["note"])
-
-    def test_opus_above_floor_is_measured(self):  # F2
-        findings = load_json(FINDINGS)
-        findings["claude"]["windows"]["weekly"]["H1"]["point"] = 3000
-        _, block = self.build(findings=findings)
-        opus = block["factors"]["max20x_opus"]
-        self.assertEqual(opus["status"], "measured")
-        self.assertAlmostEqual(opus["point"], 3000 / 0.67 * 4.345 / 200, delta=HALF_UNIT)
-
-    def test_haiku_low_end_is_pending_until_weekly_is_measured(self):  # F3
+    def test_null_interval_stays_null(self):  # ChatGPT Pro 200 and Google AI Ultra 20x have no interval
         data, block = self.build()
-        self.assertEqual(block["factors"]["max20x_haiku"]["status"], "pending")
-        plan = plan_per_task(data, "cai2", "haiku", "max", "max20x_haiku")
-        self.assertIsNone(plan["low"])
-        self.assertIsNotNone(plan["high"])
-        findings = load_json(FINDINGS)
-        findings["claude"]["weights"]["haiku"]["weekly"] = {"interval": [1.5, 2.5], "point": 2.0}
-        data, _ = self.build(findings=findings)
-        plan = plan_per_task(data, "cai2", "haiku", "max", "max20x_haiku")
-        self.assertIsNotNone(plan["low"])
+        for plan_id in ("chatgpt_pro200", "google_ultra20"):
+            self.assertEqual(block["factors"][plan_id]["factor"]["interval"], [None, None], plan_id)
+        task = plan_per_task(data, "ii", "gpt-sol@6.2", "max", "chatgpt_pro200")
+        self.assertIsNone(task["low"])
+        self.assertIsNone(task["high"])
+        self.assertIsNotNone(task["point"])
 
-    def test_haiku_falls_back_to_five_hour_weight_until_measured(self):
-        findings = load_json(FINDINGS)
-        findings["claude"]["weights"]["haiku"]["weekly"] = {"interval": None, "point": None}
-        _, block = self.build(findings=findings)
-        haiku = block["factors"]["max20x_haiku"]
-        self.assertEqual(haiku["status"], "pending")
-        self.assertEqual(haiku["inputs"]["weight"]["window"], "five_hour")
-        findings["claude"]["weights"]["haiku"]["weekly"] = {"interval": [1.5, 2.5], "point": 2.0}
-        _, block = self.build(findings=findings)
-        haiku = block["factors"]["max20x_haiku"]
-        self.assertEqual(haiku["status"], "measured")
-        self.assertAlmostEqual(haiku["point"], 1525 / 2.0 * 4.345 / 200, delta=HALF_UNIT)
-        self.assertAlmostEqual(haiku["interval"][1], 3050 / 1.5 * 4.345 / 200, delta=HALF_UNIT)
+    def test_fable_is_capped_at_half_the_week(self):
+        _, block = self.build()
+        fable = block["model_factors"]["fable@5.2"]["claude_max"]
+        self.assertTrue(fable["capped"])
+        self.assertAlmostEqual(fable["weekly_api_usd"]["point"], 240.0, delta=0.01)
+        self.assertAlmostEqual(fable["factor"]["point"], 240 * 4.345 / 100, delta=HALF_UNIT)
+        sonnet = block["model_factors"]["sonnet@5.5"]["claude_max"]
+        self.assertFalse(sonnet["capped"])
+        self.assertAlmostEqual(sonnet["weekly_api_usd"]["point"], 1440 * 0.67 / 1.0, delta=0.01)
 
-    def test_null_weekly_interval_gives_n_a_not_a_crash(self):  # F5
+    def test_haiku_is_pending_with_a_low_bound_only(self):  # the same rule as before: no upper bound
+        data, block = self.build()
+        haiku = block["model_factors"]["haiku@5.5"]["claude_max"]
+        self.assertEqual(haiku["factor"]["status"], "pending")
+        self.assertIsNotNone(haiku["factor"]["interval"][0])
+        self.assertIsNone(haiku["factor"]["interval"][1])
+        task = plan_per_task(data, "cai21", "haiku@5.5", "max", "claude_max")
+        self.assertIsNone(task["low"])
+        self.assertIsNotNone(task["high"])
+        self.assertIsNotNone(task["point"])
+
+    def test_gemini_carbon_weighs_three(self):
+        _, block = self.build()
+        carbon = block["model_factors"]["gemini-carbon@4"]["google_pro"]
+        self.assertAlmostEqual(carbon["weekly_api_usd"]["point"], 120 * 1.0 / 3.0, delta=0.01)
+
+    def test_grok_has_no_plan_columns(self):
+        data, _ = self.build()
+        for index in ("cai21", "ii"):
+            for row in data["series"][index]:
+                if row["model"] == "grok@4.7":
+                    self.assertIsNone(row["plan_usd"])
+
+    def test_one_model_per_family(self):
+        data, _ = self.build()
+        families = [key.split("@")[0] for key in data["models"]]
+        self.assertEqual(len(families), len(set(families)))
+        self.assertIn("gpt-astra@6.3", data["models"])
+        self.assertNotIn("gpt-astra@6", data["models"])
+
+    def test_no_legacy_plan_logic_remains(self):
+        _, block = self.build()
+        self.assertNotIn('"doubling"', json.dumps(block))  # no doubling key; ChatGPT source text may say "doubling"
+        self.assertNotIn("arms.json", read(GENERATOR))
+        self.assertNotIn("PRO_LITE", read(GENERATOR))
+
+    def test_factor_scales_with_weekly_and_price(self):  # plan dollars per task move inversely with the factor
+        base_data, base_block = self.build()
         findings = load_json(FINDINGS)
-        findings["claude"]["weights"]["haiku"]["weekly"] = {"interval": None, "point": 2.0}
-        data, block = self.build(findings=findings)
-        haiku = block["factors"]["max20x_haiku"]
-        self.assertEqual(haiku["status"], "measured")
-        self.assertIsNotNone(haiku["point"])
-        self.assertEqual(haiku["interval"], [None, None])
-        self.assertEqual(haiku["weekly_api_usd"]["interval"], [None, None])
-        self.assertIn("no interval", haiku["note"])
-        plan = plan_per_task(data, "cai2", "haiku", "max", "max20x_haiku")
-        self.assertEqual((plan["low"], plan["high"]), (None, None))
-        self.assertIsNotNone(plan["point"])
+        entry = plan_entry(findings, "claude_max")
+        entry["weekly_api_usd"]["point"] *= 2
+        entry["weekly_api_usd"]["interval"] = [v * 2 for v in entry["weekly_api_usd"]["interval"]]
+        more_data, more_block = self.build(findings)
+        self.assertAlmostEqual(more_block["factors"]["claude_max"]["factor"]["point"] /
+                               base_block["factors"]["claude_max"]["factor"]["point"], 2.0, delta=1e-3)
+        base = plan_per_task(base_data, "cai21", "opus@5.5", "max", "claude_max")["point"]
+        more = plan_per_task(more_data, "cai21", "opus@5.5", "max", "claude_max")["point"]
+        self.assertAlmostEqual(more / base, 0.5, delta=1e-3)
+
+    def test_null_weekly_interval_gives_null_task_span(self):  # null semantics: no interval, no crash
+        findings = load_json(FINDINGS)
+        plan_entry(findings, "claude_ultra")["weekly_api_usd"]["interval"] = [None, None]
+        data, block = self.build(findings)
+        self.assertEqual(block["factors"]["claude_ultra"]["factor"]["interval"], [None, None])
+        task = plan_per_task(data, "cai21", "opus@5.5", "max", "claude_ultra")
+        self.assertEqual((task["low"], task["high"]), (None, None))
+        self.assertIsNotNone(task["point"])
         json.dumps(data)
-        _, shipped = self.build()
-        self.assertEqual(block["factors"]["max20x_sonnet"], shipped["factors"]["max20x_sonnet"])
-
-    def test_doubled_window_halves_plan_dollars_per_task(self):  # F6
-        public, findings, arms = load_json(PUBLIC), load_json(FINDINGS), load_json(ARMS)
-        scale2, _ = self.gen.build(public, findings, with_arms_scale(arms, 2.0))
-        scale4, _ = self.gen.build(public, findings, with_arms_scale(arms, 4.0))
-        now = plan_per_task(scale2, "cai2", "sol", "max", "prolite")["point"]
-        before = plan_per_task(scale2, "cai2", "sol", "max", "prolite_before")["point"]
-        doubled_again = plan_per_task(scale4, "cai2", "sol", "max", "prolite")["point"]
-        self.assertAlmostEqual(now / before, 0.5, delta=1e-3)
-        self.assertAlmostEqual(doubled_again / now, 0.5, delta=1e-3)
-
-    def test_larger_subsidy_factor_lowers_plan_dollars_per_task(self):  # F6
-        public, arms = load_json(PUBLIC), load_json(ARMS)
-        base_findings = load_json(FINDINGS)
-        base, _ = self.gen.build(public, base_findings, arms)
-        bigger = copy.deepcopy(base_findings)
-        h1 = bigger["claude"]["windows"]["weekly"]["H1"]
-        h1["point"] = h1["point"] * 2
-        h1["interval"] = [v * 2 for v in h1["interval"]]
-        more, _ = self.gen.build(public, bigger, arms)
-        base_sonnet = plan_per_task(base, "cai2", "sonnet", "max", "max20x_sonnet")["point"]
-        more_sonnet = plan_per_task(more, "cai2", "sonnet", "max", "max20x_sonnet")["point"]
-        self.assertLess(more_sonnet, base_sonnet)
-        self.assertAlmostEqual(more_sonnet / base_sonnet, 0.5, delta=1e-3)
-        cheaper = copy.deepcopy(base_findings)
-        cheaper["subsidy_inputs"]["prices"]["usd_per_month"]["prolite"] = 50
-        cheap, _ = self.gen.build(public, cheaper, arms)
-        base_prolite = plan_per_task(base, "cai2", "sol", "max", "prolite")["point"]
-        cheap_prolite = plan_per_task(cheap, "cai2", "sol", "max", "prolite")["point"]
-        self.assertLess(cheap_prolite, base_prolite)
-        self.assertAlmostEqual(cheap_prolite / base_prolite, 0.5, delta=1e-3)
 
     def test_findings_write_keeps_style(self):
         with tempfile.TemporaryDirectory() as temp:
@@ -440,20 +404,30 @@ class ContractTest(unittest.TestCase):
             before = script[max(0, match.start() - 200):match.start()]
             self.assertIn("try", before)
 
-    def test_one_data_block_and_cited_source(self):
+    def test_one_data_block_and_cited_sources(self):
         self.assertEqual(len(DATA_RE.findall(self.text)), 1)
         data = page_data(self.text)
         self.assertTrue(data["sources"])
         self.assertTrue(all(s["url"].startswith("https://artificialanalysis.ai/") for s in data["sources"]))
+        self.assertTrue(all(s["date"] == "2026-12-12" for s in data["sources"]))
 
-    def test_bounds_pending_and_doubling_are_shown(self):  # F1, F2, F3, F5
+    def test_script_ids_exist_in_markup(self):
+        for element_id in PAGE_IDS:
+            self.assertIn('id="{}"'.format(element_id), self.markup, element_id)
+
+    def test_bounds_and_pending_are_shown(self):  # bounds, the "or more" open end, pending Haiku, n/a
         script = self.markup.split("<script>", 1)[1]
-        self.assertIn('">= "', script)
+        self.assertIn('" or more"', script)
+        self.assertIn('"up to "', script)
         self.assertIn('"pending to "', script)
         self.assertIn('" bound"', script)
         self.assertIn('"n/a"', script)
-        self.assertIn('id="doubling-note"', self.markup)
-        self.assertIn("D.subsidy.doubling.source", script)
+        self.assertIn("Haiku", self.markup)
+
+    def test_no_doubling_or_pro_lite_left_on_the_page(self):
+        self.assertNotIn("doubling", self.markup.lower())
+        self.assertNotIn("pro lite", self.markup.lower())
+        self.assertNotIn("max 20x", self.markup.lower())
 
 
 if __name__ == "__main__":

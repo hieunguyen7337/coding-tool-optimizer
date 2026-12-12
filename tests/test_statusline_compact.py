@@ -24,7 +24,7 @@ class StatuslineCompactTests(unittest.TestCase):
         self.env = dict(os.environ)
         self.env.update({"CLAUDE_USAGE_DIR": os.path.join(self.root, "usage"),
                          "LANES_STATE": os.path.join(self.root, "state"), "HOME": self.root,
-                         "USERPROFILE": self.root, "USAGE_OPTIMIZER_CODEX": "off",
+                         "USERPROFILE": self.root, "USAGE_OPTIMIZER_CODEX": "off", "USAGE_OPTIMIZER_GEMINI": "off",
                          "USAGE_OPTIMIZER_KIT_LABEL": "off", "USAGE_OPTIMIZER_TURNS": "off",
                          "NO_COLOR": "1"})
         for key in ("COLUMNS", "USAGE_OPTIMIZER_COLOR", "USAGE_OPTIMIZER_COMPACT_GATE",

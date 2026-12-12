@@ -30,7 +30,7 @@ class StatuslineVersionTests(unittest.TestCase):
             json.dump({"pct_per_usd": 0.04}, handle)
         self.env = dict(os.environ)
         self.env.update({"CLAUDE_USAGE_DIR": self.usage, "LANES_STATE": self.state, "HOME": self.root,
-                         "USERPROFILE": self.root, "USAGE_OPTIMIZER_CODEX": "off",
+                         "USERPROFILE": self.root, "USAGE_OPTIMIZER_CODEX": "off", "USAGE_OPTIMIZER_GEMINI": "off",
                          "USAGE_OPTIMIZER_POLICY": self.policy, "NO_COLOR": "1"})
         for key in ("COLUMNS", "USAGE_OPTIMIZER_KIT_LABEL", "USAGE_OPTIMIZER_COLOR", "CLAUDE_CONFIG_DIR",
                     "USAGE_OPTIMIZER_UPDATE_CHECK"):

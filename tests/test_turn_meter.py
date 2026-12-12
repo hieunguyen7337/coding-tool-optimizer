@@ -1296,7 +1296,9 @@ class PromptHookCase(unittest.TestCase):
         self.env = dict(os.environ)
         self.env.update({"LANES_STATE": self.state, "CLAUDE_USAGE_DIR": self.usage, "LANES_CONFIG": self.config,
                          "HOME": self.root, "USERPROFILE": self.root, "NO_COLOR": "1",
-                         "USAGE_OPTIMIZER_CODEX": "off", "USAGE_OPTIMIZER_KIT_LABEL": "off"})
+                         "USAGE_OPTIMIZER_CODEX": "off", "USAGE_OPTIMIZER_KIT_LABEL": "off",
+                         # No detached cloud probe: it could still write into self.usage while tearDown removes it.
+                         "USAGE_OPTIMIZER_CLOUD_PROBE_MIN": "off"})
         for name in ("CLAUDE_CONFIG_DIR", "CLAUDE_CODE_REMOTE", "USAGE_OPTIMIZER_MODE", "USAGE_OPTIMIZER_MODE_NOTICE",
                      "USAGE_OPTIMIZER_NOTICES", "USAGE_OPTIMIZER_UPDATE_CHECK", "LANES_ARMS_LOCAL"):
             self.env.pop(name, None)
@@ -1358,6 +1360,27 @@ class ModeNoticeTests(PromptHookCase):
         notice = self.prompt_notice()
         self.assertIn("started through lane --cloud", notice)
         self.assertNotIn("run as its own subagents", notice)
+
+    def test_utilization_notice_names_the_local_cap_and_the_configured_guard(self):
+        # The guard is explore.claude_guard_pct, arms.local.json merged over the catalog (the owner's PC sets 95).
+        catalog = os.path.join(self.root, "arms.json")
+        self.write_json(catalog, {"explore": {"claude_guard_pct": 85}})
+        self.env.update({"LANES_ARMS": catalog, "USAGE_OPTIMIZER_MODE": "utilization"})
+        notice = self.prompt_notice("guard-catalog")
+        self.assertIn("start them together up to this PC's local cap (the usage-status Local line); every unit past "
+                      "it goes to a cloud session started through lane --cloud", notice)
+        self.assertNotIn("all at once", notice)
+        self.assertIn("the 85% Claude guard", notice)
+        local = os.path.join(self.root, "arms.local.json")
+        self.write_json(local, {"explore": {"claude_guard_pct": 95}})
+        self.env["LANES_ARMS_LOCAL"] = local
+        notice = self.prompt_notice("guard-local")
+        self.assertIn("the 95% Claude guard", notice)
+        self.assertNotIn("85%", notice)
+        self.env["CLAUDE_CODE_REMOTE"] = "true"
+        cloud = self.prompt_notice("guard-cloud")
+        self.assertIn("the 95% Claude guard", cloud)
+        self.assertNotIn("local cap", cloud)
 
     def test_changed_mode_is_announced_once_more(self):
         self.env["USAGE_OPTIMIZER_MODE"] = "utilization"

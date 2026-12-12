@@ -376,6 +376,28 @@ def _spawn_codex_refresh(directory):
     _spawn_detached([sys.executable, script, "--codex-refresh"])
 
 
+def _spawn_gemini_refresh(directory):
+    for name in ("gemini-refresh.lock", "gemini-refresh.spawned"):
+        try:
+            age = _dt.datetime.now().timestamp() - os.path.getmtime(os.path.join(directory, name))
+        except OSError:
+            age = None
+        if age is not None and age < 60:
+            return
+    script = _sibling_script("usage-status")
+    if not script:
+        return
+    try:
+        os.makedirs(directory, mode=0o700, exist_ok=True)
+        marker = os.path.join(directory, "gemini-refresh.spawned")
+        with open(marker, "a", encoding="utf-8"):
+            pass
+        os.utime(marker, None)
+    except OSError:
+        pass
+    _spawn_detached([sys.executable, script, "--gemini-refresh"])
+
+
 def _sibling_script(name):
     # On Windows bin/<tool> is a bash wrapper, which python cannot run, beside the real bin/<tool>.py.
     folder = os.path.dirname(os.path.realpath(__file__))
@@ -440,6 +462,37 @@ def _codex_cache(now):
         return None
 
 
+def _gemini_cache(now):
+    """gemini-latest.json, or None. Starts a detached refresh when it is missing or stale; never waits."""
+    try:
+        if os.environ.get("USAGE_OPTIMIZER_GEMINI", "auto").strip().lower() == "off":
+            return None
+        directory = os.path.abspath(os.path.expanduser(
+            os.environ.get("CLAUDE_USAGE_DIR", "~/.claude/usage")))
+        try:
+            with open(os.path.join(directory, "gemini-latest.json"), "r", encoding="utf-8") as handle:
+                cache = json.load(handle)
+        except (OSError, ValueError, TypeError):
+            cache = None
+        if not isinstance(cache, dict):
+            if shutil.which("agy") is None:
+                return None
+            _spawn_gemini_refresh(directory)
+            return None
+        if cache.get("status") == "no_cli":
+            return None
+        observed = _stamp(cache.get("observed_at"))
+        current = now if isinstance(now, _dt.datetime) else _dt.datetime.now(_dt.timezone.utc)
+        if current.tzinfo is None:
+            current = current.replace(tzinfo=_dt.timezone.utc)
+        current = current.astimezone(_dt.timezone.utc)
+        if not observed or (current - observed).total_seconds() >= _codex_ttl():
+            _spawn_gemini_refresh(directory)
+        return cache
+    except Exception:
+        return None
+
+
 _ANSI_RE = re.compile(r"\x1b\[[0-9;]*m")
 
 
@@ -451,12 +504,24 @@ def _style(text, code, enabled):
     return "\x1b[{}m{}\x1b[0m".format(code, text) if enabled else text
 
 
-def _percentage(value, enabled):
+_ABSOLUTE = object()
+_BAND_CODES = {"green": 32, "yellow": 33, "red": 31}
+
+
+def _percentage(value, enabled, band=_ABSOLUTE):
     shown = _pct(value)
+    if band is _ABSOLUTE:
+        # No pace: the old absolute rule, yellow from 80 and red from 95.
+        if enabled and value >= 95:
+            return _style(shown, 31, True)
+        if enabled and value >= 80:
+            return _style(shown, 33, True)
+        return shown
+    # A pace band picks the colour; a used percent at 95 or more stays red whatever the ratio.
     if enabled and value >= 95:
         return _style(shown, 31, True)
-    if enabled and value >= 80:
-        return _style(shown, 33, True)
+    if enabled and band in _BAND_CODES:
+        return _style(shown, _BAND_CODES[band], True)
     return shown
 
 
@@ -469,26 +534,33 @@ def _reset_text(value, enabled):
 
 
 def _pace_enabled():
-    # USAGE_OPTIMIZER_PACE=off hides the marker. Any other value, including unset, leaves it on.
-    # A bad environment read hides the marker so the line stays as it was.
+    # USAGE_OPTIMIZER_PACE=off hides the marker, the colour band and the mode label. Any other value,
+    # including unset, leaves them on. A bad environment read turns them off so the line stays as it was.
     try:
         return os.environ.get("USAGE_OPTIMIZER_PACE", "on").strip().lower() != "off"
     except Exception:
         return False
 
 
-def _want_pace(include_pace):
-    if include_pace is None:
-        return _pace_enabled()
-    return bool(include_pace)
+def _pace_mode(include_pace):
+    """How much of the pace display a row builder draws.
 
-
-def _pace_percent(resets_at, length_minutes, now):
-    """Whole-percent share of the window already elapsed, or None when it cannot be known.
-
-    Pace is (window length − time to reset) ÷ window length. A reset that has already
-    passed belongs to a new window whose end we do not know, so it draws no marker.
+    "full" is marker, colour band and the long mode label; "short" swaps in the short word;
+    "color" keeps only the colour band; "off" is the old absolute rule.
     """
+    if include_pace is None:
+        return "full" if _pace_enabled() else "off"
+    if include_pace in ("short", "color"):
+        return include_pace if _pace_enabled() else "off"
+    return "full" if include_pace else "off"
+
+
+def _want_pace(include_pace):
+    return _pace_mode(include_pace) != "off"
+
+
+def _pace_raw(resets_at, length_minutes, now):
+    """Share of the window already elapsed, 0 to 100 (unrounded), or None when it cannot be known."""
     try:
         length = _number(length_minutes)
         if length is None or length <= 0 or now is None:
@@ -510,29 +582,217 @@ def _pace_percent(resets_at, length_minutes, now):
         pace = (length_seconds - remaining) / length_seconds * 100.0
         if not math.isfinite(pace):
             return None
-        return max(0, min(100, int(round(pace))))
+        return max(0.0, min(100.0, pace))
     except Exception:
         return None
 
 
+def _pace_percent(resets_at, length_minutes, now):
+    """Whole-percent share of the window already elapsed, or None when it cannot be known.
+
+    Pace is (window length - time to reset) / window length. A reset that has already
+    passed belongs to a new window whose end we do not know, so it draws no marker.
+    """
+    raw = _pace_raw(resets_at, length_minutes, now)
+    return None if raw is None else max(0, min(100, int(round(raw))))
+
+
 def _pace_marker(used_percent, pace):
-    # Plain text: the used percent keeps its own colour. Hot when that shown percent
-    # leads the even-pace percent by 10 points or more.
+    # Plain text: the colour belongs to the used percent and the mode label.
     try:
-        if pace is None:
+        if pace is None or _number(used_percent) is None:
             return ""
-        used = _number(used_percent)
-        if used is None:
-            return ""
-        if int(round(used)) >= pace + 10:
-            return " (pace {}%, hot)".format(pace)
         return " (pace {}%)".format(pace)
     except Exception:
         return ""
 
 
+_pace_limits_cache = {}
+
+
+def _pace_limits():
+    """(saving_pct, utilization_pct) from explore.modes of arms.json plus arms.local.json; 110 and 90 when unreadable."""
+    here = os.path.dirname(os.path.realpath(__file__))
+    paths = (os.environ.get("LANES_ARMS") or os.path.join(here, os.pardir, "arms.json"),
+             os.environ.get("LANES_ARMS_LOCAL") or "~/.config/lanes/arms.local.json")
+    if paths in _pace_limits_cache:
+        return _pace_limits_cache[paths]
+    modes = {}
+    for path in paths:
+        try:
+            with open(os.path.expanduser(path), "r", encoding="utf-8") as handle:
+                catalog = json.load(handle)
+            explore = catalog.get("explore") if isinstance(catalog, dict) else None
+            found = explore.get("modes") if isinstance(explore, dict) else None
+            if isinstance(found, dict):
+                modes.update(found)
+        except Exception:
+            continue
+    saving, utilization = _number(modes.get("saving_pct")), _number(modes.get("utilization_pct"))
+    limits = (110.0 if saving is None else saving, 90.0 if utilization is None else utilization)
+    _pace_limits_cache[paths] = limits
+    return limits
+
+
+def _mode_setting():
+    """The fixed mode word, or None for auto (the order turn-meter reads it in: env, config file, catalog)."""
+    try:
+        value = os.environ.get("USAGE_OPTIMIZER_MODE", "").strip()
+        if not value:
+            config = os.path.abspath(os.path.expanduser(os.environ.get("LANES_CONFIG", "~/.config/lanes")))
+            try:
+                with open(os.path.join(config, "mode"), "r", encoding="utf-8") as handle:
+                    value = (handle.read().split() or [""])[0]
+            except OSError:
+                value = ""
+        if not value:
+            here = os.path.dirname(os.path.realpath(__file__))
+            for path in (os.environ.get("LANES_ARMS") or os.path.join(here, os.pardir, "arms.json"),
+                         os.environ.get("LANES_ARMS_LOCAL") or "~/.config/lanes/arms.local.json"):
+                try:
+                    with open(os.path.expanduser(path), "r", encoding="utf-8") as handle:
+                        explore = json.load(handle).get("explore")
+                    if isinstance(explore, dict) and explore.get("mode"):
+                        value = str(explore["mode"])
+                except Exception:
+                    continue
+        value = value.strip().lower()
+        if not value or value == "auto":
+            return None
+        return value if value in ("utilization", "saving") else "default"
+    except Exception:
+        return None
+
+
+def _pace_band(used, raw_pace):
+    """green, None (plain), yellow or red for used percent against the elapsed share, or None without a pace."""
+    try:
+        used = _number(used)
+        if used is None or raw_pace is None:
+            return None
+        ratio = used / max(raw_pace, 5.0) * 100.0
+        saving, utilization = _pace_limits()
+        if ratio >= saving:
+            return "red"
+        if ratio >= 100.0:
+            return "yellow"
+        if ratio <= utilization:
+            return "green"
+        return None
+    except Exception:
+        return None
+
+
+_BAND_WORDS = {"green": ("utilization: spend freely", "use"),
+               "yellow": ("ahead of pace", "ahead"),
+               "red": ("saving: conserve", "save")}
+
+
+def _paced(used, resets_at, length_minutes, now, mode, enabled):
+    """(percent text, text between the percent and the reset) for a bar with a window length.
+
+    Pace unknown or mode "off": the absolute colour rule and nothing extra. Otherwise the percent takes the
+    band colour; "full" and "short" add the marker and the mode label, "color" only the colour.
+    """
+    try:
+        raw = _pace_raw(resets_at, length_minutes, now) if mode != "off" else None
+        if raw is None:
+            return _percentage(used, enabled), ""
+        band = _pace_band(used, raw)
+        shown = _percentage(used, enabled, band)
+        if mode == "color":
+            return shown, ""
+        extra = _pace_marker(used, max(0, min(100, int(round(raw)))))
+        word = None
+        if mode == "short":
+            word = _BAND_WORDS[band][1] if band else None
+        else:
+            fixed = _mode_setting()
+            if fixed:
+                word = "{} (set)".format(fixed)
+            elif band:
+                word = _BAND_WORDS[band][0]
+        if word:
+            if used >= 95 and band:
+                band = "red"
+            extra += " " + (_style(word, _BAND_CODES[band], enabled) if band else word)
+        return shown, extra
+    except Exception:
+        return _percentage(used, enabled), ""
+
+
+def _codex_skipped(cache):
+    # The free plan is left out unless USAGE_OPTIMIZER_CODEX=on; the picker skips it too (explore.skip_plans).
+    if os.environ.get("USAGE_OPTIMIZER_CODEX", "auto").strip().lower() == "on":
+        return False
+    plan = cache.get("plan_type")
+    return isinstance(plan, str) and plan.strip().lower() == "free"
+
+
+def _gemini_group(cache, now, enabled, reset_mode="all", include_pace=None):
+    if not isinstance(cache, dict) or cache.get("status") == "no_cli":
+        return None
+    current = now if isinstance(now, _dt.datetime) else _dt.datetime.now(_dt.timezone.utc)
+    if current.tzinfo is None:
+        current = current.replace(tzinfo=_dt.timezone.utc)
+    current = current.astimezone(_dt.timezone.utc)
+    buckets = [b for b in cache.get("buckets", []) if isinstance(b, dict)] \
+        if isinstance(cache.get("buckets"), list) else []
+
+    def usable(bucket):
+        return _number(bucket.get("used_percentage")) is not None
+
+    main_group = [b for b in buckets if usable(b) and
+                  str(b.get("group") or "Gemini Models").strip().lower().startswith("gemini")]
+    other = [b for b in buckets if usable(b) and b not in main_group]
+    pieces = []
+    for bucket in sorted(main_group, key=lambda b: 0 if b.get("window") != "weekly" else 1):
+        weekly = bucket.get("window") == "weekly"
+        minutes = 10080 if weekly else None
+        label = "wk" if weekly else str(bucket.get("window") or bucket.get("id") or "").strip()
+        if not label:
+            continue
+        reset_at = _stamp(bucket.get("reset_time"))
+        percent = _number(bucket.get("used_percentage"))
+        shown = 0 if reset_at and reset_at <= current else int(round(percent))
+        if weekly:
+            text, extra = _paced(shown, reset_at, minutes, current, _pace_mode(include_pace), enabled)
+        else:
+            text, extra = _percentage(shown, enabled), ""
+        piece = "{} {}{}".format(_label(label, enabled), text, extra)
+        if reset_at and not (reset_mode == "none" or (reset_mode == "above70" and percent < 70)):
+            if reset_at <= current:
+                piece += " " + _label("reset", enabled)
+            else:
+                reset = reset_at.astimezone(_display_zone()).strftime("%a %H:%M" if weekly else "%H:%M")
+                piece += " " + _reset_text(reset, enabled)
+        pieces.append(piece)
+    if not pieces:
+        return _label("agy", enabled) + " ?"
+    week = next((b for b in other if b.get("window") == "weekly"), None)
+    if week is not None and _number(week.get("used_percentage")) >= 1:
+        reset_at = _stamp(week.get("reset_time"))
+        shown = 0 if reset_at and reset_at <= current else int(round(_number(week.get("used_percentage"))))
+        if shown >= 1:
+            pieces.append("{} {}".format(_label("Claude/GPT wk", enabled), _percentage(shown, enabled)))
+    result = _label("agy", enabled) + " " + " · ".join(pieces)
+    observed = _stamp(cache.get("observed_at"))
+    if observed:
+        age = max(0, int((current - observed).total_seconds()))
+        if age > 15 * 60:
+            result += " ({} old)".format(_codex_age(age))
+    return result
+
+
+def _gemini_text(now):
+    try:
+        return _gemini_group(_gemini_cache(now), now, _color_enabled())
+    except Exception:
+        return None
+
+
 def _codex_group(cache, now, enabled, reset_mode="all", include_pace=None):
-    if not isinstance(cache, dict):
+    if not isinstance(cache, dict) or _codex_skipped(cache):
         return None
     status = cache.get("status")
     if status == "logged_out":
@@ -559,10 +819,12 @@ def _codex_group(cache, now, enabled, reset_mode="all", include_pace=None):
             continue
         reset_at = _stamp(item.get("resets_at"))
         shown_percent = 0 if reset_at and reset_at <= current else int(round(percent))
-        piece = "{} {}".format(_label(label, enabled), _percentage(shown_percent, enabled))
         # 5h windows stay unmarked. A window with no window_minutes has no length, so no marker.
-        if _want_pace(include_pace) and minutes is not None and label != "5h":
-            piece += _pace_marker(shown_percent, _pace_percent(reset_at, minutes, current))
+        if minutes is not None and label != "5h":
+            text, extra = _paced(shown_percent, reset_at, minutes, current, _pace_mode(include_pace), enabled)
+        else:
+            text, extra = _percentage(shown_percent, enabled), ""
+        piece = "{} {}{}".format(_label(label, enabled), text, extra)
         if reset_at and not (reset_mode == "none" or
                              (reset_mode == "above70" and percent < 70)):
             if reset_at <= current:
@@ -601,20 +863,28 @@ def _codex_text(now):
 def _claude_text(five, seven, scoped, enabled, reset_mode="all", include_scoped=True,
                  now=None, include_pace=None):
     pieces = []
-    pace_on = _want_pace(include_pace)
+    mode = _pace_mode(include_pace)
+    pace_on = mode != "off"
     if now is None and pace_on:
         now = _dt.datetime.now(_dt.timezone.utc)
 
-    def add(label, record, weekly=False):
+    def add(label, record, weekly=False, ruled=False):
         if not record or record.get("used_percentage") is None:
             return
         percent = _number(record.get("used_percentage"))
         if percent is None:
             return
-        piece = "{} {}".format(_label(label, enabled), _percentage(percent, enabled))
         # The 5h window is not weekly and gets no marker. Weekly bars, including scoped ones, are 7 days.
-        if weekly and pace_on:
-            piece += _pace_marker(percent, _pace_percent(record.get("resets_at"), CLAUDE_WEEK_MINUTES, now))
+        # Only the account's own weekly bar (ruled) takes the pace colour and mode label.
+        if weekly and ruled:
+            text, extra = _paced(percent, record.get("resets_at"), CLAUDE_WEEK_MINUTES, now, mode, enabled)
+        elif weekly and pace_on:
+            text = _percentage(percent, enabled)
+            extra = _pace_marker(percent, _pace_percent(record.get("resets_at"), CLAUDE_WEEK_MINUTES, now)) \
+                if mode != "color" else ""
+        else:
+            text, extra = _percentage(percent, enabled), ""
+        piece = "{} {}{}".format(_label(label, enabled), text, extra)
         reset = _format_reset(record.get("resets_at"), weekly)
         if reset and not (reset_mode == "none" or
                           (reset_mode == "above70" and percent < 70)):
@@ -622,7 +892,7 @@ def _claude_text(five, seven, scoped, enabled, reset_mode="all", include_scoped=
         pieces.append(piece)
 
     add("5h", five)
-    add("wk", seven, True)
+    add("wk", seven, True, True)
     if include_scoped:
         for item in scoped:
             name = item.get("name") or item.get("id") or item.get("scope") or "scoped"
@@ -1177,15 +1447,16 @@ def main():
 
         cache = _codex_cache(now)
 
-        def second_line(reset_mode="all", include_scoped=True, include_pace=None):
-            groups = []
-            claude = _claude_text(five, seven, scoped, enabled, reset_mode, include_scoped, now, include_pace)
-            codex = _codex_group(cache, now, enabled, reset_mode, include_pace)
-            if claude:
-                groups.append(claude)
-            if codex:
-                groups.append(codex)
-            return " │ ".join(groups)
+        gemini = _gemini_cache(now)
+
+        def claude_row(reset_mode="all", include_scoped=True, include_pace=None):
+            return _claude_text(five, seven, scoped, enabled, reset_mode, include_scoped, now, include_pace) or ""
+
+        def codex_row(reset_mode="all", include_scoped=True, include_pace=None):
+            return _codex_group(cache, now, enabled, reset_mode, include_pace) or ""
+
+        def gemini_row(reset_mode="all", include_scoped=True, include_pace=None):
+            return _gemini_group(gemini, now, enabled, reset_mode, include_pace) or ""
 
         columns = _columns()
         line1 = _fit_line(first_line, columns, [
@@ -1195,14 +1466,18 @@ def main():
             {"include_turn": False, "include_ctx_pct": False, "kit": "short"},
             {"include_turn": False, "include_ctx_pct": False, "kit": None},
         ])
-        # Pace markers are dropped first when the row does not fit, before resets or scoped bars.
-        line2 = _fit_line(second_line, columns, [
-            {"include_pace": False},
-            {"reset_mode": "above70", "include_scoped": True, "include_pace": False},
-            {"reset_mode": "none", "include_scoped": True, "include_pace": False},
-            {"reset_mode": "none", "include_scoped": False, "include_pace": False},
-        ])
-        output = line1 + ("\n" + line2 if line2 else "")
+        # Pace markers and labels are dropped first when the row does not fit, before resets or scoped bars.
+        # The mode label shrinks to its short word first, then goes with the marker; the colour stays.
+        ladder = [
+            {"include_pace": "short"},
+            {"include_pace": "color"},
+            {"reset_mode": "above70", "include_scoped": True, "include_pace": "color"},
+            {"reset_mode": "none", "include_scoped": True, "include_pace": "color"},
+            {"reset_mode": "none", "include_scoped": False, "include_pace": "color"},
+        ]
+        # One row per CLI, in the order Claude, Codex, agy, each fitted to the width on its own.
+        rows = [_fit_line(builder, columns, ladder) for builder in (claude_row, codex_row, gemini_row)]
+        output = "\n".join([line1] + [row for row in rows if row])
 
         cost = _get(data, "cost", "total_cost_usd")
         # Check before _write_session_cost replaces the session's previous cost.

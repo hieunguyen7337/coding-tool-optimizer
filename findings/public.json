@@ -3898,5 +3898,2015 @@
     "url": "https://artificialanalysis.ai/leaderboards/models",
     "metric": "aa_ii_v5_score",
     "value": 22
+  },
+  {
+    "lane": "fable",
+    "model": "claude-fable-5-2",
+    "effort": "xhigh",
+    "source": "AA Coding Agent Index v2.1, Claude Code harness agent page; TB = Terminal-Bench 4.1",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/agents/coding-agents/claude-code",
+    "metric": "aa_cai21_index",
+    "value": 58
+  },
+  {
+    "lane": "fable",
+    "model": "claude-fable-5-2",
+    "effort": "xhigh",
+    "source": "AA Coding Agent Index v2.1, Claude Code harness agent page; TB = Terminal-Bench 4.1",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/agents/coding-agents/claude-code",
+    "metric": "aa_cai21_cost_per_task_usd",
+    "value": 15.47
+  },
+  {
+    "lane": "fable",
+    "model": "claude-fable-5-2",
+    "effort": "xhigh",
+    "source": "AA Coding Agent Index v2.1, Claude Code harness agent page; TB = Terminal-Bench 4.1",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/agents/coding-agents/claude-code",
+    "metric": "aa_cai21_tb_pct",
+    "value": 64.1
+  },
+  {
+    "lane": "grok",
+    "model": "grok-4.7",
+    "effort": "xhigh",
+    "source": "AA Coding Agent Index v2.1, Grok Build harness agent page; TB = Terminal-Bench 4.1",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/agents/coding-agents/grok-build",
+    "metric": "aa_cai21_index",
+    "value": 42
+  },
+  {
+    "lane": "grok",
+    "model": "grok-4.7",
+    "effort": "xhigh",
+    "source": "AA Coding Agent Index v2.1, Grok Build harness agent page; TB = Terminal-Bench 4.1",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/agents/coding-agents/grok-build",
+    "metric": "aa_cai21_cost_per_task_usd",
+    "value": 15.35
+  },
+  {
+    "lane": "grok",
+    "model": "grok-4.7",
+    "effort": "xhigh",
+    "source": "AA Coding Agent Index v2.1, Grok Build harness agent page; TB = Terminal-Bench 4.1",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/agents/coding-agents/grok-build",
+    "metric": "aa_cai21_tb_pct",
+    "value": 32.3
+  },
+  {
+    "lane": "astra",
+    "model": "gpt-6.3-astra",
+    "effort": "max",
+    "source": "AA Coding Agent Index v2.1, Codex harness agent page; TB = Terminal-Bench 4.1",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/agents/coding-agents/codex",
+    "metric": "aa_cai21_index",
+    "value": 55
+  },
+  {
+    "lane": "astra",
+    "model": "gpt-6.3-astra",
+    "effort": "max",
+    "source": "AA Coding Agent Index v2.1, Codex harness agent page; TB = Terminal-Bench 4.1",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/agents/coding-agents/codex",
+    "metric": "aa_cai21_cost_per_task_usd",
+    "value": 6.2
+  },
+  {
+    "lane": "astra",
+    "model": "gpt-6.3-astra",
+    "effort": "max",
+    "source": "AA Coding Agent Index v2.1, Codex harness agent page; TB = Terminal-Bench 4.1",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/agents/coding-agents/codex",
+    "metric": "aa_cai21_tb_pct",
+    "value": 66.2
+  },
+  {
+    "lane": "gemini",
+    "model": "gemini-4-neon",
+    "effort": "xhigh",
+    "source": "AA Coding Agent Index v2.1, Antigravity CLI harness agent page; TB = Terminal-Bench 4.1",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/agents/coding-agents/antigravity-cli",
+    "metric": "aa_cai21_index",
+    "value": 59
+  },
+  {
+    "lane": "gemini",
+    "model": "gemini-4-neon",
+    "effort": "xhigh",
+    "source": "AA Coding Agent Index v2.1, Antigravity CLI harness agent page; TB = Terminal-Bench 4.1",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/agents/coding-agents/antigravity-cli",
+    "metric": "aa_cai21_cost_per_task_usd",
+    "value": 6.86
+  },
+  {
+    "lane": "gemini",
+    "model": "gemini-4-neon",
+    "effort": "xhigh",
+    "source": "AA Coding Agent Index v2.1, Antigravity CLI harness agent page; TB = Terminal-Bench 4.1",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/agents/coding-agents/antigravity-cli",
+    "metric": "aa_cai21_tb_pct",
+    "value": 65.2
+  },
+  {
+    "lane": "gemini",
+    "model": "gemini-4-carbon",
+    "effort": "high",
+    "source": "AA Coding Agent Index v2.1, Antigravity CLI harness agent page; TB = Terminal-Bench 4.1",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/agents/coding-agents/antigravity-cli",
+    "metric": "aa_cai21_index",
+    "value": 55
+  },
+  {
+    "lane": "gemini",
+    "model": "gemini-4-carbon",
+    "effort": "high",
+    "source": "AA Coding Agent Index v2.1, Antigravity CLI harness agent page; TB = Terminal-Bench 4.1",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/agents/coding-agents/antigravity-cli",
+    "metric": "aa_cai21_cost_per_task_usd",
+    "value": 9.75
+  },
+  {
+    "lane": "gemini",
+    "model": "gemini-4-carbon",
+    "effort": "high",
+    "source": "AA Coding Agent Index v2.1, Antigravity CLI harness agent page; TB = Terminal-Bench 4.1",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/agents/coding-agents/antigravity-cli",
+    "metric": "aa_cai21_tb_pct",
+    "value": 64.6
+  },
+  {
+    "lane": "fable",
+    "model": "claude-fable-5-2",
+    "effort": "high",
+    "source": "AA Coding Agent Index v2.1, Claude Code harness agent page; TB = Terminal-Bench 4.1",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/agents/coding-agents/claude-code",
+    "metric": "aa_cai21_index",
+    "value": 58
+  },
+  {
+    "lane": "fable",
+    "model": "claude-fable-5-2",
+    "effort": "high",
+    "source": "AA Coding Agent Index v2.1, Claude Code harness agent page; TB = Terminal-Bench 4.1",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/agents/coding-agents/claude-code",
+    "metric": "aa_cai21_cost_per_task_usd",
+    "value": 7.51
+  },
+  {
+    "lane": "fable",
+    "model": "claude-fable-5-2",
+    "effort": "high",
+    "source": "AA Coding Agent Index v2.1, Claude Code harness agent page; TB = Terminal-Bench 4.1",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/agents/coding-agents/claude-code",
+    "metric": "aa_cai21_tb_pct",
+    "value": 64.1
+  },
+  {
+    "lane": "fable",
+    "model": "claude-fable-5-2",
+    "effort": "low",
+    "source": "AA Coding Agent Index v2.1, Claude Code harness agent page; TB = Terminal-Bench 4.1",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/agents/coding-agents/claude-code",
+    "metric": "aa_cai21_index",
+    "value": 48
+  },
+  {
+    "lane": "fable",
+    "model": "claude-fable-5-2",
+    "effort": "low",
+    "source": "AA Coding Agent Index v2.1, Claude Code harness agent page; TB = Terminal-Bench 4.1",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/agents/coding-agents/claude-code",
+    "metric": "aa_cai21_cost_per_task_usd",
+    "value": 2.49
+  },
+  {
+    "lane": "fable",
+    "model": "claude-fable-5-2",
+    "effort": "low",
+    "source": "AA Coding Agent Index v2.1, Claude Code harness agent page; TB = Terminal-Bench 4.1",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/agents/coding-agents/claude-code",
+    "metric": "aa_cai21_tb_pct",
+    "value": 53.0
+  },
+  {
+    "lane": "fable",
+    "model": "claude-fable-5-2",
+    "effort": "medium",
+    "source": "AA Coding Agent Index v2.1, Claude Code harness agent page; TB = Terminal-Bench 4.1",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/agents/coding-agents/claude-code",
+    "metric": "aa_cai21_index",
+    "value": 53
+  },
+  {
+    "lane": "fable",
+    "model": "claude-fable-5-2",
+    "effort": "medium",
+    "source": "AA Coding Agent Index v2.1, Claude Code harness agent page; TB = Terminal-Bench 4.1",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/agents/coding-agents/claude-code",
+    "metric": "aa_cai21_cost_per_task_usd",
+    "value": 2.89
+  },
+  {
+    "lane": "fable",
+    "model": "claude-fable-5-2",
+    "effort": "medium",
+    "source": "AA Coding Agent Index v2.1, Claude Code harness agent page; TB = Terminal-Bench 4.1",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/agents/coding-agents/claude-code",
+    "metric": "aa_cai21_tb_pct",
+    "value": 59.6
+  },
+  {
+    "lane": "fable",
+    "model": "claude-fable-5-2",
+    "effort": "max",
+    "source": "AA Coding Agent Index v2.1, Claude Code harness agent page; TB = Terminal-Bench 4.1",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/agents/coding-agents/claude-code",
+    "metric": "aa_cai21_index",
+    "value": 56
+  },
+  {
+    "lane": "fable",
+    "model": "claude-fable-5-2",
+    "effort": "max",
+    "source": "AA Coding Agent Index v2.1, Claude Code harness agent page; TB = Terminal-Bench 4.1",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/agents/coding-agents/claude-code",
+    "metric": "aa_cai21_cost_per_task_usd",
+    "value": 44.22
+  },
+  {
+    "lane": "fable",
+    "model": "claude-fable-5-2",
+    "effort": "max",
+    "source": "AA Coding Agent Index v2.1, Claude Code harness agent page; TB = Terminal-Bench 4.1",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/agents/coding-agents/claude-code",
+    "metric": "aa_cai21_tb_pct",
+    "value": 63.1
+  },
+  {
+    "lane": "gemini",
+    "model": "gemini-4-hydrogen",
+    "effort": "xhigh",
+    "source": "AA Coding Agent Index v2.1, Antigravity CLI harness agent page; TB = Terminal-Bench 4.1",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/agents/coding-agents/antigravity-cli",
+    "metric": "aa_cai21_index",
+    "value": 52
+  },
+  {
+    "lane": "gemini",
+    "model": "gemini-4-hydrogen",
+    "effort": "xhigh",
+    "source": "AA Coding Agent Index v2.1, Antigravity CLI harness agent page; TB = Terminal-Bench 4.1",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/agents/coding-agents/antigravity-cli",
+    "metric": "aa_cai21_cost_per_task_usd",
+    "value": 4.45
+  },
+  {
+    "lane": "gemini",
+    "model": "gemini-4-hydrogen",
+    "effort": "xhigh",
+    "source": "AA Coding Agent Index v2.1, Antigravity CLI harness agent page; TB = Terminal-Bench 4.1",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/agents/coding-agents/antigravity-cli",
+    "metric": "aa_cai21_tb_pct",
+    "value": 60.1
+  },
+  {
+    "lane": "sol",
+    "model": "gpt-6.2-sol",
+    "effort": "high",
+    "source": "AA Coding Agent Index v2.1, Codex harness agent page; TB = Terminal-Bench 4.1",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/agents/coding-agents/codex",
+    "metric": "aa_cai21_index",
+    "value": 47
+  },
+  {
+    "lane": "sol",
+    "model": "gpt-6.2-sol",
+    "effort": "high",
+    "source": "AA Coding Agent Index v2.1, Codex harness agent page; TB = Terminal-Bench 4.1",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/agents/coding-agents/codex",
+    "metric": "aa_cai21_cost_per_task_usd",
+    "value": 0.76
+  },
+  {
+    "lane": "sol",
+    "model": "gpt-6.2-sol",
+    "effort": "high",
+    "source": "AA Coding Agent Index v2.1, Codex harness agent page; TB = Terminal-Bench 4.1",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/agents/coding-agents/codex",
+    "metric": "aa_cai21_tb_pct",
+    "value": 53.5
+  },
+  {
+    "lane": "sol",
+    "model": "gpt-6.2-sol",
+    "effort": "low",
+    "source": "AA Coding Agent Index v2.1, Codex harness agent page; TB = Terminal-Bench 4.1",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/agents/coding-agents/codex",
+    "metric": "aa_cai21_index",
+    "value": 37
+  },
+  {
+    "lane": "sol",
+    "model": "gpt-6.2-sol",
+    "effort": "low",
+    "source": "AA Coding Agent Index v2.1, Codex harness agent page; TB = Terminal-Bench 4.1",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/agents/coding-agents/codex",
+    "metric": "aa_cai21_cost_per_task_usd",
+    "value": 0.33
+  },
+  {
+    "lane": "sol",
+    "model": "gpt-6.2-sol",
+    "effort": "low",
+    "source": "AA Coding Agent Index v2.1, Codex harness agent page; TB = Terminal-Bench 4.1",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/agents/coding-agents/codex",
+    "metric": "aa_cai21_tb_pct",
+    "value": 40.9
+  },
+  {
+    "lane": "terra",
+    "model": "gpt-6.1-terra",
+    "effort": "max",
+    "source": "AA Coding Agent Index v2.1, Codex harness agent page; TB = Terminal-Bench 4.1",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/agents/coding-agents/codex",
+    "metric": "aa_cai21_index",
+    "value": 49
+  },
+  {
+    "lane": "terra",
+    "model": "gpt-6.1-terra",
+    "effort": "max",
+    "source": "AA Coding Agent Index v2.1, Codex harness agent page; TB = Terminal-Bench 4.1",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/agents/coding-agents/codex",
+    "metric": "aa_cai21_cost_per_task_usd",
+    "value": 1.53
+  },
+  {
+    "lane": "terra",
+    "model": "gpt-6.1-terra",
+    "effort": "max",
+    "source": "AA Coding Agent Index v2.1, Codex harness agent page; TB = Terminal-Bench 4.1",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/agents/coding-agents/codex",
+    "metric": "aa_cai21_tb_pct",
+    "value": 50.5
+  },
+  {
+    "lane": "sol",
+    "model": "gpt-6.1-sol",
+    "effort": "max",
+    "source": "AA Coding Agent Index v2.1, Codex harness agent page; TB = Terminal-Bench 4.1",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/agents/coding-agents/codex",
+    "metric": "aa_cai21_index",
+    "value": 52
+  },
+  {
+    "lane": "sol",
+    "model": "gpt-6.1-sol",
+    "effort": "max",
+    "source": "AA Coding Agent Index v2.1, Codex harness agent page; TB = Terminal-Bench 4.1",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/agents/coding-agents/codex",
+    "metric": "aa_cai21_cost_per_task_usd",
+    "value": 1.51
+  },
+  {
+    "lane": "sol",
+    "model": "gpt-6.1-sol",
+    "effort": "max",
+    "source": "AA Coding Agent Index v2.1, Codex harness agent page; TB = Terminal-Bench 4.1",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/agents/coding-agents/codex",
+    "metric": "aa_cai21_tb_pct",
+    "value": 54.0
+  },
+  {
+    "lane": "astra",
+    "model": "gpt-6.2-astra",
+    "effort": "xhigh",
+    "source": "AA Coding Agent Index v2.1, Codex harness agent page; TB = Terminal-Bench 4.1",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/agents/coding-agents/codex",
+    "metric": "aa_cai21_index",
+    "value": 53
+  },
+  {
+    "lane": "astra",
+    "model": "gpt-6.2-astra",
+    "effort": "xhigh",
+    "source": "AA Coding Agent Index v2.1, Codex harness agent page; TB = Terminal-Bench 4.1",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/agents/coding-agents/codex",
+    "metric": "aa_cai21_cost_per_task_usd",
+    "value": 3.2
+  },
+  {
+    "lane": "astra",
+    "model": "gpt-6.2-astra",
+    "effort": "xhigh",
+    "source": "AA Coding Agent Index v2.1, Codex harness agent page; TB = Terminal-Bench 4.1",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/agents/coding-agents/codex",
+    "metric": "aa_cai21_tb_pct",
+    "value": 62.1
+  },
+  {
+    "lane": "astra",
+    "model": "gpt-6-astra",
+    "effort": "max",
+    "source": "AA Coding Agent Index v2.1, Codex harness agent page; TB = Terminal-Bench 4.1",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/agents/coding-agents/codex",
+    "metric": "aa_cai21_index",
+    "value": 53
+  },
+  {
+    "lane": "astra",
+    "model": "gpt-6-astra",
+    "effort": "max",
+    "source": "AA Coding Agent Index v2.1, Codex harness agent page; TB = Terminal-Bench 4.1",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/agents/coding-agents/codex",
+    "metric": "aa_cai21_cost_per_task_usd",
+    "value": 7.63
+  },
+  {
+    "lane": "astra",
+    "model": "gpt-6-astra",
+    "effort": "max",
+    "source": "AA Coding Agent Index v2.1, Codex harness agent page; TB = Terminal-Bench 4.1",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/agents/coding-agents/codex",
+    "metric": "aa_cai21_tb_pct",
+    "value": 57.6
+  },
+  {
+    "lane": "astra",
+    "model": "gpt-6.3-astra",
+    "effort": "xhigh",
+    "source": "AA Coding Agent Index v2.1, Codex harness agent page; TB = Terminal-Bench 4.1",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/agents/coding-agents/codex",
+    "metric": "aa_cai21_index",
+    "value": 54
+  },
+  {
+    "lane": "astra",
+    "model": "gpt-6.3-astra",
+    "effort": "xhigh",
+    "source": "AA Coding Agent Index v2.1, Codex harness agent page; TB = Terminal-Bench 4.1",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/agents/coding-agents/codex",
+    "metric": "aa_cai21_cost_per_task_usd",
+    "value": 3.35
+  },
+  {
+    "lane": "astra",
+    "model": "gpt-6.3-astra",
+    "effort": "xhigh",
+    "source": "AA Coding Agent Index v2.1, Codex harness agent page; TB = Terminal-Bench 4.1",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/agents/coding-agents/codex",
+    "metric": "aa_cai21_tb_pct",
+    "value": 65.7
+  },
+  {
+    "lane": "astra",
+    "model": "gpt-6.3-astra",
+    "effort": "high",
+    "source": "AA Coding Agent Index v2.1, Codex harness agent page; TB = Terminal-Bench 4.1",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/agents/coding-agents/codex",
+    "metric": "aa_cai21_index",
+    "value": 54
+  },
+  {
+    "lane": "astra",
+    "model": "gpt-6.3-astra",
+    "effort": "high",
+    "source": "AA Coding Agent Index v2.1, Codex harness agent page; TB = Terminal-Bench 4.1",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/agents/coding-agents/codex",
+    "metric": "aa_cai21_cost_per_task_usd",
+    "value": 2.15
+  },
+  {
+    "lane": "astra",
+    "model": "gpt-6.3-astra",
+    "effort": "high",
+    "source": "AA Coding Agent Index v2.1, Codex harness agent page; TB = Terminal-Bench 4.1",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/agents/coding-agents/codex",
+    "metric": "aa_cai21_tb_pct",
+    "value": 67.2
+  },
+  {
+    "lane": "astra",
+    "model": "gpt-6.3-astra",
+    "effort": "medium",
+    "source": "AA Coding Agent Index v2.1, Codex harness agent page; TB = Terminal-Bench 4.1",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/agents/coding-agents/codex",
+    "metric": "aa_cai21_index",
+    "value": 50
+  },
+  {
+    "lane": "astra",
+    "model": "gpt-6.3-astra",
+    "effort": "medium",
+    "source": "AA Coding Agent Index v2.1, Codex harness agent page; TB = Terminal-Bench 4.1",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/agents/coding-agents/codex",
+    "metric": "aa_cai21_cost_per_task_usd",
+    "value": 1.05
+  },
+  {
+    "lane": "astra",
+    "model": "gpt-6.3-astra",
+    "effort": "medium",
+    "source": "AA Coding Agent Index v2.1, Codex harness agent page; TB = Terminal-Bench 4.1",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/agents/coding-agents/codex",
+    "metric": "aa_cai21_tb_pct",
+    "value": 63.1
+  },
+  {
+    "lane": "astra",
+    "model": "gpt-6.3-astra",
+    "effort": "low",
+    "source": "AA Coding Agent Index v2.1, Codex harness agent page; TB = Terminal-Bench 4.1",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/agents/coding-agents/codex",
+    "metric": "aa_cai21_index",
+    "value": 34
+  },
+  {
+    "lane": "astra",
+    "model": "gpt-6.3-astra",
+    "effort": "low",
+    "source": "AA Coding Agent Index v2.1, Codex harness agent page; TB = Terminal-Bench 4.1",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/agents/coding-agents/codex",
+    "metric": "aa_cai21_cost_per_task_usd",
+    "value": 0.52
+  },
+  {
+    "lane": "astra",
+    "model": "gpt-6.3-astra",
+    "effort": "low",
+    "source": "AA Coding Agent Index v2.1, Codex harness agent page; TB = Terminal-Bench 4.1",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/agents/coding-agents/codex",
+    "metric": "aa_cai21_tb_pct",
+    "value": 43.9
+  },
+  {
+    "lane": "astra",
+    "model": "gpt-6.2-astra",
+    "effort": "max",
+    "source": "AA Coding Agent Index v2.1, Codex harness agent page; TB = Terminal-Bench 4.1",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/agents/coding-agents/codex",
+    "metric": "aa_cai21_index",
+    "value": 53
+  },
+  {
+    "lane": "astra",
+    "model": "gpt-6.2-astra",
+    "effort": "max",
+    "source": "AA Coding Agent Index v2.1, Codex harness agent page; TB = Terminal-Bench 4.1",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/agents/coding-agents/codex",
+    "metric": "aa_cai21_cost_per_task_usd",
+    "value": 5.12
+  },
+  {
+    "lane": "astra",
+    "model": "gpt-6.2-astra",
+    "effort": "max",
+    "source": "AA Coding Agent Index v2.1, Codex harness agent page; TB = Terminal-Bench 4.1",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/agents/coding-agents/codex",
+    "metric": "aa_cai21_tb_pct",
+    "value": 63.6
+  },
+  {
+    "lane": "astra",
+    "model": "gpt-6.2-astra",
+    "effort": "medium",
+    "source": "AA Coding Agent Index v2.1, Codex harness agent page; TB = Terminal-Bench 4.1",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/agents/coding-agents/codex",
+    "metric": "aa_cai21_index",
+    "value": 49
+  },
+  {
+    "lane": "astra",
+    "model": "gpt-6.2-astra",
+    "effort": "medium",
+    "source": "AA Coding Agent Index v2.1, Codex harness agent page; TB = Terminal-Bench 4.1",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/agents/coding-agents/codex",
+    "metric": "aa_cai21_cost_per_task_usd",
+    "value": 1.2
+  },
+  {
+    "lane": "astra",
+    "model": "gpt-6.2-astra",
+    "effort": "medium",
+    "source": "AA Coding Agent Index v2.1, Codex harness agent page; TB = Terminal-Bench 4.1",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/agents/coding-agents/codex",
+    "metric": "aa_cai21_tb_pct",
+    "value": 53.5
+  },
+  {
+    "lane": "astra",
+    "model": "gpt-6.2-astra",
+    "effort": "high",
+    "source": "AA Coding Agent Index v2.1, Codex harness agent page; TB = Terminal-Bench 4.1",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/agents/coding-agents/codex",
+    "metric": "aa_cai21_index",
+    "value": 52
+  },
+  {
+    "lane": "astra",
+    "model": "gpt-6.2-astra",
+    "effort": "high",
+    "source": "AA Coding Agent Index v2.1, Codex harness agent page; TB = Terminal-Bench 4.1",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/agents/coding-agents/codex",
+    "metric": "aa_cai21_cost_per_task_usd",
+    "value": 2.37
+  },
+  {
+    "lane": "astra",
+    "model": "gpt-6.2-astra",
+    "effort": "high",
+    "source": "AA Coding Agent Index v2.1, Codex harness agent page; TB = Terminal-Bench 4.1",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/agents/coding-agents/codex",
+    "metric": "aa_cai21_tb_pct",
+    "value": 60.1
+  },
+  {
+    "lane": "astra",
+    "model": "gpt-6.2-astra",
+    "effort": "low",
+    "source": "AA Coding Agent Index v2.1, Codex harness agent page; TB = Terminal-Bench 4.1",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/agents/coding-agents/codex",
+    "metric": "aa_cai21_index",
+    "value": 36
+  },
+  {
+    "lane": "astra",
+    "model": "gpt-6.2-astra",
+    "effort": "low",
+    "source": "AA Coding Agent Index v2.1, Codex harness agent page; TB = Terminal-Bench 4.1",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/agents/coding-agents/codex",
+    "metric": "aa_cai21_cost_per_task_usd",
+    "value": 0.7
+  },
+  {
+    "lane": "astra",
+    "model": "gpt-6.2-astra",
+    "effort": "low",
+    "source": "AA Coding Agent Index v2.1, Codex harness agent page; TB = Terminal-Bench 4.1",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/agents/coding-agents/codex",
+    "metric": "aa_cai21_tb_pct",
+    "value": 43.9
+  },
+  {
+    "lane": "sol",
+    "model": "gpt-6.2-sol",
+    "effort": "xhigh",
+    "source": "AA Coding Agent Index v2.1, Codex harness agent page; TB = Terminal-Bench 4.1",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/agents/coding-agents/codex",
+    "metric": "aa_cai21_index",
+    "value": 50
+  },
+  {
+    "lane": "sol",
+    "model": "gpt-6.2-sol",
+    "effort": "xhigh",
+    "source": "AA Coding Agent Index v2.1, Codex harness agent page; TB = Terminal-Bench 4.1",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/agents/coding-agents/codex",
+    "metric": "aa_cai21_cost_per_task_usd",
+    "value": 0.9
+  },
+  {
+    "lane": "sol",
+    "model": "gpt-6.2-sol",
+    "effort": "xhigh",
+    "source": "AA Coding Agent Index v2.1, Codex harness agent page; TB = Terminal-Bench 4.1",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/agents/coding-agents/codex",
+    "metric": "aa_cai21_tb_pct",
+    "value": 57.6
+  },
+  {
+    "lane": "sol",
+    "model": "gpt-6.2-sol",
+    "effort": "max",
+    "source": "AA Coding Agent Index v2.1, Codex harness agent page; TB = Terminal-Bench 4.1",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/agents/coding-agents/codex",
+    "metric": "aa_cai21_index",
+    "value": 49
+  },
+  {
+    "lane": "sol",
+    "model": "gpt-6.2-sol",
+    "effort": "max",
+    "source": "AA Coding Agent Index v2.1, Codex harness agent page; TB = Terminal-Bench 4.1",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/agents/coding-agents/codex",
+    "metric": "aa_cai21_cost_per_task_usd",
+    "value": 1.22
+  },
+  {
+    "lane": "sol",
+    "model": "gpt-6.2-sol",
+    "effort": "max",
+    "source": "AA Coding Agent Index v2.1, Codex harness agent page; TB = Terminal-Bench 4.1",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/agents/coding-agents/codex",
+    "metric": "aa_cai21_tb_pct",
+    "value": 58.1
+  },
+  {
+    "lane": "sol",
+    "model": "gpt-6.2-sol",
+    "effort": "medium",
+    "source": "AA Coding Agent Index v2.1, Codex harness agent page; TB = Terminal-Bench 4.1",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/agents/coding-agents/codex",
+    "metric": "aa_cai21_index",
+    "value": 45
+  },
+  {
+    "lane": "sol",
+    "model": "gpt-6.2-sol",
+    "effort": "medium",
+    "source": "AA Coding Agent Index v2.1, Codex harness agent page; TB = Terminal-Bench 4.1",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/agents/coding-agents/codex",
+    "metric": "aa_cai21_cost_per_task_usd",
+    "value": 0.57
+  },
+  {
+    "lane": "sol",
+    "model": "gpt-6.2-sol",
+    "effort": "medium",
+    "source": "AA Coding Agent Index v2.1, Codex harness agent page; TB = Terminal-Bench 4.1",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/agents/coding-agents/codex",
+    "metric": "aa_cai21_tb_pct",
+    "value": 49.5
+  },
+  {
+    "lane": "luna",
+    "model": "gpt-6-luna",
+    "effort": "max",
+    "source": "AA Coding Agent Index v2.1, Codex harness agent page; TB = Terminal-Bench 4.1",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/agents/coding-agents/codex",
+    "metric": "aa_cai21_index",
+    "value": 26
+  },
+  {
+    "lane": "luna",
+    "model": "gpt-6-luna",
+    "effort": "max",
+    "source": "AA Coding Agent Index v2.1, Codex harness agent page; TB = Terminal-Bench 4.1",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/agents/coding-agents/codex",
+    "metric": "aa_cai21_cost_per_task_usd",
+    "value": 0.19
+  },
+  {
+    "lane": "luna",
+    "model": "gpt-6-luna",
+    "effort": "max",
+    "source": "AA Coding Agent Index v2.1, Codex harness agent page; TB = Terminal-Bench 4.1",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/agents/coding-agents/codex",
+    "metric": "aa_cai21_tb_pct",
+    "value": 15.2
+  },
+  {
+    "lane": "haiku",
+    "model": "claude-haiku-5-5",
+    "effort": "max",
+    "source": "AA Coding Agent Index v2.1, Claude Code harness agent page; TB = Terminal-Bench 4.1",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/agents/coding-agents/claude-code",
+    "metric": "aa_cai21_index",
+    "value": 30
+  },
+  {
+    "lane": "haiku",
+    "model": "claude-haiku-5-5",
+    "effort": "max",
+    "source": "AA Coding Agent Index v2.1, Claude Code harness agent page; TB = Terminal-Bench 4.1",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/agents/coding-agents/claude-code",
+    "metric": "aa_cai21_cost_per_task_usd",
+    "value": 2.25
+  },
+  {
+    "lane": "haiku",
+    "model": "claude-haiku-5-5",
+    "effort": "max",
+    "source": "AA Coding Agent Index v2.1, Claude Code harness agent page; TB = Terminal-Bench 4.1",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/agents/coding-agents/claude-code",
+    "metric": "aa_cai21_tb_pct",
+    "value": 31.8
+  },
+  {
+    "lane": "opus",
+    "model": "claude-opus-5-5",
+    "effort": "max",
+    "source": "AA Coding Agent Index v2.1, Claude Code harness agent page; TB = Terminal-Bench 4.1",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/agents/coding-agents/claude-code",
+    "metric": "aa_cai21_index",
+    "value": 58
+  },
+  {
+    "lane": "opus",
+    "model": "claude-opus-5-5",
+    "effort": "max",
+    "source": "AA Coding Agent Index v2.1, Claude Code harness agent page; TB = Terminal-Bench 4.1",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/agents/coding-agents/claude-code",
+    "metric": "aa_cai21_cost_per_task_usd",
+    "value": 12.61
+  },
+  {
+    "lane": "opus",
+    "model": "claude-opus-5-5",
+    "effort": "max",
+    "source": "AA Coding Agent Index v2.1, Claude Code harness agent page; TB = Terminal-Bench 4.1",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/agents/coding-agents/claude-code",
+    "metric": "aa_cai21_tb_pct",
+    "value": 64.6
+  },
+  {
+    "lane": "sonnet",
+    "model": "claude-sonnet-5-5",
+    "effort": "max",
+    "source": "AA Coding Agent Index v2.1, Claude Code harness agent page; TB = Terminal-Bench 4.1",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/agents/coding-agents/claude-code",
+    "metric": "aa_cai21_index",
+    "value": 56
+  },
+  {
+    "lane": "sonnet",
+    "model": "claude-sonnet-5-5",
+    "effort": "max",
+    "source": "AA Coding Agent Index v2.1, Claude Code harness agent page; TB = Terminal-Bench 4.1",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/agents/coding-agents/claude-code",
+    "metric": "aa_cai21_cost_per_task_usd",
+    "value": 11.4
+  },
+  {
+    "lane": "sonnet",
+    "model": "claude-sonnet-5-5",
+    "effort": "max",
+    "source": "AA Coding Agent Index v2.1, Claude Code harness agent page; TB = Terminal-Bench 4.1",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/agents/coding-agents/claude-code",
+    "metric": "aa_cai21_tb_pct",
+    "value": 65.7
+  },
+  {
+    "lane": "sonnet",
+    "model": "claude-sonnet-5-5",
+    "effort": "medium",
+    "source": "AA Intelligence Index v5.0.2, leaderboard; cost = cost per Intelligence Index task (Default Fallback)",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/models/claude-sonnet-5-5",
+    "metric": "aa_ii_score",
+    "value": 31
+  },
+  {
+    "lane": "sonnet",
+    "model": "claude-sonnet-5-5",
+    "effort": "medium",
+    "source": "AA Intelligence Index v5.0.2, leaderboard; cost = cost per Intelligence Index task (Default Fallback)",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/models/claude-sonnet-5-5",
+    "metric": "aa_ii_cost_per_task_usd",
+    "value": 0.78
+  },
+  {
+    "lane": "gemini",
+    "model": "gemini-4-neon",
+    "effort": "low",
+    "source": "AA Intelligence Index v5.0.2, leaderboard; cost = cost per Intelligence Index task",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/models/gemini-4-neon",
+    "metric": "aa_ii_score",
+    "value": 44
+  },
+  {
+    "lane": "gemini",
+    "model": "gemini-4-neon",
+    "effort": "low",
+    "source": "AA Intelligence Index v5.0.2, leaderboard; cost = cost per Intelligence Index task",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/models/gemini-4-neon",
+    "metric": "aa_ii_cost_per_task_usd",
+    "value": 0.88
+  },
+  {
+    "lane": "fable",
+    "model": "claude-fable-5-2",
+    "effort": "medium",
+    "source": "AA Intelligence Index v5.0.2, leaderboard; cost = cost per Intelligence Index task (Default Fallback)",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/models/claude-fable-5-2",
+    "metric": "aa_ii_score",
+    "value": 56
+  },
+  {
+    "lane": "fable",
+    "model": "claude-fable-5-2",
+    "effort": "medium",
+    "source": "AA Intelligence Index v5.0.2, leaderboard; cost = cost per Intelligence Index task (Default Fallback)",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/models/claude-fable-5-2",
+    "metric": "aa_ii_cost_per_task_usd",
+    "value": 3.8
+  },
+  {
+    "lane": "astra",
+    "model": "gpt-6.3-astra",
+    "effort": "low",
+    "source": "AA Intelligence Index v5.0.2, leaderboard; cost = cost per Intelligence Index task",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/models/gpt-6-3-astra",
+    "metric": "aa_ii_score",
+    "value": 43
+  },
+  {
+    "lane": "astra",
+    "model": "gpt-6.3-astra",
+    "effort": "low",
+    "source": "AA Intelligence Index v5.0.2, leaderboard; cost = cost per Intelligence Index task",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/models/gpt-6-3-astra",
+    "metric": "aa_ii_cost_per_task_usd",
+    "value": 0.39
+  },
+  {
+    "lane": "gemini",
+    "model": "gemini-4-carbon",
+    "effort": "medium",
+    "source": "AA Intelligence Index v5.0.2, leaderboard; cost = cost per Intelligence Index task",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/models/gemini-4-carbon",
+    "metric": "aa_ii_score",
+    "value": 58
+  },
+  {
+    "lane": "gemini",
+    "model": "gemini-4-carbon",
+    "effort": "medium",
+    "source": "AA Intelligence Index v5.0.2, leaderboard; cost = cost per Intelligence Index task",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/models/gemini-4-carbon",
+    "metric": "aa_ii_cost_per_task_usd",
+    "value": 6.59
+  },
+  {
+    "lane": "luna",
+    "model": "gpt-6-luna",
+    "effort": "xhigh",
+    "source": "AA Intelligence Index v5.0.2, leaderboard; cost = cost per Intelligence Index task",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/models/gpt-6-luna",
+    "metric": "aa_ii_score",
+    "value": 23
+  },
+  {
+    "lane": "luna",
+    "model": "gpt-6-luna",
+    "effort": "xhigh",
+    "source": "AA Intelligence Index v5.0.2, leaderboard; cost = cost per Intelligence Index task",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/models/gpt-6-luna",
+    "metric": "aa_ii_cost_per_task_usd",
+    "value": 0.14
+  },
+  {
+    "lane": "astra",
+    "model": "gpt-6.3-astra",
+    "effort": "max",
+    "source": "AA Intelligence Index v5.0.2, leaderboard; cost = cost per Intelligence Index task",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/models/gpt-6-3-astra",
+    "metric": "aa_ii_score",
+    "value": 64
+  },
+  {
+    "lane": "astra",
+    "model": "gpt-6.3-astra",
+    "effort": "max",
+    "source": "AA Intelligence Index v5.0.2, leaderboard; cost = cost per Intelligence Index task",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/models/gpt-6-3-astra",
+    "metric": "aa_ii_cost_per_task_usd",
+    "value": 6.13
+  },
+  {
+    "lane": "haiku",
+    "model": "claude-haiku-5-5",
+    "effort": "high",
+    "source": "AA Intelligence Index v5.0.2, leaderboard; cost = cost per Intelligence Index task",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/models/claude-haiku-5-5",
+    "metric": "aa_ii_score",
+    "value": 30
+  },
+  {
+    "lane": "haiku",
+    "model": "claude-haiku-5-5",
+    "effort": "high",
+    "source": "AA Intelligence Index v5.0.2, leaderboard; cost = cost per Intelligence Index task",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/models/claude-haiku-5-5",
+    "metric": "aa_ii_cost_per_task_usd",
+    "value": 0.66
+  },
+  {
+    "lane": "grok",
+    "model": "grok-4.7",
+    "effort": "low",
+    "source": "AA Intelligence Index v5.0.2, leaderboard; cost = cost per Intelligence Index task",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/models/grok-4-7",
+    "metric": "aa_ii_score",
+    "value": 31
+  },
+  {
+    "lane": "grok",
+    "model": "grok-4.7",
+    "effort": "low",
+    "source": "AA Intelligence Index v5.0.2, leaderboard; cost = cost per Intelligence Index task",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/models/grok-4-7",
+    "metric": "aa_ii_cost_per_task_usd",
+    "value": 3.72
+  },
+  {
+    "lane": "astra",
+    "model": "gpt-6.3-astra",
+    "effort": "xhigh",
+    "source": "AA Intelligence Index v5.0.2, leaderboard; cost = cost per Intelligence Index task",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/models/gpt-6-3-astra",
+    "metric": "aa_ii_score",
+    "value": 62
+  },
+  {
+    "lane": "astra",
+    "model": "gpt-6.3-astra",
+    "effort": "xhigh",
+    "source": "AA Intelligence Index v5.0.2, leaderboard; cost = cost per Intelligence Index task",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/models/gpt-6-3-astra",
+    "metric": "aa_ii_cost_per_task_usd",
+    "value": 2.74
+  },
+  {
+    "lane": "sonnet",
+    "model": "claude-sonnet-5-5",
+    "effort": "high",
+    "source": "AA Intelligence Index v5.0.2, leaderboard; cost = cost per Intelligence Index task (Default Fallback)",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/models/claude-sonnet-5-5",
+    "metric": "aa_ii_score",
+    "value": 41
+  },
+  {
+    "lane": "sonnet",
+    "model": "claude-sonnet-5-5",
+    "effort": "high",
+    "source": "AA Intelligence Index v5.0.2, leaderboard; cost = cost per Intelligence Index task (Default Fallback)",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/models/claude-sonnet-5-5",
+    "metric": "aa_ii_cost_per_task_usd",
+    "value": 1.64
+  },
+  {
+    "lane": "grok",
+    "model": "grok-4.7",
+    "effort": "high",
+    "source": "AA Intelligence Index v5.0.2, leaderboard; cost = cost per Intelligence Index task",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/models/grok-4-7",
+    "metric": "aa_ii_score",
+    "value": 35
+  },
+  {
+    "lane": "grok",
+    "model": "grok-4.7",
+    "effort": "high",
+    "source": "AA Intelligence Index v5.0.2, leaderboard; cost = cost per Intelligence Index task",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/models/grok-4-7",
+    "metric": "aa_ii_cost_per_task_usd",
+    "value": 9.39
+  },
+  {
+    "lane": "sol",
+    "model": "gpt-6.2-sol",
+    "effort": "xhigh",
+    "source": "AA Intelligence Index v5.0.2, leaderboard; cost = cost per Intelligence Index task",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/models/gpt-6-2-sol",
+    "metric": "aa_ii_score",
+    "value": 56
+  },
+  {
+    "lane": "sol",
+    "model": "gpt-6.2-sol",
+    "effort": "xhigh",
+    "source": "AA Intelligence Index v5.0.2, leaderboard; cost = cost per Intelligence Index task",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/models/gpt-6-2-sol",
+    "metric": "aa_ii_cost_per_task_usd",
+    "value": 0.65
+  },
+  {
+    "lane": "gemini",
+    "model": "gemini-4-neon",
+    "effort": "medium",
+    "source": "AA Intelligence Index v5.0.2, leaderboard; cost = cost per Intelligence Index task",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/models/gemini-4-neon",
+    "metric": "aa_ii_score",
+    "value": 55
+  },
+  {
+    "lane": "gemini",
+    "model": "gemini-4-neon",
+    "effort": "medium",
+    "source": "AA Intelligence Index v5.0.2, leaderboard; cost = cost per Intelligence Index task",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/models/gemini-4-neon",
+    "metric": "aa_ii_cost_per_task_usd",
+    "value": 1.9
+  },
+  {
+    "lane": "opus",
+    "model": "claude-opus-5-5",
+    "effort": "max",
+    "source": "AA Intelligence Index v5.0.2, leaderboard; cost = cost per Intelligence Index task (Default Fallback)",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/models/claude-opus-5-5",
+    "metric": "aa_ii_score",
+    "value": 59
+  },
+  {
+    "lane": "opus",
+    "model": "claude-opus-5-5",
+    "effort": "max",
+    "source": "AA Intelligence Index v5.0.2, leaderboard; cost = cost per Intelligence Index task (Default Fallback)",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/models/claude-opus-5-5",
+    "metric": "aa_ii_cost_per_task_usd",
+    "value": 10.04
+  },
+  {
+    "lane": "luna",
+    "model": "gpt-6-luna",
+    "effort": "medium",
+    "source": "AA Intelligence Index v5.0.2, leaderboard; cost = cost per Intelligence Index task",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/models/gpt-6-luna",
+    "metric": "aa_ii_score",
+    "value": 18
+  },
+  {
+    "lane": "luna",
+    "model": "gpt-6-luna",
+    "effort": "medium",
+    "source": "AA Intelligence Index v5.0.2, leaderboard; cost = cost per Intelligence Index task",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/models/gpt-6-luna",
+    "metric": "aa_ii_cost_per_task_usd",
+    "value": 0.05
+  },
+  {
+    "lane": "haiku",
+    "model": "claude-haiku-5-5",
+    "effort": "xhigh",
+    "source": "AA Intelligence Index v5.0.2, leaderboard; cost = cost per Intelligence Index task",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/models/claude-haiku-5-5",
+    "metric": "aa_ii_score",
+    "value": 35
+  },
+  {
+    "lane": "haiku",
+    "model": "claude-haiku-5-5",
+    "effort": "xhigh",
+    "source": "AA Intelligence Index v5.0.2, leaderboard; cost = cost per Intelligence Index task",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/models/claude-haiku-5-5",
+    "metric": "aa_ii_cost_per_task_usd",
+    "value": 1.09
+  },
+  {
+    "lane": "haiku",
+    "model": "claude-haiku-5-5",
+    "effort": "low",
+    "source": "AA Intelligence Index v5.0.2, leaderboard; cost = cost per Intelligence Index task",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/models/claude-haiku-5-5",
+    "metric": "aa_ii_score",
+    "value": 19
+  },
+  {
+    "lane": "haiku",
+    "model": "claude-haiku-5-5",
+    "effort": "low",
+    "source": "AA Intelligence Index v5.0.2, leaderboard; cost = cost per Intelligence Index task",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/models/claude-haiku-5-5",
+    "metric": "aa_ii_cost_per_task_usd",
+    "value": 0.12
+  },
+  {
+    "lane": "opus",
+    "model": "claude-opus-5-5",
+    "effort": "low",
+    "source": "AA Intelligence Index v5.0.2, leaderboard; cost = cost per Intelligence Index task (Default Fallback)",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/models/claude-opus-5-5",
+    "metric": "aa_ii_score",
+    "value": 35
+  },
+  {
+    "lane": "opus",
+    "model": "claude-opus-5-5",
+    "effort": "low",
+    "source": "AA Intelligence Index v5.0.2, leaderboard; cost = cost per Intelligence Index task (Default Fallback)",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/models/claude-opus-5-5",
+    "metric": "aa_ii_cost_per_task_usd",
+    "value": 0.98
+  },
+  {
+    "lane": "fable",
+    "model": "claude-fable-5-2",
+    "effort": "max",
+    "source": "AA Intelligence Index v5.0.2, leaderboard; cost = cost per Intelligence Index task (Default Fallback)",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/models/claude-fable-5-2",
+    "metric": "aa_ii_score",
+    "value": 65
+  },
+  {
+    "lane": "fable",
+    "model": "claude-fable-5-2",
+    "effort": "max",
+    "source": "AA Intelligence Index v5.0.2, leaderboard; cost = cost per Intelligence Index task (Default Fallback)",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/models/claude-fable-5-2",
+    "metric": "aa_ii_cost_per_task_usd",
+    "value": 26.54
+  },
+  {
+    "lane": "grok",
+    "model": "grok-4.7",
+    "effort": "xhigh",
+    "source": "AA Intelligence Index v5.0.2, leaderboard; cost = cost per Intelligence Index task",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/models/grok-4-7",
+    "metric": "aa_ii_score",
+    "value": 35
+  },
+  {
+    "lane": "grok",
+    "model": "grok-4.7",
+    "effort": "xhigh",
+    "source": "AA Intelligence Index v5.0.2, leaderboard; cost = cost per Intelligence Index task",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/models/grok-4-7",
+    "metric": "aa_ii_cost_per_task_usd",
+    "value": 12.43
+  },
+  {
+    "lane": "luna",
+    "model": "gpt-6-luna",
+    "effort": "max",
+    "source": "AA Intelligence Index v5.0.2, leaderboard; cost = cost per Intelligence Index task",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/models/gpt-6-luna",
+    "metric": "aa_ii_score",
+    "value": 28
+  },
+  {
+    "lane": "luna",
+    "model": "gpt-6-luna",
+    "effort": "max",
+    "source": "AA Intelligence Index v5.0.2, leaderboard; cost = cost per Intelligence Index task",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/models/gpt-6-luna",
+    "metric": "aa_ii_cost_per_task_usd",
+    "value": 0.2
+  },
+  {
+    "lane": "astra",
+    "model": "gpt-6.3-astra",
+    "effort": "high",
+    "source": "AA Intelligence Index v5.0.2, leaderboard; cost = cost per Intelligence Index task",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/models/gpt-6-3-astra",
+    "metric": "aa_ii_score",
+    "value": 61
+  },
+  {
+    "lane": "astra",
+    "model": "gpt-6.3-astra",
+    "effort": "high",
+    "source": "AA Intelligence Index v5.0.2, leaderboard; cost = cost per Intelligence Index task",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/models/gpt-6-3-astra",
+    "metric": "aa_ii_cost_per_task_usd",
+    "value": 1.95
+  },
+  {
+    "lane": "fable",
+    "model": "claude-fable-5-2",
+    "effort": "xhigh",
+    "source": "AA Intelligence Index v5.0.2, leaderboard; cost = cost per Intelligence Index task (Default Fallback)",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/models/claude-fable-5-2",
+    "metric": "aa_ii_score",
+    "value": 62
+  },
+  {
+    "lane": "fable",
+    "model": "claude-fable-5-2",
+    "effort": "xhigh",
+    "source": "AA Intelligence Index v5.0.2, leaderboard; cost = cost per Intelligence Index task (Default Fallback)",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/models/claude-fable-5-2",
+    "metric": "aa_ii_cost_per_task_usd",
+    "value": 14.83
+  },
+  {
+    "lane": "gemini",
+    "model": "gemini-4-neon",
+    "effort": "xhigh",
+    "source": "AA Intelligence Index v5.0.2, leaderboard; cost = cost per Intelligence Index task",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/models/gemini-4-neon",
+    "metric": "aa_ii_score",
+    "value": 62
+  },
+  {
+    "lane": "gemini",
+    "model": "gemini-4-neon",
+    "effort": "xhigh",
+    "source": "AA Intelligence Index v5.0.2, leaderboard; cost = cost per Intelligence Index task",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/models/gemini-4-neon",
+    "metric": "aa_ii_cost_per_task_usd",
+    "value": 6.44
+  },
+  {
+    "lane": "haiku",
+    "model": "claude-haiku-5-5",
+    "effort": "max",
+    "source": "AA Intelligence Index v5.0.2, leaderboard; cost = cost per Intelligence Index task",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/models/claude-haiku-5-5",
+    "metric": "aa_ii_score",
+    "value": 37
+  },
+  {
+    "lane": "haiku",
+    "model": "claude-haiku-5-5",
+    "effort": "max",
+    "source": "AA Intelligence Index v5.0.2, leaderboard; cost = cost per Intelligence Index task",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/models/claude-haiku-5-5",
+    "metric": "aa_ii_cost_per_task_usd",
+    "value": 1.87
+  },
+  {
+    "lane": "luna",
+    "model": "gpt-6-luna",
+    "effort": "high",
+    "source": "AA Intelligence Index v5.0.2, leaderboard; cost = cost per Intelligence Index task",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/models/gpt-6-luna",
+    "metric": "aa_ii_score",
+    "value": 21
+  },
+  {
+    "lane": "luna",
+    "model": "gpt-6-luna",
+    "effort": "high",
+    "source": "AA Intelligence Index v5.0.2, leaderboard; cost = cost per Intelligence Index task",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/models/gpt-6-luna",
+    "metric": "aa_ii_cost_per_task_usd",
+    "value": 0.08
+  },
+  {
+    "lane": "sol",
+    "model": "gpt-6.2-sol",
+    "effort": "medium",
+    "source": "AA Intelligence Index v5.0.2, leaderboard; cost = cost per Intelligence Index task",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/models/gpt-6-2-sol",
+    "metric": "aa_ii_score",
+    "value": 52
+  },
+  {
+    "lane": "sol",
+    "model": "gpt-6.2-sol",
+    "effort": "medium",
+    "source": "AA Intelligence Index v5.0.2, leaderboard; cost = cost per Intelligence Index task",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/models/gpt-6-2-sol",
+    "metric": "aa_ii_cost_per_task_usd",
+    "value": 0.41
+  },
+  {
+    "lane": "gemini",
+    "model": "gemini-4-hydrogen",
+    "effort": "low",
+    "source": "AA Intelligence Index v5.0.2, leaderboard; cost = cost per Intelligence Index task",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/models/gemini-4-hydrogen",
+    "metric": "aa_ii_score",
+    "value": 27
+  },
+  {
+    "lane": "gemini",
+    "model": "gemini-4-hydrogen",
+    "effort": "low",
+    "source": "AA Intelligence Index v5.0.2, leaderboard; cost = cost per Intelligence Index task",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/models/gemini-4-hydrogen",
+    "metric": "aa_ii_cost_per_task_usd",
+    "value": 0.37
+  },
+  {
+    "lane": "astra",
+    "model": "gpt-6.3-astra",
+    "effort": "medium",
+    "source": "AA Intelligence Index v5.0.2, leaderboard; cost = cost per Intelligence Index task",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/models/gpt-6-3-astra",
+    "metric": "aa_ii_score",
+    "value": 57
+  },
+  {
+    "lane": "astra",
+    "model": "gpt-6.3-astra",
+    "effort": "medium",
+    "source": "AA Intelligence Index v5.0.2, leaderboard; cost = cost per Intelligence Index task",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/models/gpt-6-3-astra",
+    "metric": "aa_ii_cost_per_task_usd",
+    "value": 1.01
+  },
+  {
+    "lane": "gemini",
+    "model": "gemini-4-carbon",
+    "effort": "high",
+    "source": "AA Intelligence Index v5.0.2, leaderboard; cost = cost per Intelligence Index task",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/models/gemini-4-carbon",
+    "metric": "aa_ii_score",
+    "value": 60
+  },
+  {
+    "lane": "gemini",
+    "model": "gemini-4-carbon",
+    "effort": "high",
+    "source": "AA Intelligence Index v5.0.2, leaderboard; cost = cost per Intelligence Index task",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/models/gemini-4-carbon",
+    "metric": "aa_ii_cost_per_task_usd",
+    "value": 7.76
+  },
+  {
+    "lane": "sonnet",
+    "model": "claude-sonnet-5-5",
+    "effort": "xhigh",
+    "source": "AA Intelligence Index v5.0.2, leaderboard; cost = cost per Intelligence Index task (Default Fallback)",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/models/claude-sonnet-5-5",
+    "metric": "aa_ii_score",
+    "value": 50
+  },
+  {
+    "lane": "sonnet",
+    "model": "claude-sonnet-5-5",
+    "effort": "xhigh",
+    "source": "AA Intelligence Index v5.0.2, leaderboard; cost = cost per Intelligence Index task (Default Fallback)",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/models/claude-sonnet-5-5",
+    "metric": "aa_ii_cost_per_task_usd",
+    "value": 4.09
+  },
+  {
+    "lane": "gemini",
+    "model": "gemini-4-neon",
+    "effort": "high",
+    "source": "AA Intelligence Index v5.0.2, leaderboard; cost = cost per Intelligence Index task",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/models/gemini-4-neon",
+    "metric": "aa_ii_score",
+    "value": 60
+  },
+  {
+    "lane": "gemini",
+    "model": "gemini-4-neon",
+    "effort": "high",
+    "source": "AA Intelligence Index v5.0.2, leaderboard; cost = cost per Intelligence Index task",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/models/gemini-4-neon",
+    "metric": "aa_ii_cost_per_task_usd",
+    "value": 3.74
+  },
+  {
+    "lane": "sol",
+    "model": "gpt-6.2-sol",
+    "effort": "max",
+    "source": "AA Intelligence Index v5.0.2, leaderboard; cost = cost per Intelligence Index task",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/models/gpt-6-2-sol",
+    "metric": "aa_ii_score",
+    "value": 57
+  },
+  {
+    "lane": "sol",
+    "model": "gpt-6.2-sol",
+    "effort": "max",
+    "source": "AA Intelligence Index v5.0.2, leaderboard; cost = cost per Intelligence Index task",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/models/gpt-6-2-sol",
+    "metric": "aa_ii_cost_per_task_usd",
+    "value": 1.01
+  },
+  {
+    "lane": "sol",
+    "model": "gpt-6.2-sol",
+    "effort": "low",
+    "source": "AA Intelligence Index v5.0.2, leaderboard; cost = cost per Intelligence Index task",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/models/gpt-6-2-sol",
+    "metric": "aa_ii_score",
+    "value": 41
+  },
+  {
+    "lane": "sol",
+    "model": "gpt-6.2-sol",
+    "effort": "low",
+    "source": "AA Intelligence Index v5.0.2, leaderboard; cost = cost per Intelligence Index task",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/models/gpt-6-2-sol",
+    "metric": "aa_ii_cost_per_task_usd",
+    "value": 0.18
+  },
+  {
+    "lane": "haiku",
+    "model": "claude-haiku-5-5",
+    "effort": "medium",
+    "source": "AA Intelligence Index v5.0.2, leaderboard; cost = cost per Intelligence Index task",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/models/claude-haiku-5-5",
+    "metric": "aa_ii_score",
+    "value": 25
+  },
+  {
+    "lane": "haiku",
+    "model": "claude-haiku-5-5",
+    "effort": "medium",
+    "source": "AA Intelligence Index v5.0.2, leaderboard; cost = cost per Intelligence Index task",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/models/claude-haiku-5-5",
+    "metric": "aa_ii_cost_per_task_usd",
+    "value": 0.34
+  },
+  {
+    "lane": "terra",
+    "model": "gpt-6.1-terra",
+    "effort": "max",
+    "source": "AA Intelligence Index v5.0.2, leaderboard; cost = cost per Intelligence Index task",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/models/gpt-6-1-terra",
+    "metric": "aa_ii_score",
+    "value": 51
+  },
+  {
+    "lane": "terra",
+    "model": "gpt-6.1-terra",
+    "effort": "max",
+    "source": "AA Intelligence Index v5.0.2, leaderboard; cost = cost per Intelligence Index task",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/models/gpt-6-1-terra",
+    "metric": "aa_ii_cost_per_task_usd",
+    "value": 0.96
+  },
+  {
+    "lane": "sonnet",
+    "model": "claude-sonnet-5-5",
+    "effort": "max",
+    "source": "AA Intelligence Index v5.0.2, leaderboard; cost = cost per Intelligence Index task (Default Fallback)",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/models/claude-sonnet-5-5",
+    "metric": "aa_ii_score",
+    "value": 55
+  },
+  {
+    "lane": "sonnet",
+    "model": "claude-sonnet-5-5",
+    "effort": "max",
+    "source": "AA Intelligence Index v5.0.2, leaderboard; cost = cost per Intelligence Index task (Default Fallback)",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/models/claude-sonnet-5-5",
+    "metric": "aa_ii_cost_per_task_usd",
+    "value": 10.02
+  },
+  {
+    "lane": "gemini",
+    "model": "gemini-4-carbon",
+    "effort": "low",
+    "source": "AA Intelligence Index v5.0.2, leaderboard; cost = cost per Intelligence Index task",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/models/gemini-4-carbon",
+    "metric": "aa_ii_score",
+    "value": 54
+  },
+  {
+    "lane": "gemini",
+    "model": "gemini-4-carbon",
+    "effort": "low",
+    "source": "AA Intelligence Index v5.0.2, leaderboard; cost = cost per Intelligence Index task",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/models/gemini-4-carbon",
+    "metric": "aa_ii_cost_per_task_usd",
+    "value": 7.19
+  },
+  {
+    "lane": "sonnet",
+    "model": "claude-sonnet-5-5",
+    "effort": "low",
+    "source": "AA Intelligence Index v5.0.2, leaderboard; cost = cost per Intelligence Index task (Default Fallback)",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/models/claude-sonnet-5-5",
+    "metric": "aa_ii_score",
+    "value": 26
+  },
+  {
+    "lane": "sonnet",
+    "model": "claude-sonnet-5-5",
+    "effort": "low",
+    "source": "AA Intelligence Index v5.0.2, leaderboard; cost = cost per Intelligence Index task (Default Fallback)",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/models/claude-sonnet-5-5",
+    "metric": "aa_ii_cost_per_task_usd",
+    "value": 0.51
+  },
+  {
+    "lane": "luna",
+    "model": "gpt-6-luna",
+    "effort": "low",
+    "source": "AA Intelligence Index v5.0.2, leaderboard; cost = cost per Intelligence Index task",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/models/gpt-6-luna",
+    "metric": "aa_ii_score",
+    "value": 10
+  },
+  {
+    "lane": "luna",
+    "model": "gpt-6-luna",
+    "effort": "low",
+    "source": "AA Intelligence Index v5.0.2, leaderboard; cost = cost per Intelligence Index task",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/models/gpt-6-luna",
+    "metric": "aa_ii_cost_per_task_usd",
+    "value": 0.01
+  },
+  {
+    "lane": "terra",
+    "model": "gpt-6.1-terra",
+    "effort": "medium",
+    "source": "AA Intelligence Index v5.0.2, leaderboard; cost = cost per Intelligence Index task",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/models/gpt-6-1-terra",
+    "metric": "aa_ii_score",
+    "value": 38
+  },
+  {
+    "lane": "terra",
+    "model": "gpt-6.1-terra",
+    "effort": "medium",
+    "source": "AA Intelligence Index v5.0.2, leaderboard; cost = cost per Intelligence Index task",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/models/gpt-6-1-terra",
+    "metric": "aa_ii_cost_per_task_usd",
+    "value": 0.17
+  },
+  {
+    "lane": "terra",
+    "model": "gpt-6.1-terra",
+    "effort": "low",
+    "source": "AA Intelligence Index v5.0.2, leaderboard; cost = cost per Intelligence Index task",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/models/gpt-6-1-terra",
+    "metric": "aa_ii_score",
+    "value": 29
+  },
+  {
+    "lane": "terra",
+    "model": "gpt-6.1-terra",
+    "effort": "low",
+    "source": "AA Intelligence Index v5.0.2, leaderboard; cost = cost per Intelligence Index task",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/models/gpt-6-1-terra",
+    "metric": "aa_ii_cost_per_task_usd",
+    "value": 0.07
+  },
+  {
+    "lane": "sol",
+    "model": "gpt-6.2-sol",
+    "effort": "high",
+    "source": "AA Intelligence Index v5.0.2, leaderboard; cost = cost per Intelligence Index task",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/models/gpt-6-2-sol",
+    "metric": "aa_ii_score",
+    "value": 55
+  },
+  {
+    "lane": "sol",
+    "model": "gpt-6.2-sol",
+    "effort": "high",
+    "source": "AA Intelligence Index v5.0.2, leaderboard; cost = cost per Intelligence Index task",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/models/gpt-6-2-sol",
+    "metric": "aa_ii_cost_per_task_usd",
+    "value": 0.56
+  },
+  {
+    "lane": "fable",
+    "model": "claude-fable-5-2",
+    "effort": "low",
+    "source": "AA Intelligence Index v5.0.2, leaderboard; cost = cost per Intelligence Index task (Default Fallback)",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/models/claude-fable-5-2",
+    "metric": "aa_ii_score",
+    "value": 54
+  },
+  {
+    "lane": "fable",
+    "model": "claude-fable-5-2",
+    "effort": "low",
+    "source": "AA Intelligence Index v5.0.2, leaderboard; cost = cost per Intelligence Index task (Default Fallback)",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/models/claude-fable-5-2",
+    "metric": "aa_ii_cost_per_task_usd",
+    "value": 3.1
+  },
+  {
+    "lane": "gemini",
+    "model": "gemini-4-hydrogen",
+    "effort": "xhigh",
+    "source": "AA Intelligence Index v5.0.2, leaderboard; cost = cost per Intelligence Index task",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/models/gemini-4-hydrogen",
+    "metric": "aa_ii_score",
+    "value": 54
+  },
+  {
+    "lane": "gemini",
+    "model": "gemini-4-hydrogen",
+    "effort": "xhigh",
+    "source": "AA Intelligence Index v5.0.2, leaderboard; cost = cost per Intelligence Index task",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/models/gemini-4-hydrogen",
+    "metric": "aa_ii_cost_per_task_usd",
+    "value": 3.16
+  },
+  {
+    "lane": "gemini",
+    "model": "gemini-4-hydrogen",
+    "effort": "high",
+    "source": "AA Intelligence Index v5.0.2, leaderboard; cost = cost per Intelligence Index task",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/models/gemini-4-hydrogen",
+    "metric": "aa_ii_score",
+    "value": 51
+  },
+  {
+    "lane": "gemini",
+    "model": "gemini-4-hydrogen",
+    "effort": "high",
+    "source": "AA Intelligence Index v5.0.2, leaderboard; cost = cost per Intelligence Index task",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/models/gemini-4-hydrogen",
+    "metric": "aa_ii_cost_per_task_usd",
+    "value": 1.87
+  },
+  {
+    "lane": "opus",
+    "model": "claude-opus-5-5",
+    "effort": "xhigh",
+    "source": "AA Intelligence Index v5.0.2, leaderboard; cost = cost per Intelligence Index task (Default Fallback)",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/models/claude-opus-5-5",
+    "metric": "aa_ii_score",
+    "value": 58
+  },
+  {
+    "lane": "opus",
+    "model": "claude-opus-5-5",
+    "effort": "xhigh",
+    "source": "AA Intelligence Index v5.0.2, leaderboard; cost = cost per Intelligence Index task (Default Fallback)",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/models/claude-opus-5-5",
+    "metric": "aa_ii_cost_per_task_usd",
+    "value": 6.05
+  },
+  {
+    "lane": "terra",
+    "model": "gpt-6.1-terra",
+    "effort": "xhigh",
+    "source": "AA Intelligence Index v5.0.2, leaderboard; cost = cost per Intelligence Index task",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/models/gpt-6-1-terra",
+    "metric": "aa_ii_score",
+    "value": 45
+  },
+  {
+    "lane": "terra",
+    "model": "gpt-6.1-terra",
+    "effort": "xhigh",
+    "source": "AA Intelligence Index v5.0.2, leaderboard; cost = cost per Intelligence Index task",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/models/gpt-6-1-terra",
+    "metric": "aa_ii_cost_per_task_usd",
+    "value": 0.4
+  },
+  {
+    "lane": "terra",
+    "model": "gpt-6.1-terra",
+    "effort": "high",
+    "source": "AA Intelligence Index v5.0.2, leaderboard; cost = cost per Intelligence Index task",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/models/gpt-6-1-terra",
+    "metric": "aa_ii_score",
+    "value": 43
+  },
+  {
+    "lane": "terra",
+    "model": "gpt-6.1-terra",
+    "effort": "high",
+    "source": "AA Intelligence Index v5.0.2, leaderboard; cost = cost per Intelligence Index task",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/models/gpt-6-1-terra",
+    "metric": "aa_ii_cost_per_task_usd",
+    "value": 0.26
+  },
+  {
+    "lane": "opus",
+    "model": "claude-opus-5-5",
+    "effort": "medium",
+    "source": "AA Intelligence Index v5.0.2, leaderboard; cost = cost per Intelligence Index task (Default Fallback)",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/models/claude-opus-5-5",
+    "metric": "aa_ii_score",
+    "value": 48
+  },
+  {
+    "lane": "opus",
+    "model": "claude-opus-5-5",
+    "effort": "medium",
+    "source": "AA Intelligence Index v5.0.2, leaderboard; cost = cost per Intelligence Index task (Default Fallback)",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/models/claude-opus-5-5",
+    "metric": "aa_ii_cost_per_task_usd",
+    "value": 2.45
+  },
+  {
+    "lane": "gemini",
+    "model": "gemini-4-hydrogen",
+    "effort": "medium",
+    "source": "AA Intelligence Index v5.0.2, leaderboard; cost = cost per Intelligence Index task",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/models/gemini-4-hydrogen",
+    "metric": "aa_ii_score",
+    "value": 41
+  },
+  {
+    "lane": "gemini",
+    "model": "gemini-4-hydrogen",
+    "effort": "medium",
+    "source": "AA Intelligence Index v5.0.2, leaderboard; cost = cost per Intelligence Index task",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/models/gemini-4-hydrogen",
+    "metric": "aa_ii_cost_per_task_usd",
+    "value": 0.8
+  },
+  {
+    "lane": "opus",
+    "model": "claude-opus-5-5",
+    "effort": "high",
+    "source": "AA Intelligence Index v5.0.2, leaderboard; cost = cost per Intelligence Index task (Default Fallback)",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/models/claude-opus-5-5",
+    "metric": "aa_ii_score",
+    "value": 52
+  },
+  {
+    "lane": "opus",
+    "model": "claude-opus-5-5",
+    "effort": "high",
+    "source": "AA Intelligence Index v5.0.2, leaderboard; cost = cost per Intelligence Index task (Default Fallback)",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/models/claude-opus-5-5",
+    "metric": "aa_ii_cost_per_task_usd",
+    "value": 3.46
+  },
+  {
+    "lane": "fable",
+    "model": "claude-fable-5-2",
+    "effort": "high",
+    "source": "AA Intelligence Index v5.0.2, leaderboard; cost = cost per Intelligence Index task (Default Fallback)",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/models/claude-fable-5-2",
+    "metric": "aa_ii_score",
+    "value": 62
+  },
+  {
+    "lane": "fable",
+    "model": "claude-fable-5-2",
+    "effort": "high",
+    "source": "AA Intelligence Index v5.0.2, leaderboard; cost = cost per Intelligence Index task (Default Fallback)",
+    "date": "2026-12-12",
+    "url": "https://artificialanalysis.ai/models/claude-fable-5-2",
+    "metric": "aa_ii_cost_per_task_usd",
+    "value": 9.08
   }
 ]

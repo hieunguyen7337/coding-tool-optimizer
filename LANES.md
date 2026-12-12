@@ -122,6 +122,22 @@ machine no process of its own (a `claude -p` worker peaked at 0.5–1.2 GB), and
    - the verdict from the workspace's git state, as for a local Claude run;
    - text warnings, meters after, `final.md` and the ledger line, with `place: "subagent"`.
    It warns when the transcript shows another effort than the arm's.
+
+**Local cap (from 2026-12-12.1).** Utilization mode once started more workers than this PC could carry and froze it.
+`explore.local` in arms.json caps what runs here at once, across every session:
+- `max_processes` (`auto`: logical CPUs ÷ `threads_per_process`, 2, so 4 on 8 threads): lane worker processes. A run
+  counts while its recorded `lane_pid` lives; a run from an older lane, without one, counts for `stale_hours` (3)
+  after launch. `lane` checks just before launch, waits up to `LANES_MEM_WAIT`, then returns BUSY 70.
+- `max_subagents` (`auto`: logical CPUs, so 8): subagents of every session. The `SubagentStart` and `SubagentStop`
+  hooks (`lane hook subagent-track start|stop`) keep one file per running subagent under
+  `~/.local/state/lanes/subagents/`; a file older than `stale_hours` is a killed session's and is dropped. The
+  `PreToolUse` hook on `Agent` (`lane hook agent-gate`) denies the call at the cap, with a reason that names the
+  cloud route; `lane --subagent` checks before it reserves a run.
+- Past either cap the unit goes to a cloud session (`lane <claude arm> --cloud`). `usage-status`'s `Local:` line ends
+  with `cap 4 processes, 8 subagents; running 1, 0`. `LANES_LOCAL_MAX_PROCESSES`, `LANES_LOCAL_MAX_SUBAGENTS` and
+  `LANES_LOCAL_CAP=off` override it; a cloud session (`CLAUDE_CODE_REMOTE=true`) has no cap.
+- Known gaps: Agent calls sent in one message are gated together before any starts, so a burst can pass the
+  subagent cap; lanes launched within about 50 ms of each other can pass the process cap.
 4. `turn-meter` takes the run's list $ out of the main session's turn cost, since Claude Code counts subagent spend in
    the session's total, and lists it as `claude subagents N runs $X`.
 

@@ -221,7 +221,8 @@ class InstallViewTests(unittest.TestCase):
         self.assertIn("settings.json: hooks.SubagentStop +=", first.stdout)
         self.install()
         entries = self.settings()["hooks"]["SubagentStop"]
-        self.assertEqual(len(entries), 1)
+        # lane's run recorder, then the local cap's subagent counter (checked with the other hooks below).
+        self.assertEqual(len(entries), 2)
         self.assertEqual(entries[0]["matcher"], "^lane-")
         self.assertEqual(entries[0]["hooks"][0]["type"], "command")
         self.assertEqual(entries[0]["hooks"][0]["timeout"], 30)
@@ -249,7 +250,7 @@ class InstallViewTests(unittest.TestCase):
             json.dump(settings, stream, indent=2)
         dry = self.install("--dry-run")
         self.assertIn("DRY-RUN: settings.json would change autoCompactWindow: 450000 -> 250000", dry.stdout)
-        for event in ("PreCompact", "SessionStart", "PostCompact", "SubagentStop"):
+        for event in ("PreCompact", "SessionStart", "PostCompact", "SubagentStop", "SubagentStart", "PreToolUse"):
             self.assertIn("DRY-RUN: settings.json would gain hooks.%s +=" % event, dry.stdout)
         self.assertEqual(self.settings()["autoCompactWindow"], 450000)
         self.assertNotIn("PreCompact", self.settings().get("hooks", {}))
@@ -258,21 +259,22 @@ class InstallViewTests(unittest.TestCase):
         self.assertIn("settings.json: autoCompactWindow: 450000 -> 250000", first.stdout)
         self.assertEqual(self.settings()["autoCompactWindow"], 250000)
         hooks = self.settings()["hooks"]
+        # Each event's entries in fragment order: the local cap's subagent counter follows lane's run recorder.
         expected = {
-            "PreCompact": ("turn-meter", "compact-gate", "auto", 10),
-            "PostCompact": ("turn-meter", "hook", None, 10),
-            "SubagentStop": ("lane", "hook subagent-stop", "^lane-", 30),
+            "PreCompact": [("turn-meter", "compact-gate", "auto", 10)],
+            "PostCompact": [("turn-meter", "hook", None, 10)],
+            "SessionStart": [("turn-meter", "resume-context", "compact", 10),
+                             ("claude-statusline", "session-start", "startup|resume|compact", 10)],
+            "SubagentStop": [("lane", "hook subagent-stop", "^lane-", 30),
+                             ("lane", "hook subagent-track stop", None, 10)],
+            "SubagentStart": [("lane", "hook subagent-track start", None, 10)],
+            "PreToolUse": [("lane", "hook agent-gate", "Agent", 10)],
         }
-        expected_session_start = [
-            ("turn-meter", "resume-context", "compact", 10),
-            ("claude-statusline", "session-start", "startup|resume|compact", 10),
-        ]
-        self.assertEqual(len(hooks["SessionStart"]), len(expected_session_start), "SessionStart")
-        checks = [(event, spec, hooks[event][0]) for event, spec in expected.items()]
-        checks += [("SessionStart", spec, entry) for spec, entry in zip(expected_session_start, hooks["SessionStart"])]
+        checks = []
+        for event, specs in expected.items():
+            self.assertEqual(len(hooks[event]), len(specs), event)
+            checks += [(event, spec, entry) for spec, entry in zip(specs, hooks[event])]
         for event, (tool, args, matcher, timeout), entry in checks:
-            if event != "SessionStart":
-                self.assertEqual(len(hooks[event]), 1, event)
             if matcher is None:
                 self.assertNotIn("matcher", entry, event)
             else:

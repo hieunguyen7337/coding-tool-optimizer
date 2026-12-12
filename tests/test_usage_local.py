@@ -75,9 +75,13 @@ class UsageLocalTests(unittest.TestCase):
             "FAKE_CODEX_MODE": "pro",
             "FAKE_CODEX_LOG": os.path.join(self.root, "methods.log"),
             "LANES_MEM_FAKE": FAKE_RAM,
+            # The local cap's numbers, fixed here (tests/test_local_cap.py covers how they are made).
+            "LANES_ARMS_LOCAL": os.path.join(self.root, "no-arms-local.json"),
+            "LANES_LOCAL_MAX_PROCESSES": "4",
+            "LANES_LOCAL_MAX_SUBAGENTS": "8",
         })
         for name in ("COLUMNS", "LANES_MEM_NEED_MB", "LANES_MEM_RESERVE_MB", "LANES_MEMINFO",
-                     "LANES_PROC_CGROUP", "LANES_CGROUP_ROOT"):
+                     "LANES_PROC_CGROUP", "LANES_CGROUP_ROOT", "LANES_LOCAL_CAP", "CLAUDE_CODE_REMOTE"):
             os.environ.pop(name, None)
 
     def tearDown(self):
@@ -125,7 +129,9 @@ class UsageLocalTests(unittest.TestCase):
         self.assertEqual(set(data), {"claude", "codex", "agy", "local", "hint"})
         local = data["local"]
         self.assertEqual(set(local), {"available_mb", "total_mb", "reserve_mb", "young_mb", "source",
-                                      "lanes", "fits"})
+                                      "lanes", "fits", "cap"})
+        self.assertEqual(local["cap"], {"max_processes": 4, "max_subagents": 8, "processes": 0, "subagents": 0,
+                                        "threads": os.cpu_count() or 1, "basis": "env"})
         self.assertEqual((local["available_mb"], local["total_mb"], local["reserve_mb"], local["young_mb"],
                           local["source"]), (6451, 16300, 1630, 0, "fake"))
         self.assertEqual(set(local["lanes"]), set(MEMORY["lane_mb"]))
@@ -222,7 +228,7 @@ class UsageLocalTests(unittest.TestCase):
         local_lines = [line for line in result.stdout.splitlines() if line.startswith("Local: ")]
         self.assertEqual(local_lines, [
             "Local: RAM 6.3 of 15.9 GB available, reserve 1.6 GB | fits Codex ~10, Claude ~5, gemini ~8 | "
-            "needs measured for luna (n=12), prior for the rest"])
+            "needs measured for luna (n=12), prior for the rest | cap 4 processes, 8 subagents; running 0, 0"])
         self.assertTrue(result.stdout.splitlines()[-1].startswith("Hint: "))
         brief = self.run_usage("--brief")
         self.assertIn("Local: RAM 6.3", brief.stdout)

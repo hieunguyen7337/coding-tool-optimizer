@@ -16,8 +16,11 @@ UTC = dt.timezone.utc
 WEEK_MINUTES = 7 * 24 * 60
 YELLOW = "\x1b[33m"
 RED = "\x1b[31m"
+GREEN = "\x1b[32m"
 DIM = "\x1b[2m"
+USE = " utilization: spend freely"
 RESET = "\x1b[0m"
+WK = DIM + "wk" + RESET + " "
 
 
 def load_statusline():
@@ -50,6 +53,9 @@ class StatuslinePaceTests(unittest.TestCase):
         self.usage = os.path.join(self.root, "usage")
         os.makedirs(self.usage)
         os.makedirs(os.path.join(self.root, ".claude"))
+        self.arms = os.path.join(self.root, "arms.json")
+        with open(self.arms, "w", encoding="utf-8") as handle:
+            json.dump({"explore": {"mode": "auto", "modes": {"saving_pct": 110, "utilization_pct": 90}}}, handle)
         self.env = dict(os.environ)
         self.env.update({
             "HOME": self.root,
@@ -59,7 +65,7 @@ class StatuslinePaceTests(unittest.TestCase):
             "CLAUDE_CONFIG_DIR": os.path.join(self.root, ".claude"),
             "CODEX_HOME": os.path.join(self.root, "codex"),
             "LANES_STATE": os.path.join(self.root, "state"),
-            "USAGE_OPTIMIZER_CODEX": "off",
+            "USAGE_OPTIMIZER_CODEX": "off", "USAGE_OPTIMIZER_GEMINI": "off",
             "USAGE_OPTIMIZER_CODEX_BIN": os.path.join(self.root, "missing-codex"),
             "USAGE_OPTIMIZER_CLAUDE_JSON": "off",
             "USAGE_OPTIMIZER_KIT_LABEL": "off",
@@ -67,7 +73,10 @@ class StatuslinePaceTests(unittest.TestCase):
             "USAGE_OPTIMIZER_UPDATE_CHECK": "off",
             "USAGE_OPTIMIZER_TZ": "UTC",
             "NO_COLOR": "1",
+            "LANES_ARMS": self.arms, "LANES_ARMS_LOCAL": os.path.join(self.root, "none.json"),
+            "LANES_CONFIG": os.path.join(self.root, "lanes-config"),
         })
+        self.env.pop("USAGE_OPTIMIZER_MODE", None)
         for key in ("COLUMNS", "USAGE_OPTIMIZER_PACE", "USAGE_OPTIMIZER_COLOR",
                     "USAGE_OPTIMIZER_POLICY"):
             self.env.pop(key, None)
@@ -134,9 +143,8 @@ class StatuslinePaceTests(unittest.TestCase):
         self.assertIsNone(statusline._pace_percent(resets_for_pace(now, WEEK_MINUTES, 31), 0, now))
         self.assertEqual(statusline._pace_marker(40, 31), " (pace 31%)")
         self.assertEqual(statusline._pace_marker(40.4, 31), " (pace 31%)")
-        self.assertEqual(statusline._pace_marker(41, 31), " (pace 31%, hot)")
-        self.assertEqual(statusline._pace_marker(40.6, 31), " (pace 31%, hot)")
-        self.assertEqual(statusline._pace_marker(10, 0), " (pace 0%, hot)")
+        self.assertEqual(statusline._pace_marker(41, 31), " (pace 31%)")
+        self.assertEqual(statusline._pace_marker(10, 0), " (pace 0%)")
         self.assertEqual(statusline._pace_marker(9, 0), " (pace 0%)")
         self.assertEqual(statusline._pace_marker("nope", 31), "")
         self.assertEqual(statusline._pace_marker(23, None), "")
@@ -148,8 +156,8 @@ class StatuslinePaceTests(unittest.TestCase):
         scoped = [{"kind": "weekly_scoped", "name": "Fable", "used_percentage": 7,
                    "resets_at": iso(fable_at)}]
         lines = self.run_statusline(self.claude_data(five_at=five_at, week_at=week_at, scoped=scoped))
-        self.assertEqual(lines[1], "Claude 5h 9% resets {} · wk 23% (pace 31%) resets {} · "
-                         "Fable 7% (pace 31%) resets {}".format(
+        self.assertEqual(lines[1], ("Claude 5h 9% resets {} · wk 23% (pace 31%)" + USE + " resets {} · "
+                         "Fable 7% (pace 31%) resets {}").format(
                              self.shown_reset(five_at, False), self.shown_reset(week_at, True),
                              self.shown_reset(fable_at, True)))
         self.assertNotRegex(lines[1], r"5h \d+% \(pace")
@@ -163,44 +171,125 @@ class StatuslinePaceTests(unittest.TestCase):
              "resets_at": iso(codex_week)},
             {"label": "daily", "window_minutes": 1440, "used_percent": 10, "resets_at": iso(day_at)},
         ])
-        codex = self.run_statusline(self.claude_data(), USAGE_OPTIMIZER_CODEX="auto")[1]
-        codex_part = codex.split(" │ ", 1)[1]
-        self.assertEqual(codex_part, "Codex 5h 3% resets {} · wk 37% (pace 52%) resets {} · "
-                         "1d 10% (pace 50%) resets {}".format(
+        codex_part = self.run_statusline(self.claude_data(), USAGE_OPTIMIZER_CODEX="auto")[2]
+        self.assertEqual(codex_part, ("Codex 5h 3% resets {} · wk 37% (pace 52%)" + USE + " resets {} · "
+                         "1d 10% (pace 50%)" + USE + " resets {}").format(
                              self.shown_reset(codex_five, False), self.shown_reset(codex_week, True),
                              self.shown_reset(day_at, True)))
         self.assertNotRegex(codex_part, r"5h \d+% \(pace")
 
         self.write_codex([{"label": "weekly", "used_percent": 36, "resets_at": iso(codex_week)}])
-        missing = self.run_statusline(self.claude_data(), USAGE_OPTIMIZER_CODEX="auto")[1]
-        self.assertTrue(missing.endswith("Codex wk 36% resets {}".format(self.shown_reset(codex_week, True))),
-                        missing)
-        self.assertNotIn("(pace", missing.split(" │ ", 1)[1])
+        missing = self.run_statusline(self.claude_data(), USAGE_OPTIMIZER_CODEX="auto")[2]
+        self.assertEqual(missing, "Codex wk 36% resets {}".format(self.shown_reset(codex_week, True)))
+        self.assertNotIn("(pace", missing)
 
-    def test_hot_when_used_leads_pace_by_ten_points(self):
+    def week_line(self, used, pace=50, **env):
+        week_at = resets_for_pace(self.now, WEEK_MINUTES, pace)
+        return self.run_statusline(self.claude_data(week=used, week_at=week_at), **env)[1]
+
+    def test_no_hot_marker_any_more(self):
+        self.assertNotIn("hot", self.week_line(80, 31))
+
+    def test_each_band_colours_the_percent_and_names_the_mode(self):
+        color = dict(NO_COLOR="", USAGE_OPTIMIZER_COLOR="on")
+        # ratio 90 (not above 90): green, 100 and 105: yellow side, 110: red, between 90 and 100: plain.
+        green = self.week_line(45, **color)
+        self.assertIn(WK + GREEN + "45%" + RESET + " (pace 50%) " + GREEN + "utilization: spend freely" + RESET
+                      + " " + DIM + "resets ", green)
+        plain = self.week_line(47, **color)
+        self.assertIn("wk" + RESET + " 47% (pace 50%) " + DIM + "resets ", plain)
+        self.assertNotIn("utilization", plain)
+        self.assertNotIn("ahead", plain)
+        yellow = self.week_line(52, **color)
+        self.assertIn(WK + YELLOW + "52%" + RESET + " (pace 50%) " + YELLOW + "ahead of pace" + RESET + " ", yellow)
+        red = self.week_line(56, **color)
+        self.assertIn(WK + RED + "56%" + RESET + " (pace 50%) " + RED + "saving: conserve" + RESET + " ", red)
+        # The edges, on the band rule itself: 90 green, above 90 plain, 100 yellow, 110 red, elapsed floored at 5%.
+        band = statusline._pace_band
+        self.assertEqual([band(45, 50), band(46, 50), band(49.9, 50), band(50, 50), band(54.9, 50), band(55, 50)],
+                         ["green", None, None, "yellow", "yellow", "red"])
+        self.assertEqual(band(5, 0), "yellow")
+        self.assertEqual(band(5, 1), band(5, 5))
+        self.assertIsNone(band(5, None))
+
+    def test_used_at_95_stays_red_whatever_the_ratio(self):
+        color = dict(NO_COLOR="", USAGE_OPTIMIZER_COLOR="on")
+        line = self.week_line(96, pace=99, **color)
+        self.assertIn(WK + RED + "96%" + RESET, line)
+        # 96 over 99 is ratio 97 (plain band) yet the limit is near: the percent is red, the label is absent.
+        self.assertNotIn("spend freely", line)
+        line = self.week_line(96, pace=20, **color)
+        self.assertIn(WK + RED + "96%" + RESET + " (pace 20%) " + RED + "saving: conserve" + RESET, line)
+
+    def test_fixed_mode_shows_its_own_label_and_keeps_the_ratio_colour(self):
+        color = dict(NO_COLOR="", USAGE_OPTIMIZER_COLOR="on")
+        line = self.week_line(56, USAGE_OPTIMIZER_MODE="utilization", **color)
+        self.assertIn(WK + RED + "56%" + RESET + " (pace 50%) " + RED + "utilization (set)" + RESET, line)
+        self.assertNotIn("conserve", line)
+        self.assertIn("saving (set)", self.week_line(20, USAGE_OPTIMIZER_MODE="saving"))
+        self.assertIn("(pace 50%) default (set) resets", self.week_line(47, USAGE_OPTIMIZER_MODE="default"))
+        os.makedirs(os.path.join(self.root, "lanes-config"))
+        with open(os.path.join(self.root, "lanes-config", "mode"), "w", encoding="utf-8") as handle:
+            handle.write("saving  # note\n")
+        self.assertIn("saving (set)", self.week_line(20))
+        # auto in the environment hands the label back to the ratio.
+        self.assertIn("spend freely", self.week_line(20, USAGE_OPTIMIZER_MODE="auto"))
+
+    def test_catalog_thresholds_are_read(self):
+        with open(self.arms, "w", encoding="utf-8") as handle:
+            json.dump({"explore": {"mode": "auto", "modes": {"saving_pct": 150, "utilization_pct": 50}}}, handle)
+        self.assertIn("(pace 50%) resets", self.week_line(40))
+        self.assertIn("ahead of pace", self.week_line(60))
+        self.assertIn("saving: conserve", self.week_line(80))
+
+    def test_no_color_keeps_the_label_text(self):
+        line = self.week_line(23, 31)
+        self.assertNotIn("\x1b", line)
+        self.assertIn("wk 23% (pace 31%) utilization: spend freely resets", line)
+
+    def test_pace_off_restores_the_absolute_rule(self):
+        color = dict(NO_COLOR="", USAGE_OPTIMIZER_COLOR="on", USAGE_OPTIMIZER_PACE="off")
+        line = self.week_line(85, 20, **color)
+        self.assertIn(WK + YELLOW + "85%" + RESET + " " + DIM + "resets ", line)
+        self.assertNotIn("pace", line)
+        self.assertNotIn("saving", line)
+        self.assertNotIn(GREEN, self.week_line(23, 31, **color))
+
+    def test_narrow_width_shows_the_short_word_before_pace_goes(self):
         week_at = resets_for_pace(self.now, WEEK_MINUTES, 31)
-        cool = self.run_statusline(self.claude_data(week=40, week_at=week_at))[1]
-        self.assertIn("wk 40% (pace 31%) resets {}".format(self.shown_reset(week_at, True)), cool)
-        self.assertNotIn("hot", cool)
-        hot = self.run_statusline(self.claude_data(week=41, week_at=week_at))[1]
-        self.assertIn("wk 41% (pace 31%, hot) resets {}".format(self.shown_reset(week_at, True)), hot)
+        five_at = self.now + dt.timedelta(hours=3)
+        data = self.claude_data(five_at=five_at, week_at=week_at)
+        full = "Claude 5h 9% resets {} · wk 23% (pace 31%) utilization: spend freely resets {}".format(
+            self.shown_reset(five_at, False), self.shown_reset(week_at, True))
+        short = full.replace("utilization: spend freely", "use")
+        nopace = "Claude 5h 9% resets {} · wk 23% resets {}".format(
+            self.shown_reset(five_at, False), self.shown_reset(week_at, True))
+        self.assertEqual(self.run_statusline(data, COLUMNS=str(len(full) + 2))[1], full)
+        self.assertEqual(self.run_statusline(data, COLUMNS=str(len(full) + 1))[1], short)
+        self.assertEqual(self.run_statusline(data, COLUMNS=str(len(short) + 2))[1], short)
+        self.assertEqual(self.run_statusline(data, COLUMNS=str(len(short) + 1))[1], nopace)
+        # Dropping pace keeps the colour of the percent.
+        coloured = self.run_statusline(data, COLUMNS=str(len(short) + 1), NO_COLOR="",
+                                       USAGE_OPTIMIZER_COLOR="on")[1]
+        self.assertIn(WK + GREEN + "23%" + RESET + " " + DIM + "resets", coloured)
 
     def test_pace_text_stays_plain_when_the_used_percent_is_coloured(self):
         week_at = resets_for_pace(self.now, WEEK_MINUTES, 80)
         codex_at = resets_for_pace(self.now, WEEK_MINUTES, 31)
         self.write_codex([{"label": "weekly", "window_minutes": WEEK_MINUTES, "used_percent": 96,
                            "resets_at": iso(codex_at)}])
-        line = self.run_statusline(self.claude_data(week=85, week_at=week_at),
-                                   USAGE_OPTIMIZER_CODEX="auto", NO_COLOR="", USAGE_OPTIMIZER_COLOR="on")[1]
-        self.assertIn(YELLOW + "85%" + RESET + " (pace 80%) " + DIM + "resets ", line)
-        self.assertIn(RED + "96%" + RESET + " (pace 31%, hot)", line)
-        self.assertNotIn("hot", line.split(" │ ", 1)[0])
+        lines = self.run_statusline(self.claude_data(week=85, week_at=week_at),
+                                    USAGE_OPTIMIZER_CODEX="auto", NO_COLOR="", USAGE_OPTIMIZER_COLOR="on")
+        line = "\n".join(lines[1:])
+        # 85 over 80 is ratio 106: yellow, and the label shares the colour.
+        self.assertIn(YELLOW + "85%" + RESET + " (pace 80%) " + YELLOW + "ahead of pace" + RESET + " " + DIM + "resets ", line)
+        self.assertIn(RED + "96%" + RESET + " (pace 31%) " + RED + "saving: conserve" + RESET, line)
         for marker in re.findall(r"\(pace [^)]*\)", line):
             self.assertNotIn("\x1b", marker)
         plain = self.run_statusline(self.claude_data(week=85, week_at=week_at),
                                     USAGE_OPTIMIZER_COLOR="off")[1]
         self.assertNotIn("\x1b", plain)
-        self.assertIn("wk 85% (pace 80%)", plain)
+        self.assertIn("wk 85% (pace 80%) ahead of pace resets", plain)
 
     def test_narrow_line_drops_pace_before_resets(self):
         five_at = self.now + dt.timedelta(hours=3)
@@ -213,24 +302,108 @@ class StatuslinePaceTests(unittest.TestCase):
              "resets_at": iso(codex_week)},
         ])
         data = self.claude_data(five_at=five_at, week_at=week_at)
-        with_pace = ("Claude 5h 9% resets {five} · wk 23% (pace 31%) resets {week} │ "
-                     "Codex 5h 3% resets {c5} · wk 37% (pace 52%) resets {cweek}").format(
-            five=self.shown_reset(five_at, False), week=self.shown_reset(week_at, True),
-            c5=self.shown_reset(codex_five, False), cweek=self.shown_reset(codex_week, True))
-        no_pace = ("Claude 5h 9% resets {five} · wk 23% resets {week} │ "
-                   "Codex 5h 3% resets {c5} · wk 37% resets {cweek}").format(
-            five=self.shown_reset(five_at, False), week=self.shown_reset(week_at, True),
-            c5=self.shown_reset(codex_five, False), cweek=self.shown_reset(codex_week, True))
-        no_reset = "Claude 5h 9% · wk 23% │ Codex 5h 3% · wk 37%"
+        def row(prefix, five, five_at, week_pct, pace, week_at, word):
+            tail = " (pace {}%){}".format(pace, " " + word if word else "") if pace else ""
+            return "{} 5h {}% resets {} · wk {}%{} resets {}".format(
+                prefix, five, self.shown_reset(five_at, False), week_pct, tail, self.shown_reset(week_at, True))
+        claude_with = row("Claude", 9, five_at, 23, 31, week_at, "utilization: spend freely")
+        claude_short = row("Claude", 9, five_at, 23, 31, week_at, "use")
+        claude_no = row("Claude", 9, five_at, 23, None, week_at, "")
+        codex_with = row("Codex", 3, codex_five, 37, 52, codex_week, "utilization: spend freely")
+        codex_short = row("Codex", 3, codex_five, 37, 52, codex_week, "use")
+        codex_no = row("Codex", 3, codex_five, 37, None, codex_week, "")
+        self.assertGreater(len(claude_with), len(codex_with))
+        wide = self.run_statusline(data, USAGE_OPTIMIZER_CODEX="auto", COLUMNS=str(len(claude_with) + 3))
+        self.assertEqual(wide[1:], [claude_with, codex_with])
+        # Each row is fitted on its own: the label shrinks first, then pace goes.
+        mixed = self.run_statusline(data, USAGE_OPTIMIZER_CODEX="auto", COLUMNS=str(len(claude_short) + 2))
+        self.assertEqual(mixed[1], claude_short)
+        self.assertEqual(mixed[2], codex_with if len(codex_with) <= len(claude_short) else codex_short)
+        shorter = self.run_statusline(data, USAGE_OPTIMIZER_CODEX="auto", COLUMNS=str(len(codex_short) + 2))
+        self.assertEqual(shorter[1:], [claude_no, codex_short])
+        dropped = self.run_statusline(data, USAGE_OPTIMIZER_CODEX="auto", COLUMNS=str(len(codex_short) + 1))
+        self.assertEqual(dropped[1], claude_no)
+        self.assertEqual(dropped[2], codex_no)
+        self.assertNotIn("(pace", "\n".join(dropped[1:]))
+        no_reset = ["Claude 5h 9% · wk 23%", "Codex 5h 3% · wk 37%"]
         self.assertEqual(self.run_statusline(data, USAGE_OPTIMIZER_CODEX="auto",
-                                             COLUMNS=str(len(with_pace) + 2))[1], with_pace)
-        dropped = self.run_statusline(data, USAGE_OPTIMIZER_CODEX="auto",
-                                      COLUMNS=str(len(with_pace) + 1))[1]
-        self.assertEqual(dropped, no_pace)
-        self.assertNotIn("(pace", dropped)
-        self.assertIn("resets ", dropped)
-        self.assertEqual(self.run_statusline(data, USAGE_OPTIMIZER_CODEX="auto",
-                                             COLUMNS=str(len(no_reset) + 2))[1], no_reset)
+                                             COLUMNS=str(len(no_reset[0]) + 2))[1:], no_reset)
+
+    def write_gemini(self, five=3, week=1, other_week=0, **extra):
+        self.gemini_five = self.now + dt.timedelta(hours=4)
+        self.gemini_week = resets_for_pace(self.now, WEEK_MINUTES, 2)
+        cache = {"observed_at": iso(self.now), "status": "ok", "buckets": [
+            {"id": "gemini-5h", "window": "5h", "group": "Gemini Models", "used_percentage": five,
+             "reset_time": iso(self.gemini_five)},
+            {"id": "gemini-weekly", "window": "weekly", "group": "Gemini Models", "used_percentage": week,
+             "reset_time": iso(self.gemini_week)},
+            {"id": "other-weekly", "window": "weekly", "group": "Claude and GPT models",
+             "used_percentage": other_week, "reset_time": iso(self.gemini_week)}]}
+        cache.update(extra)
+        with open(os.path.join(self.usage, "gemini-latest.json"), "w", encoding="utf-8") as handle:
+            json.dump(cache, handle)
+
+    def agy_text(self, other=None):
+        text = "agy 5h 3% resets {} · wk 1% (pace 2%) utilization: spend freely resets {}".format(
+            self.shown_reset(self.gemini_five, False), self.shown_reset(self.gemini_week, True))
+        return text + (" · Claude/GPT wk {}%".format(other) if other else "")
+
+    def test_agy_row_reads_the_cache_and_shows_the_other_group_from_one_percent(self):
+        self.write_gemini()
+        lines = self.run_statusline(self.claude_data(), USAGE_OPTIMIZER_GEMINI="auto")
+        self.assertEqual(lines[2], self.agy_text())
+        self.write_gemini(other_week=7)
+        lines = self.run_statusline(self.claude_data(), USAGE_OPTIMIZER_GEMINI="auto")
+        self.assertEqual(lines[2], self.agy_text(7))
+        self.write_gemini(observed_at=iso(self.now - dt.timedelta(minutes=20)))
+        stale = self.run_statusline(self.claude_data(), USAGE_OPTIMIZER_GEMINI="auto",
+                                    USAGE_OPTIMIZER_CODEX_TTL="99999999")
+        self.assertTrue(stale[2].endswith("(20m old)"), stale)
+        self.write_gemini(buckets=[])
+        self.assertEqual(self.run_statusline(self.claude_data(), USAGE_OPTIMIZER_GEMINI="auto")[2], "agy ?")
+
+    def test_agy_row_is_hidden_when_off_or_without_the_cli(self):
+        self.write_gemini()
+        self.assertEqual(len(self.run_statusline(self.claude_data(), USAGE_OPTIMIZER_GEMINI="off")), 2)
+        self.write_gemini(status="no_cli")
+        self.assertEqual(len(self.run_statusline(self.claude_data(), USAGE_OPTIMIZER_GEMINI="auto")), 2)
+
+    def test_codex_is_hidden_on_the_free_plan_unless_switched_on(self):
+        self.write_codex([{"label": "weekly", "window_minutes": WEEK_MINUTES, "used_percent": 10,
+                           "resets_at": iso(resets_for_pace(self.now, WEEK_MINUTES, 40))}], plan_type="Free")
+        hidden = self.run_statusline(self.claude_data(), USAGE_OPTIMIZER_CODEX="auto")
+        self.assertEqual(len(hidden), 2)
+        self.assertNotIn("Codex", "\n".join(hidden))
+        shown = self.run_statusline(self.claude_data(), USAGE_OPTIMIZER_CODEX="on")
+        self.assertEqual(len(shown), 3)
+        self.assertTrue(shown[2].startswith("Codex wk 10%"), shown)
+        self.write_codex([{"label": "weekly", "window_minutes": WEEK_MINUTES, "used_percent": 10,
+                           "resets_at": iso(resets_for_pace(self.now, WEEK_MINUTES, 40))}], plan_type="plus")
+        self.assertEqual(len(self.run_statusline(self.claude_data(), USAGE_OPTIMIZER_CODEX="auto")), 3)
+
+    def test_three_providers_give_three_rows_after_the_session_row(self):
+        codex_week = resets_for_pace(self.now, WEEK_MINUTES, 52)
+        self.write_codex([{"label": "weekly", "window_minutes": WEEK_MINUTES, "used_percent": 37,
+                           "resets_at": iso(codex_week)}], plan_type="plus")
+        self.write_gemini()
+        lines = self.run_statusline(self.claude_data(), USAGE_OPTIMIZER_CODEX="auto",
+                                    USAGE_OPTIMIZER_GEMINI="auto")
+        self.assertEqual(len(lines), 4, lines)
+        self.assertTrue(lines[1].startswith("Claude 5h 9%"))
+        self.assertEqual(lines[2], "Codex wk 37% (pace 52%){} resets {}".format(
+            USE, self.shown_reset(codex_week, True)))
+        self.assertEqual(lines[3], self.agy_text())
+        print("\n".join(lines))
+        # A narrow terminal drops pace per row, not for the whole block.
+        narrow = self.run_statusline(self.claude_data(), USAGE_OPTIMIZER_CODEX="auto",
+                                     USAGE_OPTIMIZER_GEMINI="auto", COLUMNS=str(len(lines[3]) - 1))
+        self.assertEqual(len(narrow), 4)
+        self.assertIn("(pace 2%) use resets", narrow[3])
+        self.assertIn("(pace 52%)", narrow[2])
+        narrower = self.run_statusline(self.claude_data(), USAGE_OPTIMIZER_CODEX="auto",
+                                       USAGE_OPTIMIZER_GEMINI="auto", COLUMNS=str(len(narrow[3]) - 1))
+        self.assertNotIn("(pace", narrower[3])
+        self.assertIn("(pace 52%)", narrower[2])
 
     def test_off_switch_hides_the_marker(self):
         week_at = resets_for_pace(self.now, WEEK_MINUTES, 31)
@@ -238,11 +411,12 @@ class StatuslinePaceTests(unittest.TestCase):
         self.write_codex([{"label": "weekly", "window_minutes": WEEK_MINUTES, "used_percent": 80,
                            "resets_at": iso(codex_week)}])
         data = self.claude_data(week=41, week_at=week_at)
-        shown = self.run_statusline(data, USAGE_OPTIMIZER_CODEX="auto")[1]
-        self.assertIn("(pace 31%, hot)", shown)
-        self.assertIn("(pace 52%, hot)", shown)
+        shown = "\n".join(self.run_statusline(data, USAGE_OPTIMIZER_CODEX="auto")[1:])
+        self.assertIn("(pace 31%) saving: conserve", shown)
+        self.assertIn("(pace 52%) saving: conserve", shown)
         for value in ("off", "OFF", " off "):
-            hidden = self.run_statusline(data, USAGE_OPTIMIZER_CODEX="auto", USAGE_OPTIMIZER_PACE=value)[1]
+            hidden = "\n".join(self.run_statusline(data, USAGE_OPTIMIZER_CODEX="auto",
+                                                    USAGE_OPTIMIZER_PACE=value)[1:])
             self.assertNotIn("pace", hidden)
             self.assertIn("wk 41% resets {}".format(self.shown_reset(week_at, True)), hidden)
             self.assertIn("Codex wk 80% resets {}".format(self.shown_reset(codex_week, True)), hidden)

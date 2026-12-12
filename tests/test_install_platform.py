@@ -49,6 +49,9 @@ settings.json: hooks.SessionStart += {"matcher": "compact", "hooks": [{"type": "
 settings.json: hooks.SessionStart += {"matcher": "startup|resume|compact", "hooks": [{"type": "command", "command": "<HOME>/.claude/usage-optimizer/bin/claude-statusline session-start", "timeout": 10}]}
 settings.json: hooks.PostCompact += {"hooks": [{"type": "command", "command": "<HOME>/.claude/usage-optimizer/bin/turn-meter hook", "timeout": 10}]}
 settings.json: hooks.SubagentStop += {"matcher": "^lane-", "hooks": [{"type": "command", "command": "<HOME>/.claude/usage-optimizer/bin/lane hook subagent-stop", "timeout": 30}]}
+settings.json: hooks.SubagentStart += {"hooks": [{"type": "command", "command": "<HOME>/.claude/usage-optimizer/bin/lane hook subagent-track start", "timeout": 10}]}
+settings.json: hooks.SubagentStop += {"hooks": [{"type": "command", "command": "<HOME>/.claude/usage-optimizer/bin/lane hook subagent-track stop", "timeout": 10}]}
+settings.json: hooks.PreToolUse += {"matcher": "Agent", "hooks": [{"type": "command", "command": "<HOME>/.claude/usage-optimizer/bin/lane hook agent-gate", "timeout": 10}]}
 settings.json: verbose: true -> false
 settings.json: viewMode: (absent) -> "default"
 settings.json: outputStyle: (absent) -> "Mobile"

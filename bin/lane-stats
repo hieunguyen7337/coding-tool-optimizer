@@ -1412,6 +1412,12 @@ def valid_default_exclude(names, lanes):
     return isinstance(names, list) and all(isinstance(name, str) and name in lanes for name in names)
 
 
+def valid_skip_plans(value):
+    return isinstance(value, dict) and all(
+        isinstance(key, str) and isinstance(plans, list) and all(isinstance(plan, str) for plan in plans)
+        for key, plans in value.items())
+
+
 def validate_platforms(value):
     if not isinstance(value, dict) or not value:
         raise CatalogError("invalid explore.platforms")
@@ -1565,6 +1571,9 @@ def validate_catalog(catalog):
     # Absent means []: an older catalog, written before this key, keeps drawing every lane.
     if "default_exclude" in config and not valid_default_exclude(config["default_exclude"], catalog["lanes"]):
         raise CatalogError("invalid explore.default_exclude: needs a list of known lane names")
+    # Absent means {}: no provider is left out for its plan.
+    if "skip_plans" in config and not valid_skip_plans(config["skip_plans"]):
+        raise CatalogError("invalid explore.skip_plans: needs an object of provider -> list of plan names")
     if "platforms" in config:
         validate_platforms(config["platforms"])
     for name, provider in catalog["providers"].items():
@@ -2174,9 +2183,23 @@ def provider_limit_reached(provider, live, config):
     return False
 
 
+def plan_skipped(provider, live, config):
+    """The live plan name when explore.skip_plans lists it for this provider, else None."""
+    skip = config.get("skip_plans") if isinstance(config, dict) else None
+    data = live.get(provider) if isinstance(live, dict) else None
+    plan = data.get("plan_type") if isinstance(data, dict) else None
+    if not isinstance(skip, dict) or not isinstance(plan, str) or not plan.strip():
+        return None
+    listed = skip.get(provider)
+    if isinstance(listed, list) and plan.strip().lower() in [str(item).strip().lower() for item in listed]:
+        return plan.strip()
+    return None
+
+
 def provider_pace(provider, live, config, now, setting=None):
     used, _, short_used = provider_reading(provider, live, now)
-    excluded = ((used is not None and used >= config["exclude_weekly_pct"])
+    excluded = (plan_skipped(provider, live, config) is not None
+                or (used is not None and used >= config["exclude_weekly_pct"])
                 or (short_used is not None and short_used >= config["exclude_5h_pct"])
                 or (provider == "claude" and used is not None and used >= config["claude_guard_pct"])
                 or provider_limit_reached(provider, live, config))
@@ -2403,7 +2426,8 @@ def context_for_class(base, class_name=None):
                   + config["review_points"] * per_claude_pct + fix_cost)
         stats.append({"arm": identity, "entry": arm, "provider": provider, "history": history,
                       "reviews": reviewed, "reviewed_all": len(reviewed), "cost": cost, "tier": tier,
-                      "points": points, "excluded": pace[provider][1] or provider in absent})
+                      "points": points, "excluded": pace[provider][1] or provider in absent,
+                      "plan_skipped": plan_skipped(provider, base["live"], config)})
     return {"catalog": catalog, "stats": stats, "off_catalog": base["off_catalog"], "now": now, "runs": base["runs"]}
 
 
@@ -2467,6 +2491,17 @@ def default_excluded_for_class(catalog, class_name, included):
     return [name for name in applied_default_exclude(catalog, included) if name in active]
 
 
+def plan_skipped_for_class(context, catalog, class_name, included):
+    """[(provider, plan)] left out for their plan, with an active arm for this class that --include does not name."""
+    found = {}
+    for stat in context["stats"]:
+        arm = stat["entry"]
+        if (stat.get("plan_skipped") and arm["status"] == "active" and class_name in arm["classes"]
+                and arm["lane"] not in included):
+            found.setdefault(stat["provider"], stat["plan_skipped"])
+    return sorted(found.items())
+
+
 def eligible_arms(context, class_name, exclude="", place=None, include=""):
     return eligible_draw(context, class_name, exclude, place, include)[0]
 
@@ -2495,7 +2530,8 @@ def eligible_draw(context, class_name, exclude="", place=None, include=""):
     for stat in context["stats"]:
         arm = stat["entry"]
         if (arm["status"] != "active" or class_name not in arm["classes"]
-                or arm["lane"] in excluded or stat["excluded"]):
+                or arm["lane"] in excluded
+                or (stat["excluded"] and not (stat.get("plan_skipped") and arm["lane"] in included))):
             continue
         places = lane_places(catalog, arm["lane"])
         if not any(name in wanted for name in places):
@@ -2693,6 +2729,9 @@ def pick(args):
     include_text = ",".join(args.include)
     rows, skipped = eligible_draw(context, args.class_name, ",".join(args.exclude), args.place, include_text)
     left_out = default_excluded_for_class(catalog, args.class_name, set(split_lane_list(include_text)))
+    for provider, plan in plan_skipped_for_class(context, catalog, args.class_name, set(split_lane_list(include_text))):
+        if not args.json:
+            print("pick: {}: {} plan, explore.skip_plans".format(provider, plan), file=sys.stderr)
     # Named only when this class has an active arm. --json carries the same list and stays one JSON document.
     if left_out and not args.json:
         print("pick: left out by default (explore.default_exclude): {}; --include to draw them".format(

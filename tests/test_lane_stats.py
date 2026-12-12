@@ -1962,6 +1962,25 @@ class LaneStatsTests(unittest.TestCase):
         self.assertEqual({row["entry"]["lane"] for row in after},
                          {row["entry"]["lane"] for row in before} - {"gemini"})
 
+    def test_skip_plans_leaves_codex_out_on_a_free_live_plan_and_include_draws_it(self):
+        self.catalog["explore"]["skip_plans"] = {"codex": ["free"]}
+        self.save_catalog()
+        live = {"codex": {"plan_type": "Free"}}
+        free, _ = stats.eligible_draw(self.context(live), "hard")
+        self.assertNotIn("luna", {row["entry"]["lane"] for row in free})
+        self.assertIn("sonnet", {row["entry"]["lane"] for row in free})
+        plus, _ = stats.eligible_draw(self.context({"codex": {"plan_type": "plus"}}), "hard")
+        self.assertIn("luna", {row["entry"]["lane"] for row in plus})
+        brought, _ = stats.eligible_draw(self.context(live), "hard", include="luna")
+        self.assertIn("luna", {row["entry"]["lane"] for row in brought})
+        self.assertIn(("codex", "Free"), stats.plan_skipped_for_class(
+            self.context(live), self.catalog, "hard", set()))
+        self.assertEqual(stats.plan_skipped_for_class(
+            self.context(live), self.catalog, "hard", {"luna", "terra", "sol", "astra"}), [])
+        self.catalog["explore"]["skip_plans"] = {"codex": "free"}
+        with self.assertRaises(stats.CatalogError):
+            stats.validate_catalog(self.catalog)
+
     def test_include_puts_a_default_excluded_lane_back_and_exclude_wins(self):
         self.catalog["explore"]["default_exclude"] = ["gemini"]
         self.save_catalog()

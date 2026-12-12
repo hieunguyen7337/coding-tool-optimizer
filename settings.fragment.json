@@ -24,7 +24,10 @@
     {"event": "SessionStart", "matcher": "compact", "tool": "turn-meter", "args": "resume-context", "timeout": 10},
     {"event": "SessionStart", "matcher": "startup|resume|compact", "tool": "claude-statusline", "args": "session-start", "timeout": 10},
     {"event": "PostCompact", "tool": "turn-meter", "args": "hook", "timeout": 10},
-    {"event": "SubagentStop", "matcher": "^lane-", "tool": "lane", "args": "hook subagent-stop", "timeout": 30}
+    {"event": "SubagentStop", "matcher": "^lane-", "tool": "lane", "args": "hook subagent-stop", "timeout": 30},
+    {"event": "SubagentStart", "tool": "lane", "args": "hook subagent-track start", "timeout": 10},
+    {"event": "SubagentStop", "tool": "lane", "args": "hook subagent-track stop", "timeout": 10},
+    {"event": "PreToolUse", "matcher": "Agent", "tool": "lane", "args": "hook agent-gate", "timeout": 10}
   ],
   "view_overwrite": {
     "verbose": false,

@@ -310,6 +310,7 @@
     }
   },
   "explore": {
+    "skip_plans": {"codex": ["free"]},
     "review_risk": {
       "about": "lane-stats risk: any changed file matching deep is a deep review; all documentation (light) or comment-only code is light; the rest is normal. A repository adds its own in .review-risk.json: {\"deep\": [], \"light\": []}.",
       "deep": [
@@ -461,6 +462,13 @@
       "recent_runs": 20,
       "min_runs": 3,
       "young_run_seconds": 120
+    },
+    "local": {
+      "about": "This PC's cap on lane worker processes and subagents running at once, across every session. auto: max(1, logical CPUs // threads_per_process) processes and max(2, logical CPUs) subagents (8 threads: 4 and 8); the memory check still applies on top. Past the cap lane waits (LANES_MEM_WAIT), then answers BUSY, and the Agent gate (lane hook agent-gate) denies the call: wait, or run the unit in a cloud session (lane <claude arm> --cloud). A run without lane_pid, and a subagent whose stop never came, count for stale_hours. LANES_LOCAL_MAX_PROCESSES and LANES_LOCAL_MAX_SUBAGENTS override the numbers; LANES_LOCAL_CAP=off, or a cloud session, has no cap.",
+      "max_processes": "auto",
+      "max_subagents": "auto",
+      "threads_per_process": 2,
+      "stale_hours": 3
     },
     "advisor": {
       "lane": "fable",

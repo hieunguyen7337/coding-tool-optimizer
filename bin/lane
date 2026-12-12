@@ -1,13 +1,373 @@
 #!/usr/bin/env python3
 """Dispatch work to configured worker CLIs and record evidence-based results."""
 
-import argparse
 import datetime
+import json
+import os
+import sys
+import time
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Local worker cap (arms.json explore.local): at most max_processes lane worker processes and max_subagents subagents
+# run at once across every session on this PC. Past the cap a local launch, or `lane --subagent`, waits like the memory
+# wait and then answers BUSY, and the PreToolUse hook `lane hook agent-gate` denies the Agent call: the unit waits or
+# goes to a cloud session (lane <claude arm> --cloud). The cap guards this PC, so a cloud session has none.
+# This part comes before lane's other imports: `lane hook subagent-track` and `lane hook agent-gate` run at every
+# subagent start and stop and at every Agent call, and they finish before the rest of lane loads (0.2 to 0.3 s sooner
+# a call on an 8-thread PC, 2026-12-12). bin/usage-status carries its own copy of the caps and the counts, as each
+# script carries its own memory code.
+# ---------------------------------------------------------------------------------------------------------------
+LOCAL_DEFAULTS = {"max_processes": "auto", "max_subagents": "auto", "threads_per_process": 2, "stale_hours": 3}
+# Run dirs stamped earlier than this are not read: reading every meta.json took 2.7 s on a PC with 3,800 runs
+# (2026-12-12), and no local run lasts a day (lane's --timeout is an hour unless raised).
+LOCAL_SCAN_HOURS = 24
+# A live process created this long after a run's started_at is not the run's lane: the OS gave the dead lane's pid to a
+# later program.
+PID_REUSE_SLACK_S = 60
+SUBAGENT_ID_CHARS = frozenset("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-")
+WINDOWS_DEVICE_NAMES = frozenset(["CON", "PRN", "AUX", "NUL"] + ["COM{}".format(n) for n in range(1, 10)]
+                                 + ["LPT{}".format(n) for n in range(1, 10)])
+
+
+def utc_now():
+    return datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
+
+
+def parse_utc(value):
+    try:
+        moment = datetime.datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except (AttributeError, TypeError, ValueError):
+        return None
+    return moment if moment.tzinfo else moment.replace(tzinfo=datetime.timezone.utc)
+
+
+def state_dir():
+    return os.path.abspath(os.path.expanduser(os.environ.get("LANES_STATE", "~/.local/state/lanes")))
+
+
+def arms_catalog_path():
+    override = os.environ.get("LANES_ARMS")
+    if override:
+        return os.path.abspath(os.path.expanduser(override))
+    return os.path.abspath(os.path.join(os.path.dirname(os.path.realpath(__file__)), os.pardir, "arms.json"))
+
+
+def arms_local_path():
+    return os.path.abspath(os.path.expanduser(os.environ.get("LANES_ARMS_LOCAL") or "~/.config/lanes/arms.local.json"))
+
+
+def local_explore():
+    """explore of arms.json with arms.local.json's merged over it key by key, as load_catalog merges; {} when neither
+    reads. The hooks read it here, without load_catalog's checks of the arms list."""
+    explore = {}
+    for path in (arms_catalog_path(), arms_local_path()):
+        try:
+            with open(path, "r", encoding="utf-8") as stream:
+                data = json.load(stream)
+        except (OSError, ValueError):
+            continue
+        block = data.get("explore") if isinstance(data, dict) else None
+        if isinstance(block, dict):
+            explore.update(block)
+    return explore
+
+
+def local_settings(explore):
+    """explore.local, with LOCAL_DEFAULTS for each missing or invalid key."""
+    block = explore.get("local") if isinstance(explore, dict) else None
+    block = block if isinstance(block, dict) else {}
+    settings = dict(LOCAL_DEFAULTS)
+    for key in ("max_processes", "max_subagents"):
+        value = block.get(key)
+        if value == "auto" or (type(value) is int and value >= 0):
+            settings[key] = value
+    for key in ("threads_per_process", "stale_hours"):
+        value = block.get(key)
+        if isinstance(value, (int, float)) and not isinstance(value, bool) and 0 < value < float("inf"):
+            settings[key] = value
+    return settings
+
+
+def local_count_env(name):
+    """The non-negative integer in environment variable name; None when it is unset; ValueError for anything else."""
+    value = os.environ.get(name, "").strip()
+    if not value:
+        return None
+    try:
+        number = int(value)
+    except ValueError:
+        number = -1
+    if number < 0:
+        raise ValueError("{} must be a non-negative integer".format(name))
+    return number
+
+
+def local_caps(explore):
+    """This PC's caps: {max_processes, max_subagents, threads, basis, stale_hours}; both caps are None without a cap.
+
+    auto is max(1, logical CPUs // threads_per_process) processes and max(2, logical CPUs) subagents (8 threads: 4 and
+    8). LANES_LOCAL_MAX_PROCESSES and LANES_LOCAL_MAX_SUBAGENTS override either; LANES_LOCAL_CAP=off, or a cloud session
+    (CLAUDE_CODE_REMOTE=true), turns the whole cap off. basis says where the numbers came from: auto, config or env, or
+    "<processes>/<subagents>" when the two differ; off or cloud without a cap.
+    """
+    settings = local_settings(explore)
+    threads = os.cpu_count() or 1
+    caps = {"threads": threads, "stale_hours": settings["stale_hours"]}
+    if os.environ.get("LANES_LOCAL_CAP", "").strip().lower() == "off":
+        return dict(caps, max_processes=None, max_subagents=None, basis="off")
+    if os.environ.get("CLAUDE_CODE_REMOTE", "").strip().lower() == "true":
+        return dict(caps, max_processes=None, max_subagents=None, basis="cloud")
+    auto = {"max_processes": max(1, int(threads // settings["threads_per_process"])), "max_subagents": max(2, threads)}
+    bases = []
+    for key, name in (("max_processes", "LANES_LOCAL_MAX_PROCESSES"), ("max_subagents", "LANES_LOCAL_MAX_SUBAGENTS")):
+        value = local_count_env(name)
+        if value is not None:
+            caps[key] = value
+            bases.append("env")
+        elif settings[key] != "auto":
+            caps[key] = settings[key]
+            bases.append("config")
+        else:
+            caps[key] = auto[key]
+            bases.append("auto")
+    caps["basis"] = bases[0] if bases[0] == bases[1] else "/".join(bases)
+    return caps
+
+
+def local_ram_gb():
+    """This PC's RAM in whole GB for the cap's messages, or None. LANES_MEM_FAKE ("available:total" MB) overrides."""
+    try:
+        fake = os.environ.get("LANES_MEM_FAKE")
+        if fake:
+            total_mb = int(fake.split(":")[1])
+        elif os.name == "nt":
+            import ctypes
+            kilobytes = ctypes.c_ulonglong(0)
+            if not ctypes.windll.kernel32.GetPhysicallyInstalledSystemMemory(ctypes.byref(kilobytes)):
+                return None
+            total_mb = kilobytes.value / 1024
+        else:
+            with open(os.environ.get("LANES_MEMINFO", "/proc/meminfo"), "r", encoding="ascii") as stream:
+                total_mb = next(int(line.split()[1]) for line in stream if line.startswith("MemTotal:")) / 1024
+    except (OSError, ValueError, IndexError, AttributeError, StopIteration):
+        return None
+    return int(total_mb / 1024 + 0.5) or None
+
+
+def local_machine_text(threads, ram_word=""):
+    """"8 threads, 16 GB" in the cap's messages (the Agent gate adds " RAM"); the threads alone when RAM is unknown."""
+    ram = local_ram_gb()
+    return "{} threads, {} GB{}".format(threads, ram, ram_word) if ram else "{} threads".format(threads)
+
+
+def pid_alive(pid, started=None):
+    """Whether process pid runs. With started (the run's started_at, epoch seconds), a process created more than
+    PID_REUSE_SLACK_S later is another program that the OS gave a dead lane's pid: not alive."""
+    if isinstance(pid, bool) or not isinstance(pid, int) or not 0 < pid < 2 ** 32:
+        return False
+    created = None
+    if os.name == "nt":
+        import ctypes
+        from ctypes import wintypes
+        kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        kernel32.OpenProcess.restype = wintypes.HANDLE
+        kernel32.OpenProcess.argtypes = (wintypes.DWORD, wintypes.BOOL, wintypes.DWORD)
+        kernel32.GetExitCodeProcess.argtypes = (wintypes.HANDLE, ctypes.POINTER(wintypes.DWORD))
+        kernel32.GetProcessTimes.argtypes = (wintypes.HANDLE,) + (ctypes.POINTER(wintypes.FILETIME),) * 4
+        kernel32.CloseHandle.argtypes = (wintypes.HANDLE,)
+        handle = kernel32.OpenProcess(0x1000, False, pid)  # PROCESS_QUERY_LIMITED_INFORMATION
+        if not handle:
+            return ctypes.get_last_error() == 5  # ERROR_ACCESS_DENIED: it runs, as another user
+        try:
+            code = wintypes.DWORD()
+            if not kernel32.GetExitCodeProcess(handle, ctypes.byref(code)) or code.value != 259:  # STILL_ACTIVE
+                return False
+            times = [wintypes.FILETIME() for _ in range(4)]
+            if kernel32.GetProcessTimes(handle, *[ctypes.byref(item) for item in times]):
+                # Creation time in 100 ns steps from 1601-01-01 UTC.
+                created = ((times[0].dwHighDateTime << 32) | times[0].dwLowDateTime) / 1e7 - 11644473600
+        finally:
+            kernel32.CloseHandle(handle)
+    else:
+        try:
+            os.kill(pid, 0)
+        except PermissionError:
+            return True  # it runs, as another user
+        except (OSError, OverflowError):
+            return False
+        try:
+            # Linux: the start in clock ticks after boot (field 22 of /proc/<pid>/stat), plus the boot time.
+            with open("/proc/{}/stat".format(pid), "r", encoding="ascii", errors="replace") as stream:
+                ticks = int(stream.read().rsplit(")", 1)[1].split()[19])
+            with open("/proc/stat", "r", encoding="ascii") as stream:
+                boot = next(int(line.split()[1]) for line in stream if line.startswith("btime "))
+            created = boot + ticks / os.sysconf("SC_CLK_TCK")
+        except (OSError, ValueError, IndexError, StopIteration):
+            created = None
+    return created is None or started is None or created <= started + PID_REUSE_SLACK_S
+
+
+def local_process_count(stale_hours, exclude=None):
+    """Lane worker processes running on this PC: run dirs under <LANES_STATE>/runs whose meta has launched_at and no
+    ended_at, and whose place is neither cloud nor subagent. A run with lane_pid counts while that process runs; one
+    without (lane before 2026-12-12) counts for stale_hours after its launch. exclude is the caller's own run dir."""
+    runs = os.path.join(state_dir(), "runs")
+    try:
+        names = os.listdir(runs)
+    except OSError:
+        return 0
+    now = time.time()
+    cutoff = time.strftime("%Y%m%d-%H%M%S", time.gmtime(now - max(LOCAL_SCAN_HOURS, stale_hours) * 3600))
+    skip = os.path.normcase(os.path.realpath(exclude)) if exclude else None
+    count = 0
+    for name in names:
+        stamp = name[:15]
+        if len(stamp) == 15 and stamp[8] == "-" and (stamp[:8] + stamp[9:]).isdigit() and stamp < cutoff:
+            continue
+        path = os.path.join(runs, name)
+        if skip and os.path.normcase(os.path.realpath(path)) == skip:
+            continue
+        try:
+            with open(os.path.join(path, "meta.json"), "r", encoding="utf-8") as stream:
+                meta = json.load(stream)
+        except (OSError, ValueError):
+            continue
+        if not isinstance(meta, dict) or meta.get("ended_at") or meta.get("place") in ("cloud", "subagent"):
+            continue
+        launched = parse_utc(meta.get("launched_at"))
+        if launched is None:
+            continue
+        if meta.get("lane_pid") is not None:
+            started = parse_utc(meta.get("started_at")) or launched
+            count += pid_alive(meta["lane_pid"], started.timestamp())
+        elif now - launched.timestamp() <= stale_hours * 3600:
+            count += 1
+    return count
+
+
+def subagent_path(agent_id):
+    """<LANES_STATE>/subagents/<agent_id>.json; an id that is not a plain file name is hashed instead."""
+    name = agent_id
+    if not 0 < len(name) <= 100 or not set(name) <= SUBAGENT_ID_CHARS or name.upper() in WINDOWS_DEVICE_NAMES:
+        import hashlib
+        name = "id-" + hashlib.sha256(agent_id.encode("utf-8")).hexdigest()[:40]
+    return os.path.join(state_dir(), "subagents", name + ".json")
+
+
+def subagent_count(stale_hours):
+    """Subagents running on this PC: the files `lane hook subagent-track start` wrote. One older than stale_hours is a
+    subagent whose stop never came (its session was killed): it does not count and is deleted, with any such temp."""
+    folder = os.path.join(state_dir(), "subagents")
+    try:
+        entries = list(os.scandir(folder))
+    except OSError:
+        return 0
+    now = time.time()
+    count = 0
+    for entry in entries:
+        if not entry.name.endswith((".json", ".tmp")):
+            continue
+        try:
+            stale = now - entry.stat().st_mtime > stale_hours * 3600
+        except OSError:
+            continue
+        if stale:
+            try:
+                os.remove(entry.path)
+            except OSError:
+                pass
+        elif entry.name.endswith(".json"):
+            count += 1
+    return count
+
+
+def subagent_track_hook(action, text):
+    """SubagentStart (start) writes <LANES_STATE>/subagents/<agent_id>.json, atomically; SubagentStop (stop) deletes
+    it. Input without an agent_id changes nothing."""
+    data = json.loads(text)
+    agent_id = data.get("agent_id") if isinstance(data, dict) else None
+    if not isinstance(agent_id, str) or not agent_id:
+        return
+    path = subagent_path(agent_id)
+    if action == "stop":
+        try:
+            os.remove(path)
+        except FileNotFoundError:
+            pass
+        return
+    record = {"agent_id": agent_id, "started_at": utc_now()}
+    for key in ("agent_type", "session_id"):
+        record[key] = data[key] if isinstance(data.get(key), str) else None
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    temporary = "{}.{}.tmp".format(path, os.getpid())
+    try:
+        with open(temporary, "w", encoding="utf-8") as stream:
+            json.dump(record, stream, sort_keys=True)
+        os.replace(temporary, path)
+    finally:
+        if os.path.exists(temporary):
+            os.remove(temporary)
+
+
+def agent_gate_hook(text):
+    """PreToolUse on the Agent tool: the deny decision while this PC already runs max_subagents subagents, else None
+    (the call goes ahead). A cloud session, or LANES_LOCAL_CAP=off, has no cap."""
+    data = json.loads(text) if text.strip() else {}
+    if isinstance(data, dict) and data.get("tool_name") not in (None, "Agent", "Task"):
+        return None
+    caps = local_caps(local_explore())
+    limit = caps["max_subagents"]
+    if limit is None:
+        return None
+    running = subagent_count(caps["stale_hours"])
+    if running < limit:
+        return None
+    reason = ("{} subagent{} already running on this PC, cap {} ({}); wait for one to finish, or put this unit in a "
+              "cloud session (`lane <haiku|sonnet|opus> --cloud -C <dir> -b <brief> ...`); `LANES_LOCAL_CAP=off` lifts "
+              "the cap").format(running, "" if running == 1 else "s", limit, local_machine_text(caps["threads"], " RAM"))
+    return {"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",
+                                   "permissionDecisionReason": reason}}
+
+
+def local_hook(argv):
+    """lane hook subagent-track start|stop and lane hook agent-gate. A hook never disturbs the session: it prints
+    nothing but the gate's decision and exits 0, an error going to <LANES_STATE>/hook-errors.log."""
+    decision = None
+    try:
+        text = sys.stdin.buffer.read().decode("utf-8", "replace")
+        if argv == ["agent-gate"]:
+            decision = agent_gate_hook(text)
+        elif argv[:1] == ["subagent-track"] and argv[1:] in (["start"], ["stop"]):
+            subagent_track_hook(argv[1], text)
+        else:
+            raise ValueError("usage: lane hook subagent-track start|stop, or lane hook agent-gate")
+    except Exception:
+        decision = None
+        try:
+            import traceback
+            os.makedirs(state_dir(), exist_ok=True)
+            with open(os.path.join(state_dir(), "hook-errors.log"), "a", encoding="utf-8") as stream:
+                stream.write("{} lane hook {}\n{}\n".format(utc_now(), " ".join(argv), traceback.format_exc()))
+        except Exception:
+            pass
+    if decision is not None:
+        try:
+            sys.stdout.write(json.dumps(decision) + "\n")
+            sys.stdout.flush()
+        except Exception:
+            pass
+    return 0
+
+
+if __name__ == "__main__" and sys.argv[1:2] == ["hook"] and sys.argv[2:3] in (["subagent-track"], ["agent-gate"]):
+    sys.exit(local_hook(sys.argv[2:]))
+
+# The rest of lane loads only past this point.
+import argparse
 import glob
 import hashlib
-import json
 import math
-import os
 import platform
 import re
 import shlex
@@ -15,10 +375,8 @@ import shutil
 import signal
 import statistics
 import subprocess
-import sys
 import tempfile
 import threading
-import time
 import traceback
 from urllib.parse import urlsplit
 
@@ -313,10 +671,6 @@ def refuse_cloud_in_cloud():
         raise LaneError(CLOUD_SESSION_REFUSAL, 8, "REFUSED")
 
 
-def utc_now():
-    return datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
-
-
 def run_quiet(argv, cwd=None, timeout=30):
     try:
         return subprocess.run(argv, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
@@ -499,17 +853,6 @@ def projected_mode(projected, explore):
 
 def lane_bin_dir():
     return os.path.join(config_dir(), "bin")
-
-
-def arms_catalog_path():
-    override = os.environ.get("LANES_ARMS")
-    if override:
-        return os.path.abspath(os.path.expanduser(override))
-    return os.path.abspath(os.path.join(os.path.dirname(os.path.realpath(__file__)), os.pardir, "arms.json"))
-
-
-def arms_local_path():
-    return os.path.abspath(os.path.expanduser(os.environ.get("LANES_ARMS_LOCAL") or "~/.config/lanes/arms.local.json"))
 
 
 def read_arms_file(path):
@@ -2125,10 +2468,6 @@ def kept_mask_env_names(lane, source=None, include_control=True):
     return sorted(names)
 
 
-def state_dir():
-    return os.path.abspath(os.path.expanduser(os.environ.get("LANES_STATE", "~/.local/state/lanes")))
-
-
 def output_dir(lane, dir_path, explicit):
     if explicit:
         return os.path.abspath(os.path.expanduser(explicit))
@@ -2925,14 +3264,6 @@ def memory_reserve(total_mb, config):
     return max(int(round(config["reserve_mb"])), int(round(config["reserve_fraction"] * total_mb)))
 
 
-def parse_utc(value):
-    try:
-        moment = datetime.datetime.fromisoformat(value.replace("Z", "+00:00"))
-    except (AttributeError, TypeError, ValueError):
-        return None
-    return moment if moment.tzinfo else moment.replace(tzinfo=datetime.timezone.utc)
-
-
 def young_runs_mb(records, config, exclude=None):
     """Memory held back for runs that started too recently to have grown to their need."""
     now = datetime.datetime.now(datetime.timezone.utc)
@@ -2992,9 +3323,67 @@ def memory_line(fit):
 
 
 def mark_launched(meta, meta_path):
-    # Other lanes count this run as starting from here (young_runs_mb), not from when lane began waiting.
+    # Other lanes count this run as starting from here (young_runs_mb), not from when lane began waiting, and as one of
+    # this PC's running worker processes while lane_pid runs (local_process_count).
     meta["launched_at"] = utc_now()
+    meta["lane_pid"] = os.getpid()
     write_meta(meta_path, meta)
+
+
+def memory_wait_seconds():
+    """LANES_MEM_WAIT (600): how long a launch waits for memory, and for a place under the local cap, before BUSY."""
+    try:
+        wait_seconds = int(os.environ.get("LANES_MEM_WAIT", "600"))
+    except ValueError:
+        raise LaneError("LANES_MEM_WAIT must be a non-negative integer", 8)
+    if wait_seconds < 0:
+        raise LaneError("LANES_MEM_WAIT must be a non-negative integer", 8)
+    return wait_seconds
+
+
+LOCAL_KINDS = {"processes": ("max_processes", "worker processes"), "subagents": ("max_subagents", "subagents")}
+
+
+def local_cap_reading(kind, catalog, run_dir=None):
+    """(cap, running, line) for kind processes or subagents: this PC's cap (explore.local of the catalog), how many run
+    now (run_dir, the caller's own run, left out) and lane's status line. cap and running are None without a cap."""
+    explore = catalog.get("explore") if isinstance(catalog, dict) else None
+    try:
+        caps = local_caps(explore)
+    except ValueError as exc:
+        raise LaneError(str(exc), 8)
+    key, noun = LOCAL_KINDS[kind]
+    if caps[key] is None:
+        return None, None, "lane: local cap off ({})".format(
+            "LANES_LOCAL_CAP=off" if caps["basis"] == "off" else "in a cloud session")
+    running = (local_process_count(caps["stale_hours"], run_dir) if kind == "processes"
+               else subagent_count(caps["stale_hours"]))
+    return caps[key], running, "lane: local cap: {} of {} {} running on this PC ({})".format(
+        running, caps[key], noun, local_machine_text(caps["threads"]))
+
+
+def wait_for_local_cap(kind, catalog, run_dir=None):
+    """Wait while this PC already runs its cap of worker processes or subagents, as wait_for_memory waits (the
+    LANES_MEM_WAIT deadline, 10 s polls), then BUSY. Returns how many ran at the last count, or None without a cap."""
+    cap, running, line = local_cap_reading(kind, catalog, run_dir)
+    if cap is None or running < cap:
+        return running
+    wait_seconds = memory_wait_seconds()
+    # 2026-12-12: utilization mode's "as many parallel units as the task has" could start enough workers and subagents
+    # to freeze a 16 GB, 8-thread PC.
+    print(line + "; a Claude arm can run in a cloud session with --cloud", file=sys.stderr)
+    deadline = time.monotonic() + wait_seconds
+    while True:
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            break
+        time.sleep(min(10, remaining))
+        cap, running, line = local_cap_reading(kind, catalog, run_dir)
+        if cap is None or running < cap:
+            return running
+    raise LaneError("local cap: {} of {} {} still running on this PC after {}s; wait for one to finish, run the unit "
+                    "in a cloud session (lane <haiku|sonnet|opus> --cloud ...), or lift the cap with "
+                    "LANES_LOCAL_CAP=off".format(running, cap, LOCAL_KINDS[kind][1], wait_seconds), 70, "BUSY")
 
 
 def wait_for_memory(lane, catalog, run_dir):
@@ -3003,12 +3392,7 @@ def wait_for_memory(lane, catalog, run_dir):
     fit = memory_fit(lane, catalog, run_dir)
     if fit is None or fit["fits"] >= 1:
         return fit
-    try:
-        wait_seconds = int(os.environ.get("LANES_MEM_WAIT", "600"))
-    except ValueError:
-        raise LaneError("LANES_MEM_WAIT must be a non-negative integer", 8)
-    if wait_seconds < 0:
-        raise LaneError("LANES_MEM_WAIT must be a non-negative integer", 8)
+    wait_seconds = memory_wait_seconds()
     # 2026-10-24: parallel lane runs exhausted one machine's memory and a reap killed 6 jobs.
     print(memory_line(fit), file=sys.stderr)
     deadline = time.monotonic() + wait_seconds
@@ -5803,7 +6187,7 @@ def validate_options(parser, opts, catalog):
 
 
 def dry_run(opts, dir_path, outdir, sent_bytes, sent_text, executable, executable_origin, command, masks, warnings,
-            headroom, reserve, mask_error=None, memory=None, amp_settings=None):
+            headroom, reserve, mask_error=None, memory=None, amp_settings=None, local_cap=None):
     display = [WORKER_BLOCK[:40] + "..." if arg == WORKER_BLOCK else arg for arg in command]
     print("argv: {}".format(json.dumps(display, ensure_ascii=False)))
     print("executable: {}".format(format_executable(executable, executable_origin)))
@@ -5836,6 +6220,8 @@ def dry_run(opts, dir_path, outdir, sent_bytes, sent_text, executable, executabl
     print("task headroom: {}; reserve: {}".format(
         "unavailable" if headroom is None else headroom, reserve))
     print(memory_line(memory))
+    if local_cap is not None:
+        print(local_cap)
     if warnings:
         for path in warnings:
             print("warning: mask path overlaps protected path and was removed: {}".format(path), file=sys.stderr)
@@ -5880,6 +6266,13 @@ def run_lane(opts, parser):
     if cloud_mode and not opts.dry_run:
         refuse_cloud_in_cloud()
     keep_gate(opts, dir_path, brief_bytes.decode("utf-8"))
+    if opts.subagent:
+        # A subagent runs inside the session's own process, yet it loads this PC: the local cap counts it, before any
+        # run dir is made.
+        if opts.dry_run:
+            print(local_cap_reading("subagents", catalog)[2])
+        else:
+            wait_for_local_cap("subagents", catalog)
     if not opts.dry_run and not opts.outdir and not cloud_mode:
         outdir = reserve_run_dir(outdir)
     platform = kit_platform(catalog)
@@ -5914,6 +6307,7 @@ def run_lane(opts, parser):
         headroom = cgroup_task_headroom()
         reserve = task_reserve(opts.lane)
         memory = memory_fit(opts.lane, catalog)
+        local_cap = local_cap_reading("processes", catalog)[2]
         command = with_launcher(command, executable)
         if use_mask:
             masks, warnings = make_mask_list(opts.lane, dir_path, outdir, executable, executable_origin)
@@ -5926,7 +6320,7 @@ def run_lane(opts, parser):
             except LaneError as exc:
                 mask_error = str(exc)
         return dry_run(opts, dir_path, outdir, sent_bytes, sent_text, executable, executable_origin,
-                       display_command, masks, warnings, headroom, reserve, mask_error, memory, amp_settings)
+                       display_command, masks, warnings, headroom, reserve, mask_error, memory, amp_settings, local_cap)
     os.makedirs(outdir, exist_ok=True)
     with open(os.path.join(outdir, "brief.md"), "wb") as stream:
         stream.write(brief_bytes)
@@ -6055,9 +6449,11 @@ def run_lane(opts, parser):
                            and is_git_repo(dir_path) else None)
             # Subagent and cloud runs never reach here, so the guard does not cover them.
             guard = make_stuck_guard(opts, meta, meta_path, log_path, eta_s, eta_p80_s)
+            # The local cap's count comes last, next to mark_launched, so another lane's count sees this launch at once.
             if opts.lane == "gemini":
                 wait_for_memory(opts.lane, catalog, outdir)
                 wait_for_task_headroom(opts.lane)
+                wait_for_local_cap("processes", catalog, outdir)
                 mark_launched(meta, meta_path)
                 code, timed_out, _, stdout_text, stderr_text, peak_mem_mb = run_process(
                     actual_argv, dir_path, log_path, opts.timeout, stdin_data, child_env, guard)
@@ -6068,6 +6464,7 @@ def run_lane(opts, parser):
                         retry_log = os.path.join(outdir, "run.retry.log")
                         wait_for_memory(opts.lane, catalog, outdir)
                         wait_for_task_headroom(opts.lane)
+                        wait_for_local_cap("processes", catalog, outdir)
                         mark_launched(meta, meta_path)
                         if guard is not None:
                             guard["log_path"] = retry_log
@@ -6080,6 +6477,7 @@ def run_lane(opts, parser):
             else:
                 wait_for_memory(opts.lane, catalog, outdir)
                 wait_for_task_headroom(opts.lane)
+                wait_for_local_cap("processes", catalog, outdir)
                 mark_launched(meta, meta_path)
                 code, timed_out, _, stdout_text, stderr_text, peak_mem_mb = run_process(
                     actual_argv, dir_path, log_path, opts.timeout, stdin_data, child_env, guard)
@@ -7781,6 +8179,9 @@ def main(argv=None):
         return recover_run(argv[1], len(argv) == 3)
     if argv[:2] == ["hook", "subagent-stop"]:
         return run_hook(subagent_stop_hook)
+    if argv[:1] == ["hook"] and argv[1:2] in (["subagent-track"], ["agent-gate"]):
+        # Run as a script, these two return at the top of this file, before the rest of lane loads.
+        return local_hook(argv[1:])
     if len(argv) >= 2 and argv[0] == "hook" and argv[1] in AMP_HOOKS:
         return run_amp_hook(argv[1], argv[2:])
     if argv and argv[0] in ("muse", "prep-muse"):

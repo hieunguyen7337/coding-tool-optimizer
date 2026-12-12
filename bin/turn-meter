@@ -853,16 +853,17 @@ def _compaction_event(state, event):
 
 
 MODES = ("saving", "default", "utilization")
-# What each mode asks of Claude's own session (POLICY "Modes").
+# What each mode asks of Claude's own session (POLICY "Modes"). {guard_pct} is explore.claude_guard_pct (_guard_pct).
 MODE_RULES = {
     "utilization": (
         "Split every task into as many independent units as it has (units that touch one file stay one unit) and "
-        "start them all at once. Put them in a few cloud sessions started through lane --cloud, each fanning out to "
-        "many subagents started together, rather than in many cloud sessions, and say so in each cloud brief. Split "
+        "start them together up to this PC's local cap (the usage-status Local line); every unit past it goes to a "
+        "cloud session started through lane --cloud. Put those in a few cloud sessions, each fanning out to many "
+        "subagents started together, rather than in many cloud sessions, and say so in each cloud brief. Split "
         "test suites by module across parallel subagents or background processes in a cloud VM; this PC's memory is "
         "still guarded. In this session, hand reads, searches and drafts to background subagents in parallel; keep "
         "planning, review and decisions, and still read every diff before it merges. Capability tests still need the "
-        "user's yes, and the 5h windows and the 85% Claude guard still stop work."),
+        "user's yes, and the 5h windows and the {guard_pct}% Claude guard still stop work."),
     "saving": (
         "Fewer, larger units, one cloud session or subagent at a time unless work is blocked; subagents only to "
         "read and search, on haiku; the test suite once, at the end, with only the touched modules before that."),
@@ -875,8 +876,8 @@ MODE_RULES_CLOUD = {
         "start them all at once as parallel subagents of this session (its subagent tool); this session's units run as its "
         "own subagents. Split test suites by module across parallel subagents or "
         "background processes in this VM. Keep planning, review and decisions, and still read every diff before it "
-        "merges. Capability tests still need the user's yes, and the 5h windows and the 85% Claude guard still stop "
-        "work."),
+        "merges. Capability tests still need the user's yes, and the 5h windows and the {guard_pct}% Claude guard "
+        "still stop work."),
     "saving": (
         "Fewer, larger units, one subagent at a time unless work is blocked, all as this session's own; subagents to "
         "read and search, on haiku; the test suite once, at the end, with only the touched modules before that."),
@@ -909,6 +910,13 @@ def _catalog_claude():
         claude.update(settings if isinstance(settings, dict) else {})
         explore.update(catalog["explore"] if isinstance(catalog.get("explore"), dict) else {})
     return claude, explore
+
+
+def _guard_pct():
+    # explore.claude_guard_pct of the catalog with arms.local.json merged over it (_catalog_claude), as the mode notice
+    # names it; the catalog's own 85 when the value is missing or not a number.
+    value = _number(_catalog_claude()[1].get("claude_guard_pct"))
+    return "{:g}".format(value) if value is not None and value >= 0 else "85"
 
 
 def _latest_plan_change(claude, now):
@@ -1069,7 +1077,8 @@ def _mode_notice(state, session_id):
 
     remote = os.environ.get("CLAUDE_CODE_REMOTE") == "true"
     rules = MODE_RULES_CLOUD if remote else MODE_RULES
-    text = "Coding Tool Optimizer mode: {} ({}; POLICY \"Modes\"). {}".format(mode, why, rules[mode])
+    text = "Coding Tool Optimizer mode: {} ({}; POLICY \"Modes\"). {}".format(
+        mode, why, rules[mode].format(guard_pct=_guard_pct()))
     if not remote:
         mains = _read_json(os.path.join(state, "mains.json")) or {}
         if isinstance(mains.get("mains"), dict) and mains["mains"]:

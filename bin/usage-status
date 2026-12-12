@@ -839,6 +839,15 @@ def _codex_legacy(cache, now):
             "reset_credits": cache.get("reset_credits")}
 
 
+def skip_plans():
+    try:
+        with open(arms_catalog_path(), "r", encoding="utf-8") as handle:
+            value = json.load(handle).get("explore", {}).get("skip_plans", {})
+        return {k: v for k, v in value.items() if isinstance(v, list)} if isinstance(value, dict) else {}
+    except Exception:
+        return {}
+
+
 def codex_section(home, now, directory, no_live=False):
     path = os.path.join(directory, "codex-latest.json")
     cache = read_json(path)
@@ -907,7 +916,64 @@ def codex_section(home, now, directory, no_live=False):
         details.append("{} reset credit{} available".format(credits, "s" if credits != 1 else ""))
     if details:
         text += " ({})".format("; ".join(details))
+    plan = str(cache.get("plan_type") or "").strip().lower()
+    if plan and plan in [str(x).lower() for x in skip_plans().get("codex", [])]:
+        text += "; free plan: left out of picks and the statusline"
     return result, "Codex/luna: " + text
+
+
+def gemini_refresh(directory=None):
+    """Read agy usage and write gemini-latest.json atomically, under a lock like the Codex refresh."""
+    directory = directory or env_path("CLAUDE_USAGE_DIR", "~/.claude/usage")
+    cache_path = os.path.join(directory, "gemini-latest.json")
+    lock_path = os.path.join(directory, "gemini-refresh.lock")
+    os.makedirs(directory, mode=0o700, exist_ok=True)
+    owns_lock = False
+    try:
+        for _ in range(2):
+            try:
+                fd = os.open(lock_path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+                os.close(fd)
+                owns_lock = True
+                break
+            except FileExistsError:
+                try:
+                    age = time.time() - os.path.getmtime(lock_path)
+                except OSError:
+                    age = 0
+                if age < 60:
+                    return None
+                try:
+                    os.unlink(lock_path)
+                except OSError:
+                    return None
+        if not owns_lock:
+            return None
+        result, _line = agy_section()
+        if result is None:
+            status, buckets = "no_cli", []
+        else:
+            buckets = [b for b in result.get("buckets", []) if isinstance(b, dict)]
+            status = "ok" if buckets and not result.get("error") else "error"
+        cache = {"observed_at": dt.datetime.now(UTC).isoformat().replace("+00:00", "Z"),
+                 "status": status, "buckets": buckets}
+        temp = "{}.{}.tmp".format(cache_path, os.getpid())
+        try:
+            with open(temp, "w", encoding="utf-8") as handle:
+                json.dump(cache, handle, ensure_ascii=False)
+            os.replace(temp, cache_path)
+        except OSError:
+            try:
+                os.unlink(temp)
+            except OSError:
+                pass
+        return cache
+    finally:
+        if owns_lock:
+            try:
+                os.unlink(lock_path)
+            except OSError:
+                pass
 
 
 def agy_section():
@@ -917,7 +983,7 @@ def agy_section():
     result = {"buckets": [], "warning": False, "error": None}
     try:
         completed = subprocess.run(
-            [executable, "--output-format", "json", "--print=/usage"],
+            [executable, "usage", "--json"],
             stdout=subprocess.PIPE, stderr=subprocess.PIPE, universal_newlines=True,
             encoding="utf-8", errors="replace", timeout=30, check=False)
         data = json.loads(completed.stdout)
@@ -932,7 +998,7 @@ def agy_section():
                 remaining = number(bucket.get("remaining_fraction"))
                 used = (1.0 - remaining) * 100.0 if remaining is not None else None
                 buckets.append({"id": bucket.get("id"), "window": bucket.get("window"),
-                                "used_percentage": used, "reset_time": iso_time(bucket.get("reset_time"))})
+                                "group": group.get("name"), "used_percentage": used, "reset_time": iso_time(bucket.get("reset_time"))})
         usage = data.get("usage") if isinstance(data, dict) else None
         if not isinstance(usage, dict) and isinstance(command_data, dict):
             usage = command_data.get("usage")
@@ -1192,6 +1258,184 @@ def memory_reserve(total_mb, config):
     return max(config["reserve_mb"], round(config["reserve_fraction"] * total_mb))
 
 
+# Local worker cap: bin/lane's copy of this PC's caps (arms.json explore.local, arms.local.json merged over it, then the
+# LANES_LOCAL_* variables) and of its counts of running lane processes and subagents, kept here as each script keeps its
+# own memory code. Here a bad LANES_LOCAL_MAX_* is ignored, as memory_env ignores one; lane refuses it.
+LOCAL_DEFAULTS = {"max_processes": "auto", "max_subagents": "auto", "threads_per_process": 2, "stale_hours": 3}
+LOCAL_SCAN_HOURS = 24  # run dirs stamped earlier are not read
+PID_REUSE_SLACK_S = 60  # a live process created this long after a run's started_at is not that run's lane
+
+
+def local_explore():
+    explore = {}
+    for path in (arms_catalog_path(),
+                 os.path.expanduser(os.environ.get("LANES_ARMS_LOCAL") or "~/.config/lanes/arms.local.json")):
+        data = read_json(path)
+        block = data.get("explore") if isinstance(data, dict) else None
+        if isinstance(block, dict):
+            explore.update(block)
+    return explore
+
+
+def local_settings(explore):
+    block = explore.get("local") if isinstance(explore, dict) else None
+    block = block if isinstance(block, dict) else {}
+    settings = dict(LOCAL_DEFAULTS)
+    for key in ("max_processes", "max_subagents"):
+        value = block.get(key)
+        if value == "auto" or (type(value) is int and value >= 0):
+            settings[key] = value
+    for key in ("threads_per_process", "stale_hours"):
+        value = block.get(key)
+        if isinstance(value, (int, float)) and not isinstance(value, bool) and 0 < value < float("inf"):
+            settings[key] = value
+    return settings
+
+
+def local_caps(explore):
+    """{max_processes, max_subagents, threads, basis, stale_hours}, as bin/lane's local_caps gives them."""
+    settings = local_settings(explore)
+    threads = os.cpu_count() or 1
+    caps = {"threads": threads, "stale_hours": settings["stale_hours"]}
+    if os.environ.get("LANES_LOCAL_CAP", "").strip().lower() == "off":
+        return dict(caps, max_processes=None, max_subagents=None, basis="off")
+    if os.environ.get("CLAUDE_CODE_REMOTE", "").strip().lower() == "true":
+        return dict(caps, max_processes=None, max_subagents=None, basis="cloud")
+    auto = {"max_processes": max(1, int(threads // settings["threads_per_process"])), "max_subagents": max(2, threads)}
+    bases = []
+    for key, name in (("max_processes", "LANES_LOCAL_MAX_PROCESSES"), ("max_subagents", "LANES_LOCAL_MAX_SUBAGENTS")):
+        value = memory_env(name, 0)
+        if value is not None:
+            caps[key], basis = value, "env"
+        elif settings[key] != "auto":
+            caps[key], basis = settings[key], "config"
+        else:
+            caps[key], basis = auto[key], "auto"
+        bases.append(basis)
+    caps["basis"] = bases[0] if bases[0] == bases[1] else "/".join(bases)
+    return caps
+
+
+def pid_alive(pid, started=None):
+    """bin/lane's pid_alive: whether pid runs and, with started (epoch seconds), was created by then (else reused)."""
+    if isinstance(pid, bool) or not isinstance(pid, int) or not 0 < pid < 2 ** 32:
+        return False
+    created = None
+    if os.name == "nt":
+        import ctypes
+        from ctypes import wintypes
+        kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        kernel32.OpenProcess.restype = wintypes.HANDLE
+        kernel32.OpenProcess.argtypes = (wintypes.DWORD, wintypes.BOOL, wintypes.DWORD)
+        kernel32.GetExitCodeProcess.argtypes = (wintypes.HANDLE, ctypes.POINTER(wintypes.DWORD))
+        kernel32.GetProcessTimes.argtypes = (wintypes.HANDLE,) + (ctypes.POINTER(wintypes.FILETIME),) * 4
+        kernel32.CloseHandle.argtypes = (wintypes.HANDLE,)
+        handle = kernel32.OpenProcess(0x1000, False, pid)  # PROCESS_QUERY_LIMITED_INFORMATION
+        if not handle:
+            return ctypes.get_last_error() == 5  # ERROR_ACCESS_DENIED: it runs, as another user
+        try:
+            code = wintypes.DWORD()
+            if not kernel32.GetExitCodeProcess(handle, ctypes.byref(code)) or code.value != 259:  # STILL_ACTIVE
+                return False
+            times = [wintypes.FILETIME() for _ in range(4)]
+            if kernel32.GetProcessTimes(handle, *[ctypes.byref(item) for item in times]):
+                created = ((times[0].dwHighDateTime << 32) | times[0].dwLowDateTime) / 1e7 - 11644473600
+        finally:
+            kernel32.CloseHandle(handle)
+    else:
+        try:
+            os.kill(pid, 0)
+        except PermissionError:
+            return True
+        except (OSError, OverflowError):
+            return False
+        try:
+            with open("/proc/{}/stat".format(pid), "r", encoding="ascii", errors="replace") as stream:
+                ticks = int(stream.read().rsplit(")", 1)[1].split()[19])
+            with open("/proc/stat", "r", encoding="ascii") as stream:
+                boot = next(int(line.split()[1]) for line in stream if line.startswith("btime "))
+            created = boot + ticks / os.sysconf("SC_CLK_TCK")
+        except (OSError, ValueError, IndexError, StopIteration):
+            created = None
+    return created is None or started is None or created <= started + PID_REUSE_SLACK_S
+
+
+def local_process_count(state, stale_hours, now):
+    """bin/lane's local_process_count: launched, unended local runs; with lane_pid while it runs, else stale_hours."""
+    runs = os.path.join(state, "runs")
+    try:
+        names = os.listdir(runs)
+    except OSError:
+        return 0
+    cutoff = time.strftime("%Y%m%d-%H%M%S", time.gmtime(now - max(LOCAL_SCAN_HOURS, stale_hours) * 3600))
+    count = 0
+    for name in names:
+        stamp = name[:15]
+        if len(stamp) == 15 and stamp[8] == "-" and (stamp[:8] + stamp[9:]).isdigit() and stamp < cutoff:
+            continue
+        meta = read_json(os.path.join(runs, name, "meta.json"))
+        if not isinstance(meta, dict) or meta.get("ended_at") or meta.get("place") in ("cloud", "subagent"):
+            continue
+        launched = parse_time(meta.get("launched_at")) if isinstance(meta.get("launched_at"), str) else None
+        if launched is None:
+            continue
+        if meta.get("lane_pid") is not None:
+            started = parse_time(meta.get("started_at")) if isinstance(meta.get("started_at"), str) else None
+            count += pid_alive(meta["lane_pid"], (started or launched).timestamp())
+        elif now - launched.timestamp() <= stale_hours * 3600:
+            count += 1
+    return count
+
+
+def subagent_count(state, stale_hours, now):
+    """bin/lane's subagent_count: fresh <state>/subagents files; stale ones (and stale temps) are deleted."""
+    folder = os.path.join(state, "subagents")
+    try:
+        entries = list(os.scandir(folder))
+    except OSError:
+        return 0
+    count = 0
+    for entry in entries:
+        if not entry.name.endswith((".json", ".tmp")):
+            continue
+        try:
+            stale = now - entry.stat().st_mtime > stale_hours * 3600
+        except OSError:
+            continue
+        if stale:
+            try:
+                os.remove(entry.path)
+            except OSError:
+                pass
+        elif entry.name.endswith(".json"):
+            count += 1
+    return count
+
+
+def local_cap(now):
+    """local.cap: {max_processes, max_subagents, processes, subagents, threads, basis}; None when unreadable."""
+    try:
+        caps = local_caps(local_explore())
+        state = env_path("LANES_STATE", "~/.local/state/lanes")
+        epoch = now.timestamp()
+        return {"max_processes": caps["max_processes"], "max_subagents": caps["max_subagents"],
+                "processes": local_process_count(state, caps["stale_hours"], epoch),
+                "subagents": subagent_count(state, caps["stale_hours"], epoch),
+                "threads": caps["threads"], "basis": caps["basis"]}
+    except Exception:
+        return None  # the cap never breaks usage-status
+
+
+def cap_text(cap):
+    running = "running {}, {}".format(cap["processes"], cap["subagents"])
+    if cap["max_processes"] is None:
+        return "cap off {}; {}".format("(LANES_LOCAL_CAP=off)" if cap["basis"] == "off" else "in a cloud session",
+                                       running)
+    return "cap {} process{}, {} subagent{}; {}".format(
+        cap["max_processes"], "" if cap["max_processes"] == 1 else "es",
+        cap["max_subagents"], "" if cap["max_subagents"] == 1 else "s", running)
+
+
 def local_capacity(now):
     snapshot = memory_snapshot()
     if snapshot is None:
@@ -1216,7 +1460,7 @@ def local_capacity(now):
     fits = {provider: min(lane_entry(lane)["fits"] for lane in members)
             for provider, members in PROVIDER_LANES.items()}
     return {"available_mb": available, "total_mb": total, "reserve_mb": reserve, "young_mb": young,
-            "source": snapshot["source"], "lanes": lanes, "fits": fits}
+            "source": snapshot["source"], "lanes": lanes, "fits": fits, "cap": local_cap(now)}
 
 
 def gb_text(mb):
@@ -1295,7 +1539,10 @@ def local_line(local):
             needs += ", prior for the rest"
     else:
         needs = "needs from priors"
-    return "Local: " + " | ".join([ram, fit_text, needs])
+    parts = [ram, fit_text, needs]
+    if local.get("cap"):
+        parts.append(cap_text(local["cap"]))
+    return "Local: " + " | ".join(parts)
 
 
 # Plan-window watch. Each weekly reading is compared with the last one stored for its provider and window, in
@@ -1868,12 +2115,19 @@ def main():
     parser.add_argument("--no-codex-live", action="store_true", help="use rollout data only")
     parser.add_argument("--no-local", action="store_true", help="skip the local RAM and worker-fit line")
     parser.add_argument("--codex-refresh", action="store_true", help="refresh the Codex cache and print nothing")
+    parser.add_argument("--gemini-refresh", action="store_true", help="refresh the agy cache and print nothing")
     parser.add_argument("--probe-claude", action="store_true", help="refresh Claude's rate-limit reading")
     parser.add_argument("--max-age", default="15", metavar="MIN", help="skip a probe when its reading is younger")
     parser.add_argument("--quiet", action="store_true", help="print nothing while probing")
     args = parser.parse_args()
     if args.probe_claude:
         probe_claude(env_path("CLAUDE_USAGE_DIR", "~/.claude/usage"), _probe_age_minutes(args.max_age), args.quiet)
+        return 0
+    if args.gemini_refresh:
+        try:
+            gemini_refresh()
+        except Exception:
+            pass
         return 0
     if args.codex_refresh:
         try:

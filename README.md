@@ -333,6 +333,8 @@ settings. The installer adds these hooks to `~/.claude/settings.json`, each only
 | `SessionStart` (`startup`, `resume`, `compact`) | `claude-statusline session-start` | Points the statusline's kit version at the installed release when a session restarts or compacts, since both reload the policy |
 | `PostCompact` | `turn-meter hook` | Logs the compaction to `compactions.jsonl` (`turn-meter compactions` reports it) |
 | `SubagentStop` (`^lane-`) | `lane hook subagent-stop` | Finishes the record of a `lane --subagent` run |
+| `SubagentStart`, `SubagentStop` | `lane hook subagent-track start`, `stop` | Counts the subagents running on this PC, for the local cap |
+| `PreToolUse` (`Agent`) | `lane hook agent-gate` | Denies an Agent call while this PC already runs its cap of subagents, and says to use a cloud session (`LANES_LOCAL_CAP=off` lifts it) |
 
 It also moves `autoCompactWindow` from the kit's old 450k default to 250k. A value you set yourself is left alone.
 

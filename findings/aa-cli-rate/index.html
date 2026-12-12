@@ -17,6 +17,7 @@
   --anthropic: #eb6834;
   --openai: #1baf7a;
   --google: #2a78d6;
+  --xai: #7b5cf0;
   --link: #1c5cab;
   --focus: #141413;
   --tip-bg: #1d1d1b;
@@ -42,6 +43,7 @@
     --anthropic: #d95926;
     --openai: #199e70;
     --google: #3987e5;
+    --xai: #a08cf7;
     --link: #86b6ef;
     --focus: #f0efec;
     --tip-bg: #f0efec;
@@ -66,6 +68,7 @@
   --anthropic: #d95926;
   --openai: #199e70;
   --google: #3987e5;
+  --xai: #a08cf7;
   --link: #86b6ef;
   --focus: #f0efec;
   --tip-bg: #f0efec;
@@ -123,6 +126,7 @@ section { display: grid; gap: 14px; }
 .k-anthropic { background: var(--anthropic); }
 .k-openai { background: var(--openai); }
 .k-google { background: var(--google); }
+.k-xai { background: var(--xai); }
 .scroll { overflow-x: auto; overflow-y: hidden; min-width: 0; }
 .chart { position: relative; min-width: 0; }
 .chart svg { display: block; overflow: visible; }
@@ -138,9 +142,11 @@ svg text { font-family: var(--font-body); font-variant-numeric: tabular-nums; }
 .f-anthropic { fill: var(--anthropic); }
 .f-openai { fill: var(--openai); }
 .f-google { fill: var(--google); }
+.f-xai { fill: var(--xai); }
 .s-anthropic { stroke: var(--anthropic); }
 .s-openai { stroke: var(--openai); }
 .s-google { stroke: var(--google); }
+.s-xai { stroke: var(--xai); }
 .ring { stroke: var(--surface); stroke-width: 2; }
 .effort-line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; opacity: 0.6; }
 .whisker { stroke: var(--ink-2); stroke-width: 1.5; fill: none; }
@@ -198,9 +204,9 @@ code { font-size: 0.92em; overflow-wrap: anywhere; }
 
 <div class="page">
   <header>
-    <div class="eyebrow">Coding Tool Optimizer · findings</div>
+    <div class="eyebrow">Coding Tool Optimizer · findings · 2026-12-12</div>
     <h1>Benchmarks at plan rates</h1>
-    <p class="lede">Public scores for the kit's models, set against what one benchmark task costs. Each cost is shown twice: at API list prices, and at what it costs out of a subscription that you use in full.</p>
+    <p class="lede">Public scores for the kit's models, set against what one benchmark task costs, as of 2026-12-12. Each cost is shown twice: at API list prices, and at what it costs out of a subscription that you use in full.</p>
     <p class="meta" id="meta-line">Scores and API costs: Artificial Analysis.</p>
     <ul class="short" id="summary"></ul>
   </header>
@@ -214,19 +220,20 @@ code { font-size: 0.92em; overflow-wrap: anywhere; }
       <span><i class="key k-anthropic"></i>Anthropic</span>
       <span><i class="key k-openai"></i>OpenAI</span>
       <span><i class="key k-google"></i>Google</span>
+      <span><i class="key k-xai"></i>xAI</span>
     </div>
 
     <div class="figure">
       <div class="figure-head">
-        <h3>Coding Agent Index v2.0</h3>
-        <p>Each model at max in its own agent harness. GPT-6.1 Terra at every effort.</p>
+        <h3>Coding Agent Index v2.1</h3>
+        <p>Each model in its own agent harness, at the efforts Artificial Analysis lists. GPT-6.3 Astra, GPT-6.2 Sol and Fable 5.2 are listed at five efforts; the rest at one.</p>
       </div>
-      <div class="chart" id="chart-cai2"></div>
+      <div class="chart" id="chart-cai21"></div>
     </div>
 
     <div class="figure">
       <div class="figure-head">
-        <h3>Intelligence Index v5.0</h3>
+        <h3>Intelligence Index v5.0.2</h3>
         <p id="ii-sub">One bar per model at the chosen effort.</p>
       </div>
       <div class="controls">
@@ -241,7 +248,7 @@ code { font-size: 0.92em; overflow-wrap: anywhere; }
           </div>
         </fieldset>
       </div>
-      <div class="chart" id="chart-ii5"></div>
+      <div class="chart" id="chart-ii"></div>
       <p class="note" id="ii-note"></p>
     </div>
   </section>
@@ -256,8 +263,8 @@ code { font-size: 0.92em; overflow-wrap: anywhere; }
         <fieldset class="seg" id="sc-index">
           <legend>Index</legend>
           <div class="opts">
-            <input type="radio" name="sc-index" id="sc-index-cai2" value="cai2" checked><label for="sc-index-cai2">Coding Agent v2.0</label>
-            <input type="radio" name="sc-index" id="sc-index-ii5" value="ii5"><label for="sc-index-ii5">Intelligence v5.0</label>
+            <input type="radio" name="sc-index" id="sc-index-cai21" value="cai21" checked><label for="sc-index-cai21">Coding Agent v2.1</label>
+            <input type="radio" name="sc-index" id="sc-index-ii" value="ii"><label for="sc-index-ii">Intelligence v5.0.2</label>
           </div>
         </fieldset>
         <fieldset class="seg" id="sc-basis">
@@ -267,12 +274,18 @@ code { font-size: 0.92em; overflow-wrap: anywhere; }
             <input type="radio" name="sc-basis" id="sc-basis-plan" value="plan"><label for="sc-basis-plan">Plan rate</label>
           </div>
         </fieldset>
-        <fieldset class="seg" id="sc-codex" disabled>
-          <legend>Codex plan</legend>
+        <fieldset class="seg" id="sc-plan" disabled>
+          <legend>Plan</legend>
           <div class="opts">
-            <input type="radio" name="sc-codex" id="sc-codex-prolite" value="prolite" checked><label for="sc-codex-prolite">Pro Lite now</label>
-            <input type="radio" name="sc-codex" id="sc-codex-prolite_before" value="prolite_before"><label for="sc-codex-prolite_before">Pro Lite before Oct 29</label>
-            <input type="radio" name="sc-codex" id="sc-codex-plus" value="plus"><label for="sc-codex-plus">Plus</label>
+            <input type="radio" name="sc-plan" id="sc-plan-claude_pro" value="claude_pro"><label for="sc-plan-claude_pro">Claude Pro</label>
+            <input type="radio" name="sc-plan" id="sc-plan-claude_max" value="claude_max" checked><label for="sc-plan-claude_max">Claude Max</label>
+            <input type="radio" name="sc-plan" id="sc-plan-claude_ultra" value="claude_ultra"><label for="sc-plan-claude_ultra">Claude Ultra</label>
+            <input type="radio" name="sc-plan" id="sc-plan-chatgpt_plus" value="chatgpt_plus"><label for="sc-plan-chatgpt_plus">ChatGPT Plus</label>
+            <input type="radio" name="sc-plan" id="sc-plan-chatgpt_pro100" value="chatgpt_pro100"><label for="sc-plan-chatgpt_pro100">ChatGPT Pro 5x</label>
+            <input type="radio" name="sc-plan" id="sc-plan-chatgpt_pro200" value="chatgpt_pro200"><label for="sc-plan-chatgpt_pro200">ChatGPT Pro 20x</label>
+            <input type="radio" name="sc-plan" id="sc-plan-google_pro" value="google_pro"><label for="sc-plan-google_pro">Google AI Pro</label>
+            <input type="radio" name="sc-plan" id="sc-plan-google_pro_discount" value="google_pro_discount"><label for="sc-plan-google_pro_discount">Google AI Pro, discounted</label>
+            <input type="radio" name="sc-plan" id="sc-plan-google_ultra20" value="google_ultra20"><label for="sc-plan-google_ultra20">Google AI Ultra 20x</label>
           </div>
         </fieldset>
       </div>
@@ -280,6 +293,7 @@ code { font-size: 0.92em; overflow-wrap: anywhere; }
         <span><i class="key dot k-anthropic"></i>Anthropic</span>
         <span><i class="key dot k-openai"></i>OpenAI</span>
         <span><i class="key dot k-google"></i>Google</span>
+        <span><i class="key dot k-xai"></i>xAI (API price only)</span>
         <span><i class="key line"></i>one model's efforts, low to max</span>
       </div>
       <div class="scroll"><div class="chart" id="chart-scatter"></div></div>
@@ -297,8 +311,8 @@ code { font-size: 0.92em; overflow-wrap: anywhere; }
         <fieldset class="seg" id="cb-index">
           <legend>Index</legend>
           <div class="opts">
-            <input type="radio" name="cb-index" id="cb-index-cai2" value="cai2" checked><label for="cb-index-cai2">Coding Agent v2.0</label>
-            <input type="radio" name="cb-index" id="cb-index-ii5" value="ii5"><label for="cb-index-ii5">Intelligence v5.0</label>
+            <input type="radio" name="cb-index" id="cb-index-cai21" value="cai21" checked><label for="cb-index-cai21">Coding Agent v2.1</label>
+            <input type="radio" name="cb-index" id="cb-index-ii" value="ii"><label for="cb-index-ii">Intelligence v5.0.2</label>
           </div>
         </fieldset>
         <fieldset class="seg" id="cb-effort" disabled>
@@ -311,12 +325,18 @@ code { font-size: 0.92em; overflow-wrap: anywhere; }
             <input type="radio" name="cb-effort" id="cb-effort-low" value="low"><label for="cb-effort-low">low</label>
           </div>
         </fieldset>
-        <fieldset class="seg" id="cb-codex">
-          <legend>Codex plan</legend>
+        <fieldset class="seg" id="cb-plan">
+          <legend>Plan</legend>
           <div class="opts">
-            <input type="radio" name="cb-codex" id="cb-codex-prolite" value="prolite" checked><label for="cb-codex-prolite">Pro Lite now</label>
-            <input type="radio" name="cb-codex" id="cb-codex-prolite_before" value="prolite_before"><label for="cb-codex-prolite_before">Pro Lite before Oct 29</label>
-            <input type="radio" name="cb-codex" id="cb-codex-plus" value="plus"><label for="cb-codex-plus">Plus</label>
+            <input type="radio" name="cb-plan" id="cb-plan-claude_pro" value="claude_pro"><label for="cb-plan-claude_pro">Claude Pro</label>
+            <input type="radio" name="cb-plan" id="cb-plan-claude_max" value="claude_max" checked><label for="cb-plan-claude_max">Claude Max</label>
+            <input type="radio" name="cb-plan" id="cb-plan-claude_ultra" value="claude_ultra"><label for="cb-plan-claude_ultra">Claude Ultra</label>
+            <input type="radio" name="cb-plan" id="cb-plan-chatgpt_plus" value="chatgpt_plus"><label for="cb-plan-chatgpt_plus">ChatGPT Plus</label>
+            <input type="radio" name="cb-plan" id="cb-plan-chatgpt_pro100" value="chatgpt_pro100"><label for="cb-plan-chatgpt_pro100">ChatGPT Pro 5x</label>
+            <input type="radio" name="cb-plan" id="cb-plan-chatgpt_pro200" value="chatgpt_pro200"><label for="cb-plan-chatgpt_pro200">ChatGPT Pro 20x</label>
+            <input type="radio" name="cb-plan" id="cb-plan-google_pro" value="google_pro"><label for="cb-plan-google_pro">Google AI Pro</label>
+            <input type="radio" name="cb-plan" id="cb-plan-google_pro_discount" value="google_pro_discount"><label for="cb-plan-google_pro_discount">Google AI Pro, discounted</label>
+            <input type="radio" name="cb-plan" id="cb-plan-google_ultra20" value="google_ultra20"><label for="cb-plan-google_ultra20">Google AI Ultra 20x</label>
           </div>
         </fieldset>
       </div>
@@ -332,12 +352,11 @@ code { font-size: 0.92em; overflow-wrap: anywhere; }
   <section aria-labelledby="h-subsidy">
     <div class="section-head">
       <h2 id="h-subsidy">Subsidy factors</h2>
-      <p>How much API value a plan holds for its price. Plan cost per task is the API cost divided by this factor.</p>
+      <p>How much API value a plan holds for its price. Plan cost per task is the API cost divided by the model's factor on that plan.</p>
     </div>
     <p class="formula"><b>Factor</b> = API value of a month's allowance ÷ the plan's monthly price. A month is 4.345 weeks. The range runs from the low to the high end of the allowance estimate.</p>
     <div class="scroll"><table id="subsidy-table" class="stack"></table></div>
-    <p class="note" id="doubling-note"></p>
-    <p class="note">Claude models share one weekly allowance on Max 20x but draw it down at different weights, so each has its own factor. Codex prices every model on one credit card, so a Codex plan has one factor.</p>
+    <p class="note">Models of one maker share each plan's weekly allowance, drawn down at different weights. Claude: Opus 0.67, Sonnet 1.0, Haiku pending (five-hour weight 1.72, low bound only), Fable 2.21 and capped at half the week. Google: Neon and Hydrogen 1.0, Carbon 3.0. OpenAI: 1.0. The factor column is the reference model's.</p>
   </section>
 
   <section aria-labelledby="h-caveats">
@@ -345,24 +364,27 @@ code { font-size: 0.92em; overflow-wrap: anywhere; }
       <h2 id="h-caveats">Read with care</h2>
     </div>
     <ul class="caveats">
-      <li><b>Compare within one index.</b> Coding Agent Index v2.0 replaced v1.5, and the two scales are not comparable. Intelligence Index v5.0 is a third scale.</li>
-      <li><b>Coding Agent v2.0 lists each model at max only.</b> GPT-6.1 Terra is the exception, with every effort. Gemini 3.8 Flash runs there through the Antigravity SDK, which may not be the harness the gemini lane uses.</li>
-      <li><b>Odd points are as published.</b> Fable 5.1 is listed "with fallback". On v5.0 it scores lower at max (49) than at xhigh (50). Gemini 3.8 Flash has no v5.0 cost at low, and no max or xhigh effort.</li>
-      <li><b>The two indexes price different work.</b> GPT-6.1 Sol at max costs $1.27 a task on v5.0 and $1.50 on Coding Agent v2.0.</li>
-      <li><b>The scores were read by hand on 2026-10-31.</b> The source site could not be reached from the session that built this page, so the figures were not re-fetched.</li>
+      <li><b>Compare within one index.</b> Coding Agent Index v2.1 and Intelligence Index v5.0.2 are different scales that price different work. Compare bars within one chart only.</li>
+      <li><b>Newest version of each family only.</b> Where Artificial Analysis lists two versions of a family, the newer one is shown (GPT-6.3 Astra, not GPT-6 Astra; GPT-6.2 Sol, not GPT-6.1 Sol; Fable 5.2, not Fable 5.1).</li>
+      <li><b>Odd points are as published.</b> Gemini 4 Neon and Hydrogen have no max effort in either index, and Gemini 4 Carbon is listed at fewer efforts. Grok 4.7 has no plan allowance here, so its plan columns are n/a.</li>
+      <li><b>Claude Max is a conflict.</b> Our measured weekly allowance is $1,440, from one account and a lower bound. Wokey's count from 10 accounts is $785. The two disagree and the conflict is unresolved; the Max range runs from $785 to $1,510.</li>
       <li><b>Plan rates assume you use the whole allowance every week.</b> Allowance you leave unused makes each task dearer.</li>
-      <li><b>Some plan inputs are soft.</b> Haiku's weekly weight is not measured yet, so its factor uses the 5-hour weight and has no upper bound. Opus uses the calibration floor of $2,700 a week, so its factor is a lower bound (shown as &gt;=). The Pro Lite doubling on 2026-10-29 16:56 UTC is not re-measured. The Gemini allowance is a lower bound. On the Codex meter, Sol is charged about 1.19 to 1.36 times its card price, so its plan cost is likely higher than shown.</li>
+      <li><b>Allowances are measured or third-party, never vendor-published.</b> Each allowance and plan price is dated and sourced in the subsidy table. ChatGPT Pro 20x and Google AI Ultra 20x have no published interval, so their factors show a point only.</li>
+      <li><b>Some inputs are soft.</b> Haiku has no measured weekly weight yet, so its factor uses the five-hour weight of 1.72 and has a low bound only. Fable is capped at half the week, which is $240 on Max.</li>
+      <li><b>Some plans have changed or are offers.</b> ChatGPT Pro 5x has doubled its credits since 2026-10-29, with no announced end. Google AI Pro discounted is a regional student offer at about $5 a month, where offered.</li>
+      <li><b>Gemini must stay on non-sensitive work.</b> The Google AI plans are on consumer data terms.</li>
+      <li><b>Figures are the 2026-12-12 rows in findings/public.json.</b> The build does not re-fetch the Artificial Analysis pages, so check a figure there before you rely on it.</li>
     </ul>
   </section>
 
   <section aria-labelledby="h-sources">
     <div class="section-head">
       <h2 id="h-sources">Sources</h2>
-      <p>Scores and API costs per task come from Artificial Analysis. Methods: <a href="https://artificialanalysis.ai/methodology/coding-agents-benchmarking" target="_blank" rel="noopener">Coding Agent Index</a> and <a href="https://artificialanalysis.ai/articles/artificial-analysis-intelligence-index-v5" target="_blank" rel="noopener">Intelligence Index v5.0</a>. Pages read:</p>
+      <p>Scores and API costs per task come from Artificial Analysis, read 2026-12-12. Methods: <a href="https://artificialanalysis.ai/methodology/coding-agents-benchmarking" target="_blank" rel="noopener">Coding Agent Index</a> and <a href="https://artificialanalysis.ai/articles/artificial-analysis-intelligence-index-v5" target="_blank" rel="noopener">Intelligence Index</a>. Pages read, with the date each was read:</p>
     </div>
     <ul class="sources" id="source-list"></ul>
     <footer>
-      <span>Plan allowances: the kit's own measurements in <code>findings/findings.json</code> and <code>findings/FINDINGS.md</code>.</span>
+      <span>Plan allowances: the kit's measurements in <code>findings/findings.json</code> (subsidy_inputs), and third-party counts from Wokey and FinOpsLLM, each dated in the subsidy table.</span>
       <span>Built by <code>tools/make-aa-cli-rate.py</code> from <code>findings/public.json</code>. Every converted figure is rechecked by <code>tools/check-aa-cli-rate.py</code>.</span>
     </footer>
   </section>
@@ -370,12 +392,7 @@ code { font-size: 0.92em; overflow-wrap: anywhere; }
 
 <script type="application/json" id="data">
 {
- "as_of": "2026-10-31",
- "codex_plans": [
-  "prolite",
-  "prolite_before",
-  "plus"
- ],
+ "as_of": "2026-12-12",
  "efforts": [
   "max",
   "xhigh",
@@ -385,1746 +402,3978 @@ code { font-size: 0.92em; overflow-wrap: anywhere; }
  ],
  "generated_by": "tools/make-aa-cli-rate.py",
  "indexes": {
-  "cai2": {
-   "label": "Coding Agent Index v2.0"
+  "cai21": {
+   "label": "Coding Agent Index v2.1"
   },
-  "ii5": {
-   "label": "Intelligence Index v5.0"
+  "ii": {
+   "label": "Intelligence Index v5.0.2"
   }
  },
  "makers": {
   "anthropic": "Anthropic",
   "google": "Google",
-  "openai": "OpenAI"
+  "openai": "OpenAI",
+  "xai": "xAI"
  },
  "models": {
-  "astra": {
-   "harness": "Codex",
-   "maker": "openai",
-   "name": "GPT-6 Astra",
-   "plans": [
-    "prolite",
-    "prolite_before",
-    "plus"
-   ]
-  },
-  "fable": {
-   "harness": "Claude Code, with fallback",
+  "fable@5.2": {
    "maker": "anthropic",
-   "name": "Fable 5.1",
+   "name": "Claude Fable 5.2",
    "plans": [
-    "max20x_fable"
+    "claude_pro",
+    "claude_max",
+    "claude_ultra"
    ]
   },
-  "gemini": {
-   "harness": "Antigravity SDK",
+  "gemini-carbon@4": {
    "maker": "google",
-   "name": "Gemini 3.8 Flash",
+   "name": "Gemini 4 Carbon",
    "plans": [
-    "ai_pro"
+    "google_pro",
+    "google_pro_discount",
+    "google_ultra20"
    ]
   },
-  "haiku": {
-   "harness": "Claude Code",
-   "maker": "anthropic",
-   "name": "Haiku 5.5",
+  "gemini-hydrogen@4": {
+   "maker": "google",
+   "name": "Gemini 4 Hydrogen",
    "plans": [
-    "max20x_haiku"
+    "google_pro",
+    "google_pro_discount",
+    "google_ultra20"
    ]
   },
-  "luna": {
-   "harness": "Codex",
+  "gemini-neon@4": {
+   "maker": "google",
+   "name": "Gemini 4 Neon",
+   "plans": [
+    "google_pro",
+    "google_pro_discount",
+    "google_ultra20"
+   ]
+  },
+  "gpt-astra@6.3": {
+   "maker": "openai",
+   "name": "GPT-6.3 Astra",
+   "plans": [
+    "chatgpt_plus",
+    "chatgpt_pro100",
+    "chatgpt_pro200"
+   ]
+  },
+  "gpt-luna@6": {
    "maker": "openai",
    "name": "GPT-6 Luna",
    "plans": [
-    "prolite",
-    "prolite_before",
-    "plus"
+    "chatgpt_plus",
+    "chatgpt_pro100",
+    "chatgpt_pro200"
    ]
   },
-  "opus": {
-   "harness": "Claude Code",
-   "maker": "anthropic",
-   "name": "Opus 5.5",
-   "plans": [
-    "max20x_opus"
-   ]
-  },
-  "sol": {
-   "harness": "Codex",
+  "gpt-sol@6.2": {
    "maker": "openai",
-   "name": "GPT-6.1 Sol",
+   "name": "GPT-6.2 Sol",
    "plans": [
-    "prolite",
-    "prolite_before",
-    "plus"
+    "chatgpt_plus",
+    "chatgpt_pro100",
+    "chatgpt_pro200"
    ]
   },
-  "sonnet": {
-   "harness": "Claude Code",
-   "maker": "anthropic",
-   "name": "Sonnet 5.5",
-   "plans": [
-    "max20x_sonnet"
-   ]
-  },
-  "terra": {
-   "harness": "Codex",
+  "gpt-terra@6.1": {
    "maker": "openai",
    "name": "GPT-6.1 Terra",
    "plans": [
-    "prolite",
-    "prolite_before",
-    "plus"
+    "chatgpt_plus",
+    "chatgpt_pro100",
+    "chatgpt_pro200"
+   ]
+  },
+  "grok@4.7": {
+   "maker": "xai",
+   "name": "Grok 4.7",
+   "plans": []
+  },
+  "haiku@5.5": {
+   "maker": "anthropic",
+   "name": "Claude Haiku 5.5",
+   "plans": [
+    "claude_pro",
+    "claude_max",
+    "claude_ultra"
+   ]
+  },
+  "opus@5.5": {
+   "maker": "anthropic",
+   "name": "Claude Opus 5.5",
+   "plans": [
+    "claude_pro",
+    "claude_max",
+    "claude_ultra"
+   ]
+  },
+  "sonnet@5.5": {
+   "maker": "anthropic",
+   "name": "Claude Sonnet 5.5",
+   "plans": [
+    "claude_pro",
+    "claude_max",
+    "claude_ultra"
    ]
   }
  },
  "series": {
-  "cai2": [
+  "cai21": [
    {
-    "api_usd": 7.04,
-    "date": "2026-10-31",
+    "api_usd": 44.22,
+    "date": "2026-12-12",
     "effort": "max",
-    "lane": "astra",
-    "model": "GPT-6 Astra (Codex)",
+    "harness": "Claude Code",
+    "model": "fable@5.2",
     "plan_usd": {
-     "plus": {
-      "high": 0.595681,
-      "low": 0.543709,
-      "point": 0.558708
+     "claude_max": {
+      "factor": {
+       "interval": [
+        10.341,
+        10.428
+       ],
+       "point": 10.428,
+       "status": "measured"
+      },
+      "high": 4.276385,
+      "low": 4.240506,
+      "point": 4.240506
      },
-     "prolite": {
-      "high": 0.259656,
-      "low": 0.220143,
-      "point": 0.241109
+     "claude_pro": {
+      "factor": {
+       "interval": [
+        6.155,
+        6.155
+       ],
+       "point": 6.155,
+       "status": "measured"
+      },
+      "high": 7.183917,
+      "low": 7.183917,
+      "point": 7.183917
      },
-     "prolite_before": {
-      "high": 0.519312,
-      "low": 0.440286,
-      "point": 0.482218
+     "claude_ultra": {
+      "factor": {
+       "interval": [
+        5.757,
+        5.757
+       ],
+       "point": 5.757,
+       "status": "measured"
+      },
+      "high": 7.680917,
+      "low": 7.680917,
+      "point": 7.680917
      }
     },
-    "score": 55,
-    "source": "AA-CAI v2.0",
-    "tb4_pct": 56,
-    "url": "https://artificialanalysis.ai/agents/coding-agents/comparisons/antigravity-cli-vs-codex"
+    "score": 56,
+    "tb_pct": 63.1,
+    "url": "https://artificialanalysis.ai/agents/coding-agents/claude-code"
    },
    {
-    "api_usd": 11.53,
-    "date": "2026-10-31",
-    "effort": "max",
-    "lane": "fable",
-    "model": "Fable 5.1 (Claude Code, with fallback)",
+    "api_usd": 15.47,
+    "date": "2026-12-12",
+    "effort": "xhigh",
+    "harness": "Claude Code",
+    "model": "fable@5.2",
     "plan_usd": {
-     "max20x_fable": {
-      "high": 4.686244,
-      "low": 0.261012,
-      "point": 1.176295
+     "claude_max": {
+      "factor": {
+       "interval": [
+        10.341,
+        10.428
+       ],
+       "point": 10.428,
+       "status": "measured"
+      },
+      "high": 1.496058,
+      "low": 1.483506,
+      "point": 1.483506
+     },
+     "claude_pro": {
+      "factor": {
+       "interval": [
+        6.155,
+        6.155
+       ],
+       "point": 6.155,
+       "status": "measured"
+      },
+      "high": 2.513234,
+      "low": 2.513234,
+      "point": 2.513234
+     },
+     "claude_ultra": {
+      "factor": {
+       "interval": [
+        5.757,
+        5.757
+       ],
+       "point": 5.757,
+       "status": "measured"
+      },
+      "high": 2.687105,
+      "low": 2.687105,
+      "point": 2.687105
      }
     },
     "score": 58,
-    "source": "AA-CAI v2.0",
-    "tb4_pct": 58,
-    "url": "https://artificialanalysis.ai/agents/coding-agents/comparisons/claude-code-vs-codex"
+    "tb_pct": 64.1,
+    "url": "https://artificialanalysis.ai/agents/coding-agents/claude-code"
    },
    {
-    "api_usd": 2.51,
-    "date": "2026-10-31",
+    "api_usd": 7.51,
+    "date": "2026-12-12",
     "effort": "high",
-    "lane": "gemini",
-    "model": "Gemini 3.8 Flash (Antigravity SDK)",
+    "harness": "Claude Code",
+    "model": "fable@5.2",
     "plan_usd": {
-     "ai_pro": {
-      "high": 0.144347,
-      "low": 0.0,
-      "point": 0.144347
-     }
-    },
-    "score": 33,
-    "source": "AA-CAI v2.0",
-    "tb4_pct": 15,
-    "url": "https://artificialanalysis.ai/agents/coding-agents/comparisons/antigravity-sdk-vs-codex"
-   },
-   {
-    "api_usd": 2.67,
-    "date": "2026-10-31",
-    "effort": "max",
-    "lane": "haiku",
-    "model": "Haiku 5.5 (Claude Code)",
-    "plan_usd": {
-     "max20x_haiku": {
-      "high": 0.453171,
-      "low": null,
-      "point": 0.138615
-     }
-    },
-    "score": 37,
-    "source": "AA-CAI v2.0",
-    "tb4_pct": 31,
-    "url": "https://artificialanalysis.ai/agents/coding-agents/comparisons/claude-code-vs-codex"
-   },
-   {
-    "api_usd": 0.16,
-    "date": "2026-10-31",
-    "effort": "max",
-    "lane": "luna",
-    "model": "GPT-6 Luna (Codex)",
-    "plan_usd": {
-     "plus": {
-      "high": 0.013538,
-      "low": 0.012357,
-      "point": 0.012698
+     "claude_max": {
+      "factor": {
+       "interval": [
+        10.341,
+        10.428
+       ],
+       "point": 10.428,
+       "status": "measured"
+      },
+      "high": 0.72627,
+      "low": 0.720176,
+      "point": 0.720176
      },
-     "prolite": {
-      "high": 0.005901,
-      "low": 0.005003,
-      "point": 0.00548
+     "claude_pro": {
+      "factor": {
+       "interval": [
+        6.155,
+        6.155
+       ],
+       "point": 6.155,
+       "status": "measured"
+      },
+      "high": 1.220064,
+      "low": 1.220064,
+      "point": 1.220064
      },
-     "prolite_before": {
-      "high": 0.011803,
-      "low": 0.010007,
-      "point": 0.01096
-     }
-    },
-    "score": 31,
-    "source": "AA-CAI v2.0",
-    "tb4_pct": 16,
-    "url": "https://artificialanalysis.ai/agents/coding-agents/comparisons/antigravity-cli-vs-codex"
-   },
-   {
-    "api_usd": 11.42,
-    "date": "2026-10-31",
-    "effort": "max",
-    "lane": "opus",
-    "model": "Opus 5.5 (Claude Code)",
-    "plan_usd": {
-     "max20x_opus": {
-      "high": 0.19469,
-      "low": 0.037917,
-      "point": 0.19469
-     }
-    },
-    "score": 62,
-    "source": "AA-CAI v2.0",
-    "tb4_pct": 63,
-    "url": "https://artificialanalysis.ai/agents/coding-agents/comparisons/claude-code-vs-codex"
-   },
-   {
-    "api_usd": 1.5,
-    "date": "2026-10-31",
-    "effort": "max",
-    "lane": "sol",
-    "model": "GPT-6.1 Sol (Codex)",
-    "plan_usd": {
-     "plus": {
-      "high": 0.126921,
-      "low": 0.115847,
-      "point": 0.119043
-     },
-     "prolite": {
-      "high": 0.055324,
-      "low": 0.046905,
-      "point": 0.051373
-     },
-     "prolite_before": {
-      "high": 0.110649,
-      "low": 0.093811,
-      "point": 0.102745
-     }
-    },
-    "score": 54,
-    "source": "AA-CAI v2.0",
-    "tb4_pct": 53,
-    "url": "https://artificialanalysis.ai/agents/coding-agents/comparisons/antigravity-cli-vs-codex"
-   },
-   {
-    "api_usd": 13.3,
-    "date": "2026-10-31",
-    "effort": "max",
-    "lane": "sonnet",
-    "model": "Sonnet 5.5 (Claude Code)",
-    "plan_usd": {
-     "max20x_sonnet": {
-      "high": 0.601965,
-      "low": 0.200721,
-      "point": 0.401441
-     }
-    },
-    "score": 59,
-    "source": "AA-CAI v2.0",
-    "tb4_pct": 66,
-    "url": "https://artificialanalysis.ai/agents/coding-agents/comparisons/claude-code-vs-codex"
-   },
-   {
-    "api_usd": 1.24,
-    "date": "2026-10-31",
-    "effort": "max",
-    "lane": "terra",
-    "model": "GPT-6.1 Terra (Codex)",
-    "plan_usd": {
-     "plus": {
-      "high": 0.104921,
-      "low": 0.095767,
-      "point": 0.098409
-     },
-     "prolite": {
-      "high": 0.045735,
-      "low": 0.038775,
-      "point": 0.042468
-     },
-     "prolite_before": {
-      "high": 0.09147,
-      "low": 0.07755,
-      "point": 0.084936
-     }
-    },
-    "score": 48,
-    "source": "AA-CAI v2.0",
-    "tb4_pct": 48,
-    "url": "https://artificialanalysis.ai/agents/coding-agents/comparisons/antigravity-cli-vs-codex"
-   },
-   {
-    "api_usd": 0.69,
-    "date": "2026-10-31",
-    "effort": "xhigh",
-    "lane": "terra",
-    "model": "GPT-6.1 Terra (Codex)",
-    "plan_usd": {
-     "plus": {
-      "high": 0.058384,
-      "low": 0.05329,
-      "point": 0.05476
-     },
-     "prolite": {
-      "high": 0.025449,
-      "low": 0.021577,
-      "point": 0.023631
-     },
-     "prolite_before": {
-      "high": 0.050898,
-      "low": 0.043153,
-      "point": 0.047263
-     }
-    },
-    "score": 48,
-    "source": "AA-CAI v2.0",
-    "tb4_pct": 46,
-    "url": "https://artificialanalysis.ai/agents/coding-agents/comparisons/antigravity-cli-vs-codex"
-   },
-   {
-    "api_usd": 0.54,
-    "date": "2026-10-31",
-    "effort": "high",
-    "lane": "terra",
-    "model": "GPT-6.1 Terra (Codex)",
-    "plan_usd": {
-     "plus": {
-      "high": 0.045691,
-      "low": 0.041705,
-      "point": 0.042855
-     },
-     "prolite": {
-      "high": 0.019917,
-      "low": 0.016886,
-      "point": 0.018494
-     },
-     "prolite_before": {
-      "high": 0.039834,
-      "low": 0.033772,
-      "point": 0.036988
-     }
-    },
-    "score": 46,
-    "source": "AA-CAI v2.0",
-    "tb4_pct": 42,
-    "url": "https://artificialanalysis.ai/agents/coding-agents/comparisons/antigravity-cli-vs-codex"
-   },
-   {
-    "api_usd": 0.39,
-    "date": "2026-10-31",
-    "effort": "medium",
-    "lane": "terra",
-    "model": "GPT-6.1 Terra (Codex)",
-    "plan_usd": {
-     "plus": {
-      "high": 0.032999,
-      "low": 0.03012,
-      "point": 0.030951
-     },
-     "prolite": {
-      "high": 0.014384,
-      "low": 0.012195,
-      "point": 0.013357
-     },
-     "prolite_before": {
-      "high": 0.028769,
-      "low": 0.024391,
-      "point": 0.026714
-     }
-    },
-    "score": 42,
-    "source": "AA-CAI v2.0",
-    "tb4_pct": 35,
-    "url": "https://artificialanalysis.ai/agents/coding-agents/comparisons/antigravity-cli-vs-codex"
-   },
-   {
-    "api_usd": 0.2,
-    "date": "2026-10-31",
-    "effort": "low",
-    "lane": "terra",
-    "model": "GPT-6.1 Terra (Codex)",
-    "plan_usd": {
-     "plus": {
-      "high": 0.016923,
-      "low": 0.015446,
-      "point": 0.015872
-     },
-     "prolite": {
-      "high": 0.007377,
-      "low": 0.006254,
-      "point": 0.00685
-     },
-     "prolite_before": {
-      "high": 0.014753,
-      "low": 0.012508,
-      "point": 0.013699
-     }
-    },
-    "score": 35,
-    "source": "AA-CAI v2.0",
-    "tb4_pct": 25,
-    "url": "https://artificialanalysis.ai/agents/coding-agents/comparisons/antigravity-cli-vs-codex"
-   }
-  ],
-  "ii5": [
-   {
-    "api_usd": 6.24,
-    "date": "2026-10-31",
-    "effort": "max",
-    "lane": "astra",
-    "model": "gpt-6-astra",
-    "plan_usd": {
-     "plus": {
-      "high": 0.52799,
-      "low": 0.481924,
-      "point": 0.495218
-     },
-     "prolite": {
-      "high": 0.23015,
-      "low": 0.195127,
-      "point": 0.21371
-     },
-     "prolite_before": {
-      "high": 0.460299,
-      "low": 0.390254,
-      "point": 0.427421
-     }
-    },
-    "score": 57,
-    "source": "AA Intelligence Index v5.0, leaderboard (rescaled since the 2026-10-20 AA-II rows)",
-    "url": "https://artificialanalysis.ai/leaderboards/models"
-   },
-   {
-    "api_usd": 3.66,
-    "date": "2026-10-31",
-    "effort": "xhigh",
-    "lane": "astra",
-    "model": "gpt-6-astra",
-    "plan_usd": {
-     "plus": {
-      "high": 0.309687,
-      "low": 0.282667,
-      "point": 0.290465
-     },
-     "prolite": {
-      "high": 0.134992,
-      "low": 0.114449,
-      "point": 0.125349
-     },
-     "prolite_before": {
-      "high": 0.269983,
-      "low": 0.228899,
-      "point": 0.250699
-     }
-    },
-    "score": 55,
-    "source": "AA Intelligence Index v5.0, leaderboard (rescaled since the 2026-10-20 AA-II rows)",
-    "url": "https://artificialanalysis.ai/leaderboards/models"
-   },
-   {
-    "api_usd": 3.24,
-    "date": "2026-10-31",
-    "effort": "high",
-    "lane": "astra",
-    "model": "gpt-6-astra",
-    "plan_usd": {
-     "plus": {
-      "high": 0.274149,
-      "low": 0.25023,
-      "point": 0.257133
-     },
-     "prolite": {
-      "high": 0.119501,
-      "low": 0.101316,
-      "point": 0.110965
-     },
-     "prolite_before": {
-      "high": 0.239002,
-      "low": 0.202632,
-      "point": 0.22193
-     }
-    },
-    "score": 55,
-    "source": "AA Intelligence Index v5.0, leaderboard (rescaled since the 2026-10-20 AA-II rows)",
-    "url": "https://artificialanalysis.ai/leaderboards/models"
-   },
-   {
-    "api_usd": 2.73,
-    "date": "2026-10-31",
-    "effort": "medium",
-    "lane": "astra",
-    "model": "gpt-6-astra",
-    "plan_usd": {
-     "plus": {
-      "high": 0.230996,
-      "low": 0.210842,
-      "point": 0.216658
-     },
-     "prolite": {
-      "high": 0.10069,
-      "low": 0.085368,
-      "point": 0.093498
-     },
-     "prolite_before": {
-      "high": 0.201381,
-      "low": 0.170736,
-      "point": 0.186997
-     }
-    },
-    "score": 51,
-    "source": "AA Intelligence Index v5.0, leaderboard (rescaled since the 2026-10-20 AA-II rows)",
-    "url": "https://artificialanalysis.ai/leaderboards/models"
-   },
-   {
-    "api_usd": 1.42,
-    "date": "2026-10-31",
-    "effort": "low",
-    "lane": "astra",
-    "model": "gpt-6-astra",
-    "plan_usd": {
-     "plus": {
-      "high": 0.120152,
-      "low": 0.109669,
-      "point": 0.112694
-     },
-     "prolite": {
-      "high": 0.052374,
-      "low": 0.044404,
-      "point": 0.048633
-     },
-     "prolite_before": {
-      "high": 0.104748,
-      "low": 0.088808,
-      "point": 0.097266
-     }
-    },
-    "score": 43,
-    "source": "AA Intelligence Index v5.0, leaderboard (rescaled since the 2026-10-20 AA-II rows)",
-    "url": "https://artificialanalysis.ai/leaderboards/models"
-   },
-   {
-    "api_usd": 12.99,
-    "date": "2026-10-31",
-    "effort": "max",
-    "lane": "fable",
-    "model": "claude-fable-5-1",
-    "plan_usd": {
-     "max20x_fable": {
-      "high": 5.279645,
-      "low": 0.294063,
-      "point": 1.325245
-     }
-    },
-    "score": 49,
-    "source": "AA Intelligence Index v5.0, leaderboard (rescaled since the 2026-10-20 AA-II rows)",
-    "url": "https://artificialanalysis.ai/leaderboards/models"
-   },
-   {
-    "api_usd": 10.85,
-    "date": "2026-10-31",
-    "effort": "xhigh",
-    "lane": "fable",
-    "model": "claude-fable-5-1",
-    "plan_usd": {
-     "max20x_fable": {
-      "high": 4.409865,
-      "low": 0.245619,
-      "point": 1.106921
-     }
-    },
-    "score": 50,
-    "source": "AA Intelligence Index v5.0, leaderboard (rescaled since the 2026-10-20 AA-II rows)",
-    "url": "https://artificialanalysis.ai/leaderboards/models"
-   },
-   {
-    "api_usd": 7.54,
-    "date": "2026-10-31",
-    "effort": "high",
-    "lane": "fable",
-    "model": "claude-fable-5-1",
-    "plan_usd": {
-     "max20x_fable": {
-      "high": 3.064552,
-      "low": 0.170688,
-      "point": 0.769234
-     }
-    },
-    "score": 47,
-    "source": "AA Intelligence Index v5.0, leaderboard (rescaled since the 2026-10-20 AA-II rows)",
-    "url": "https://artificialanalysis.ai/leaderboards/models"
-   },
-   {
-    "api_usd": 5.56,
-    "date": "2026-10-31",
-    "effort": "medium",
-    "lane": "fable",
-    "model": "claude-fable-5-1",
-    "plan_usd": {
-     "max20x_fable": {
-      "high": 2.259802,
-      "low": 0.125865,
-      "point": 0.567233
-     }
-    },
-    "score": 43,
-    "source": "AA Intelligence Index v5.0, leaderboard (rescaled since the 2026-10-20 AA-II rows)",
-    "url": "https://artificialanalysis.ai/leaderboards/models"
-   },
-   {
-    "api_usd": 4.47,
-    "date": "2026-10-31",
-    "effort": "low",
-    "lane": "fable",
-    "model": "claude-fable-5-1",
-    "plan_usd": {
-     "max20x_fable": {
-      "high": 1.816783,
-      "low": 0.10119,
-      "point": 0.456031
-     }
-    },
-    "score": 38,
-    "source": "AA Intelligence Index v5.0, leaderboard (rescaled since the 2026-10-20 AA-II rows)",
-    "url": "https://artificialanalysis.ai/leaderboards/models"
-   },
-   {
-    "api_usd": 7.77,
-    "date": "2026-10-31",
-    "effort": "high",
-    "lane": "gemini",
-    "model": "gemini-3.8-flash",
-    "plan_usd": {
-     "ai_pro": {
-      "high": 0.446842,
-      "low": 0.0,
-      "point": 0.446842
-     }
-    },
-    "score": 31,
-    "source": "AA Intelligence Index v5.0, leaderboard (rescaled since the 2026-10-20 AA-II rows)",
-    "url": "https://artificialanalysis.ai/leaderboards/models"
-   },
-   {
-    "api_usd": 6.26,
-    "date": "2026-10-31",
-    "effort": "medium",
-    "lane": "gemini",
-    "model": "gemini-3.8-flash",
-    "plan_usd": {
-     "ai_pro": {
-      "high": 0.360004,
-      "low": 0.0,
-      "point": 0.360004
-     }
-    },
-    "score": 30,
-    "source": "AA Intelligence Index v5.0, leaderboard (rescaled since the 2026-10-20 AA-II rows)",
-    "url": "https://artificialanalysis.ai/leaderboards/models"
-   },
-   {
-    "api_usd": null,
-    "date": "2026-10-31",
-    "effort": "low",
-    "lane": "gemini",
-    "model": "gemini-3.8-flash",
-    "plan_usd": null,
-    "score": 22,
-    "source": "AA Intelligence Index v5.0, leaderboard (rescaled since the 2026-10-20 AA-II rows)",
-    "url": "https://artificialanalysis.ai/leaderboards/models"
-   },
-   {
-    "api_usd": 0.41,
-    "date": "2026-10-31",
-    "effort": "max",
-    "lane": "haiku",
-    "model": "claude-haiku-5-5",
-    "plan_usd": {
-     "max20x_haiku": {
-      "high": 0.069588,
-      "low": null,
-      "point": 0.021285
-     }
-    },
-    "score": 36,
-    "source": "AA Intelligence Index v5.0, leaderboard (rescaled since the 2026-10-20 AA-II rows)",
-    "url": "https://artificialanalysis.ai/leaderboards/models"
-   },
-   {
-    "api_usd": 0.25,
-    "date": "2026-10-31",
-    "effort": "xhigh",
-    "lane": "haiku",
-    "model": "claude-haiku-5-5",
-    "plan_usd": {
-     "max20x_haiku": {
-      "high": 0.042432,
-      "low": null,
-      "point": 0.012979
-     }
-    },
-    "score": 34,
-    "source": "AA Intelligence Index v5.0, leaderboard (rescaled since the 2026-10-20 AA-II rows)",
-    "url": "https://artificialanalysis.ai/leaderboards/models"
-   },
-   {
-    "api_usd": 0.16,
-    "date": "2026-10-31",
-    "effort": "high",
-    "lane": "haiku",
-    "model": "claude-haiku-5-5",
-    "plan_usd": {
-     "max20x_haiku": {
-      "high": 0.027156,
-      "low": null,
-      "point": 0.008307
-     }
-    },
-    "score": 30,
-    "source": "AA Intelligence Index v5.0, leaderboard (rescaled since the 2026-10-20 AA-II rows)",
-    "url": "https://artificialanalysis.ai/leaderboards/models"
-   },
-   {
-    "api_usd": 0.09,
-    "date": "2026-10-31",
-    "effort": "medium",
-    "lane": "haiku",
-    "model": "claude-haiku-5-5",
-    "plan_usd": {
-     "max20x_haiku": {
-      "high": 0.015275,
-      "low": null,
-      "point": 0.004672
-     }
-    },
-    "score": 25,
-    "source": "AA Intelligence Index v5.0, leaderboard (rescaled since the 2026-10-20 AA-II rows)",
-    "url": "https://artificialanalysis.ai/leaderboards/models"
-   },
-   {
-    "api_usd": 0.04,
-    "date": "2026-10-31",
-    "effort": "low",
-    "lane": "haiku",
-    "model": "claude-haiku-5-5",
-    "plan_usd": {
-     "max20x_haiku": {
-      "high": 0.006789,
-      "low": null,
-      "point": 0.002077
-     }
-    },
-    "score": 19,
-    "source": "AA Intelligence Index v5.0, leaderboard (rescaled since the 2026-10-20 AA-II rows)",
-    "url": "https://artificialanalysis.ai/leaderboards/models"
-   },
-   {
-    "api_usd": 0.15,
-    "date": "2026-10-31",
-    "effort": "max",
-    "lane": "luna",
-    "model": "gpt-6-luna",
-    "plan_usd": {
-     "plus": {
-      "high": 0.012692,
-      "low": 0.011585,
-      "point": 0.011904
-     },
-     "prolite": {
-      "high": 0.005532,
-      "low": 0.004691,
-      "point": 0.005137
-     },
-     "prolite_before": {
-      "high": 0.011065,
-      "low": 0.009381,
-      "point": 0.010275
-     }
-    },
-    "score": 28,
-    "source": "AA Intelligence Index v5.0, leaderboard (rescaled since the 2026-10-20 AA-II rows)",
-    "url": "https://artificialanalysis.ai/leaderboards/models"
-   },
-   {
-    "api_usd": 0.1,
-    "date": "2026-10-31",
-    "effort": "xhigh",
-    "lane": "luna",
-    "model": "gpt-6-luna",
-    "plan_usd": {
-     "plus": {
-      "high": 0.008461,
-      "low": 0.007723,
-      "point": 0.007936
-     },
-     "prolite": {
-      "high": 0.003688,
-      "low": 0.003127,
-      "point": 0.003425
-     },
-     "prolite_before": {
-      "high": 0.007377,
-      "low": 0.006254,
-      "point": 0.00685
-     }
-    },
-    "score": 23,
-    "source": "AA Intelligence Index v5.0, leaderboard (rescaled since the 2026-10-20 AA-II rows)",
-    "url": "https://artificialanalysis.ai/leaderboards/models"
-   },
-   {
-    "api_usd": 0.07,
-    "date": "2026-10-31",
-    "effort": "high",
-    "lane": "luna",
-    "model": "gpt-6-luna",
-    "plan_usd": {
-     "plus": {
-      "high": 0.005923,
-      "low": 0.005406,
-      "point": 0.005555
-     },
-     "prolite": {
-      "high": 0.002582,
-      "low": 0.002189,
-      "point": 0.002397
-     },
-     "prolite_before": {
-      "high": 0.005164,
-      "low": 0.004378,
-      "point": 0.004795
-     }
-    },
-    "score": 21,
-    "source": "AA Intelligence Index v5.0, leaderboard (rescaled since the 2026-10-20 AA-II rows)",
-    "url": "https://artificialanalysis.ai/leaderboards/models"
-   },
-   {
-    "api_usd": 0.04,
-    "date": "2026-10-31",
-    "effort": "medium",
-    "lane": "luna",
-    "model": "gpt-6-luna",
-    "plan_usd": {
-     "plus": {
-      "high": 0.003385,
-      "low": 0.003089,
-      "point": 0.003174
-     },
-     "prolite": {
-      "high": 0.001475,
-      "low": 0.001251,
-      "point": 0.00137
-     },
-     "prolite_before": {
-      "high": 0.002951,
-      "low": 0.002502,
-      "point": 0.00274
-     }
-    },
-    "score": 18,
-    "source": "AA Intelligence Index v5.0, leaderboard (rescaled since the 2026-10-20 AA-II rows)",
-    "url": "https://artificialanalysis.ai/leaderboards/models"
-   },
-   {
-    "api_usd": 0.01,
-    "date": "2026-10-31",
-    "effort": "low",
-    "lane": "luna",
-    "model": "gpt-6-luna",
-    "plan_usd": {
-     "plus": {
-      "high": 0.000846,
-      "low": 0.000772,
-      "point": 0.000794
-     },
-     "prolite": {
-      "high": 0.000369,
-      "low": 0.000313,
-      "point": 0.000342
-     },
-     "prolite_before": {
-      "high": 0.000738,
-      "low": 0.000625,
-      "point": 0.000685
-     }
-    },
-    "score": 10,
-    "source": "AA Intelligence Index v5.0, leaderboard (rescaled since the 2026-10-20 AA-II rows)",
-    "url": "https://artificialanalysis.ai/leaderboards/models"
-   },
-   {
-    "api_usd": 10.04,
-    "date": "2026-10-31",
-    "effort": "max",
-    "lane": "opus",
-    "model": "claude-opus-5-5",
-    "plan_usd": {
-     "max20x_opus": {
-      "high": 0.171163,
-      "low": 0.033335,
-      "point": 0.171163
+     "claude_ultra": {
+      "factor": {
+       "interval": [
+        5.757,
+        5.757
+       ],
+       "point": 5.757,
+       "status": "measured"
+      },
+      "high": 1.304471,
+      "low": 1.304471,
+      "point": 1.304471
      }
     },
     "score": 58,
-    "source": "AA Intelligence Index v5.0, leaderboard (rescaled since the 2026-10-20 AA-II rows)",
-    "url": "https://artificialanalysis.ai/leaderboards/models"
+    "tb_pct": 64.1,
+    "url": "https://artificialanalysis.ai/agents/coding-agents/claude-code"
    },
    {
-    "api_usd": 6.05,
-    "date": "2026-10-31",
-    "effort": "xhigh",
-    "lane": "opus",
-    "model": "claude-opus-5-5",
+    "api_usd": 2.89,
+    "date": "2026-12-12",
+    "effort": "medium",
+    "harness": "Claude Code",
+    "model": "fable@5.2",
     "plan_usd": {
-     "max20x_opus": {
-      "high": 0.103141,
-      "low": 0.020087,
-      "point": 0.103141
+     "claude_max": {
+      "factor": {
+       "interval": [
+        10.341,
+        10.428
+       ],
+       "point": 10.428,
+       "status": "measured"
+      },
+      "high": 0.279483,
+      "low": 0.277138,
+      "point": 0.277138
+     },
+     "claude_pro": {
+      "factor": {
+       "interval": [
+        6.155,
+        6.155
+       ],
+       "point": 6.155,
+       "status": "measured"
+      },
+      "high": 0.469505,
+      "low": 0.469505,
+      "point": 0.469505
+     },
+     "claude_ultra": {
+      "factor": {
+       "interval": [
+        5.757,
+        5.757
+       ],
+       "point": 5.757,
+       "status": "measured"
+      },
+      "high": 0.501987,
+      "low": 0.501987,
+      "point": 0.501987
      }
     },
-    "score": 57,
-    "source": "AA Intelligence Index v5.0, leaderboard (rescaled since the 2026-10-20 AA-II rows)",
-    "url": "https://artificialanalysis.ai/leaderboards/models"
+    "score": 53,
+    "tb_pct": 59.6,
+    "url": "https://artificialanalysis.ai/agents/coding-agents/claude-code"
    },
    {
-    "api_usd": 3.46,
-    "date": "2026-10-31",
-    "effort": "high",
-    "lane": "opus",
-    "model": "claude-opus-5-5",
+    "api_usd": 2.49,
+    "date": "2026-12-12",
+    "effort": "low",
+    "harness": "Claude Code",
+    "model": "fable@5.2",
     "plan_usd": {
-     "max20x_opus": {
-      "high": 0.058986,
-      "low": 0.011488,
-      "point": 0.058986
+     "claude_max": {
+      "factor": {
+       "interval": [
+        10.341,
+        10.428
+       ],
+       "point": 10.428,
+       "status": "measured"
+      },
+      "high": 0.2408,
+      "low": 0.23878,
+      "point": 0.23878
+     },
+     "claude_pro": {
+      "factor": {
+       "interval": [
+        6.155,
+        6.155
+       ],
+       "point": 6.155,
+       "status": "measured"
+      },
+      "high": 0.404522,
+      "low": 0.404522,
+      "point": 0.404522
+     },
+     "claude_ultra": {
+      "factor": {
+       "interval": [
+        5.757,
+        5.757
+       ],
+       "point": 5.757,
+       "status": "measured"
+      },
+      "high": 0.432508,
+      "low": 0.432508,
+      "point": 0.432508
+     }
+    },
+    "score": 48,
+    "tb_pct": 53.0,
+    "url": "https://artificialanalysis.ai/agents/coding-agents/claude-code"
+   },
+   {
+    "api_usd": 9.75,
+    "date": "2026-12-12",
+    "effort": "high",
+    "harness": "Antigravity CLI",
+    "model": "gemini-carbon@4",
+    "plan_usd": {
+     "google_pro": {
+      "factor": {
+       "interval": [
+        7.897,
+        8.767
+       ],
+       "point": 8.694,
+       "status": "measured"
+      },
+      "high": 1.234589,
+      "low": 1.11215,
+      "point": 1.121418
+     },
+     "google_pro_discount": {
+      "factor": {
+       "interval": [
+        30.359,
+        33.702
+       ],
+       "point": 33.423,
+       "status": "measured"
+      },
+      "high": 0.321154,
+      "low": 0.289304,
+      "point": 0.291715
+     },
+     "google_ultra20": {
+      "factor": {
+       "interval": [
+        null,
+        null
+       ],
+       "point": 15.86,
+       "status": "measured"
+      },
+      "high": null,
+      "low": null,
+      "point": 0.614752
+     }
+    },
+    "score": 55,
+    "tb_pct": 64.6,
+    "url": "https://artificialanalysis.ai/agents/coding-agents/antigravity-cli"
+   },
+   {
+    "api_usd": 4.45,
+    "date": "2026-12-12",
+    "effort": "xhigh",
+    "harness": "Antigravity CLI",
+    "model": "gemini-hydrogen@4",
+    "plan_usd": {
+     "google_pro": {
+      "factor": {
+       "interval": [
+        23.692,
+        26.3
+       ],
+       "point": 26.083,
+       "status": "measured"
+      },
+      "high": 0.187826,
+      "low": 0.169199,
+      "point": 0.170609
+     },
+     "google_pro_discount": {
+      "factor": {
+       "interval": [
+        91.078,
+        101.105
+       ],
+       "point": 100.269,
+       "status": "measured"
+      },
+      "high": 0.048859,
+      "low": 0.044014,
+      "point": 0.044381
+     },
+     "google_ultra20": {
+      "factor": {
+       "interval": [
+        null,
+        null
+       ],
+       "point": 47.58,
+       "status": "measured"
+      },
+      "high": null,
+      "low": null,
+      "point": 0.093526
      }
     },
     "score": 52,
-    "source": "AA Intelligence Index v5.0, leaderboard (rescaled since the 2026-10-20 AA-II rows)",
-    "url": "https://artificialanalysis.ai/leaderboards/models"
+    "tb_pct": 60.1,
+    "url": "https://artificialanalysis.ai/agents/coding-agents/antigravity-cli"
    },
    {
-    "api_usd": 2.45,
-    "date": "2026-10-31",
-    "effort": "medium",
-    "lane": "opus",
-    "model": "claude-opus-5-5",
+    "api_usd": 6.86,
+    "date": "2026-12-12",
+    "effort": "xhigh",
+    "harness": "Antigravity CLI",
+    "model": "gemini-neon@4",
     "plan_usd": {
-     "max20x_opus": {
-      "high": 0.041768,
-      "low": 0.008134,
-      "point": 0.041768
+     "google_pro": {
+      "factor": {
+       "interval": [
+        23.692,
+        26.3
+       ],
+       "point": 26.083,
+       "status": "measured"
+      },
+      "high": 0.289548,
+      "low": 0.260833,
+      "point": 0.263006
+     },
+     "google_pro_discount": {
+      "factor": {
+       "interval": [
+        91.078,
+        101.105
+       ],
+       "point": 100.269,
+       "status": "measured"
+      },
+      "high": 0.07532,
+      "low": 0.06785,
+      "point": 0.068416
+     },
+     "google_ultra20": {
+      "factor": {
+       "interval": [
+        null,
+        null
+       ],
+       "point": 47.58,
+       "status": "measured"
+      },
+      "high": null,
+      "low": null,
+      "point": 0.144178
      }
     },
-    "score": 48,
-    "source": "AA Intelligence Index v5.0, leaderboard (rescaled since the 2026-10-20 AA-II rows)",
-    "url": "https://artificialanalysis.ai/leaderboards/models"
+    "score": 59,
+    "tb_pct": 65.2,
+    "url": "https://artificialanalysis.ai/agents/coding-agents/antigravity-cli"
    },
    {
-    "api_usd": 0.98,
-    "date": "2026-10-31",
-    "effort": "low",
-    "lane": "opus",
-    "model": "claude-opus-5-5",
-    "plan_usd": {
-     "max20x_opus": {
-      "high": 0.016707,
-      "low": 0.003254,
-      "point": 0.016707
-     }
-    },
-    "score": 35,
-    "source": "AA Intelligence Index v5.0, leaderboard (rescaled since the 2026-10-20 AA-II rows)",
-    "url": "https://artificialanalysis.ai/leaderboards/models"
-   },
-   {
-    "api_usd": 1.27,
-    "date": "2026-10-28",
+    "api_usd": 6.2,
+    "date": "2026-12-12",
     "effort": "max",
-    "lane": "sol",
-    "model": "gpt-6.1-sol",
+    "harness": "Codex",
+    "model": "gpt-astra@6.3",
     "plan_usd": {
-     "plus": {
-      "high": 0.10746,
-      "low": 0.098084,
-      "point": 0.10079
+     "chatgpt_plus": {
+      "factor": {
+       "interval": [
+        11.514,
+        14.556
+       ],
+       "point": 12.601,
+       "status": "measured"
+      },
+      "high": 0.538463,
+      "low": 0.425949,
+      "point": 0.492044
      },
-     "prolite": {
-      "high": 0.046841,
-      "low": 0.039713,
-      "point": 0.043496
+     "chatgpt_pro100": {
+      "factor": {
+       "interval": [
+        27.113,
+        31.979
+       ],
+       "point": 29.198,
+       "status": "measured"
+      },
+      "high": 0.228674,
+      "low": 0.193876,
+      "point": 0.21234
      },
-     "prolite_before": {
-      "high": 0.093683,
-      "low": 0.079427,
-      "point": 0.086991
+     "chatgpt_pro200": {
+      "factor": {
+       "interval": [
+        null,
+        null
+       ],
+       "point": 23.789,
+       "status": "measured"
+      },
+      "high": null,
+      "low": null,
+      "point": 0.260626
      }
     },
     "score": 55,
-    "source": "AA Intelligence Index v5.0, live comparison page (rescaled since the 2026-10-20 AA-II rows)",
-    "url": "https://artificialanalysis.ai/models/comparisons/gpt-6-1-sol-vs-gpt-6-1-terra"
+    "tb_pct": 66.2,
+    "url": "https://artificialanalysis.ai/agents/coding-agents/codex"
+   },
+   {
+    "api_usd": 3.35,
+    "date": "2026-12-12",
+    "effort": "xhigh",
+    "harness": "Codex",
+    "model": "gpt-astra@6.3",
+    "plan_usd": {
+     "chatgpt_plus": {
+      "factor": {
+       "interval": [
+        11.514,
+        14.556
+       ],
+       "point": 12.601,
+       "status": "measured"
+      },
+      "high": 0.290944,
+      "low": 0.23015,
+      "point": 0.265862
+     },
+     "chatgpt_pro100": {
+      "factor": {
+       "interval": [
+        27.113,
+        31.979
+       ],
+       "point": 29.198,
+       "status": "measured"
+      },
+      "high": 0.123558,
+      "low": 0.104756,
+      "point": 0.114732
+     },
+     "chatgpt_pro200": {
+      "factor": {
+       "interval": [
+        null,
+        null
+       ],
+       "point": 23.789,
+       "status": "measured"
+      },
+      "high": null,
+      "low": null,
+      "point": 0.140822
+     }
+    },
+    "score": 54,
+    "tb_pct": 65.7,
+    "url": "https://artificialanalysis.ai/agents/coding-agents/codex"
+   },
+   {
+    "api_usd": 2.15,
+    "date": "2026-12-12",
+    "effort": "high",
+    "harness": "Codex",
+    "model": "gpt-astra@6.3",
+    "plan_usd": {
+     "chatgpt_plus": {
+      "factor": {
+       "interval": [
+        11.514,
+        14.556
+       ],
+       "point": 12.601,
+       "status": "measured"
+      },
+      "high": 0.186725,
+      "low": 0.147708,
+      "point": 0.170628
+     },
+     "chatgpt_pro100": {
+      "factor": {
+       "interval": [
+        27.113,
+        31.979
+       ],
+       "point": 29.198,
+       "status": "measured"
+      },
+      "high": 0.079298,
+      "low": 0.067231,
+      "point": 0.073634
+     },
+     "chatgpt_pro200": {
+      "factor": {
+       "interval": [
+        null,
+        null
+       ],
+       "point": 23.789,
+       "status": "measured"
+      },
+      "high": null,
+      "low": null,
+      "point": 0.090378
+     }
+    },
+    "score": 54,
+    "tb_pct": 67.2,
+    "url": "https://artificialanalysis.ai/agents/coding-agents/codex"
+   },
+   {
+    "api_usd": 1.05,
+    "date": "2026-12-12",
+    "effort": "medium",
+    "harness": "Codex",
+    "model": "gpt-astra@6.3",
+    "plan_usd": {
+     "chatgpt_plus": {
+      "factor": {
+       "interval": [
+        11.514,
+        14.556
+       ],
+       "point": 12.601,
+       "status": "measured"
+      },
+      "high": 0.091191,
+      "low": 0.072136,
+      "point": 0.08333
+     },
+     "chatgpt_pro100": {
+      "factor": {
+       "interval": [
+        27.113,
+        31.979
+       ],
+       "point": 29.198,
+       "status": "measured"
+      },
+      "high": 0.038727,
+      "low": 0.032834,
+      "point": 0.035961
+     },
+     "chatgpt_pro200": {
+      "factor": {
+       "interval": [
+        null,
+        null
+       ],
+       "point": 23.789,
+       "status": "measured"
+      },
+      "high": null,
+      "low": null,
+      "point": 0.044138
+     }
+    },
+    "score": 50,
+    "tb_pct": 63.1,
+    "url": "https://artificialanalysis.ai/agents/coding-agents/codex"
+   },
+   {
+    "api_usd": 0.52,
+    "date": "2026-12-12",
+    "effort": "low",
+    "harness": "Codex",
+    "model": "gpt-astra@6.3",
+    "plan_usd": {
+     "chatgpt_plus": {
+      "factor": {
+       "interval": [
+        11.514,
+        14.556
+       ],
+       "point": 12.601,
+       "status": "measured"
+      },
+      "high": 0.045161,
+      "low": 0.035725,
+      "point": 0.041268
+     },
+     "chatgpt_pro100": {
+      "factor": {
+       "interval": [
+        27.113,
+        31.979
+       ],
+       "point": 29.198,
+       "status": "measured"
+      },
+      "high": 0.019179,
+      "low": 0.016261,
+      "point": 0.017809
+     },
+     "chatgpt_pro200": {
+      "factor": {
+       "interval": [
+        null,
+        null
+       ],
+       "point": 23.789,
+       "status": "measured"
+      },
+      "high": null,
+      "low": null,
+      "point": 0.021859
+     }
+    },
+    "score": 34,
+    "tb_pct": 43.9,
+    "url": "https://artificialanalysis.ai/agents/coding-agents/codex"
+   },
+   {
+    "api_usd": 0.19,
+    "date": "2026-12-12",
+    "effort": "max",
+    "harness": "Codex",
+    "model": "gpt-luna@6",
+    "plan_usd": {
+     "chatgpt_plus": {
+      "factor": {
+       "interval": [
+        11.514,
+        14.556
+       ],
+       "point": 12.601,
+       "status": "measured"
+      },
+      "high": 0.016501,
+      "low": 0.013053,
+      "point": 0.015079
+     },
+     "chatgpt_pro100": {
+      "factor": {
+       "interval": [
+        27.113,
+        31.979
+       ],
+       "point": 29.198,
+       "status": "measured"
+      },
+      "high": 0.007008,
+      "low": 0.005941,
+      "point": 0.006507
+     },
+     "chatgpt_pro200": {
+      "factor": {
+       "interval": [
+        null,
+        null
+       ],
+       "point": 23.789,
+       "status": "measured"
+      },
+      "high": null,
+      "low": null,
+      "point": 0.007987
+     }
+    },
+    "score": 26,
+    "tb_pct": 15.2,
+    "url": "https://artificialanalysis.ai/agents/coding-agents/codex"
+   },
+   {
+    "api_usd": 1.22,
+    "date": "2026-12-12",
+    "effort": "max",
+    "harness": "Codex",
+    "model": "gpt-sol@6.2",
+    "plan_usd": {
+     "chatgpt_plus": {
+      "factor": {
+       "interval": [
+        11.514,
+        14.556
+       ],
+       "point": 12.601,
+       "status": "measured"
+      },
+      "high": 0.105956,
+      "low": 0.083816,
+      "point": 0.096822
+     },
+     "chatgpt_pro100": {
+      "factor": {
+       "interval": [
+        27.113,
+        31.979
+       ],
+       "point": 29.198,
+       "status": "measured"
+      },
+      "high": 0.044997,
+      "low": 0.03815,
+      "point": 0.041783
+     },
+     "chatgpt_pro200": {
+      "factor": {
+       "interval": [
+        null,
+        null
+       ],
+       "point": 23.789,
+       "status": "measured"
+      },
+      "high": null,
+      "low": null,
+      "point": 0.051284
+     }
+    },
+    "score": 49,
+    "tb_pct": 58.1,
+    "url": "https://artificialanalysis.ai/agents/coding-agents/codex"
+   },
+   {
+    "api_usd": 0.9,
+    "date": "2026-12-12",
+    "effort": "xhigh",
+    "harness": "Codex",
+    "model": "gpt-sol@6.2",
+    "plan_usd": {
+     "chatgpt_plus": {
+      "factor": {
+       "interval": [
+        11.514,
+        14.556
+       ],
+       "point": 12.601,
+       "status": "measured"
+      },
+      "high": 0.078164,
+      "low": 0.061831,
+      "point": 0.071426
+     },
+     "chatgpt_pro100": {
+      "factor": {
+       "interval": [
+        27.113,
+        31.979
+       ],
+       "point": 29.198,
+       "status": "measured"
+      },
+      "high": 0.033195,
+      "low": 0.028143,
+      "point": 0.030824
+     },
+     "chatgpt_pro200": {
+      "factor": {
+       "interval": [
+        null,
+        null
+       ],
+       "point": 23.789,
+       "status": "measured"
+      },
+      "high": null,
+      "low": null,
+      "point": 0.037833
+     }
+    },
+    "score": 50,
+    "tb_pct": 57.6,
+    "url": "https://artificialanalysis.ai/agents/coding-agents/codex"
    },
    {
     "api_usd": 0.76,
-    "date": "2026-10-28",
-    "effort": "xhigh",
-    "lane": "sol",
-    "model": "gpt-6.1-sol",
+    "date": "2026-12-12",
+    "effort": "high",
+    "harness": "Codex",
+    "model": "gpt-sol@6.2",
     "plan_usd": {
-     "plus": {
-      "high": 0.064307,
-      "low": 0.058696,
+     "chatgpt_plus": {
+      "factor": {
+       "interval": [
+        11.514,
+        14.556
+       ],
+       "point": 12.601,
+       "status": "measured"
+      },
+      "high": 0.066005,
+      "low": 0.052213,
       "point": 0.060315
      },
-     "prolite": {
+     "chatgpt_pro100": {
+      "factor": {
+       "interval": [
+        27.113,
+        31.979
+       ],
+       "point": 29.198,
+       "status": "measured"
+      },
       "high": 0.028031,
       "low": 0.023765,
       "point": 0.026029
      },
-     "prolite_before": {
-      "high": 0.056062,
-      "low": 0.047531,
-      "point": 0.052058
+     "chatgpt_pro200": {
+      "factor": {
+       "interval": [
+        null,
+        null
+       ],
+       "point": 23.789,
+       "status": "measured"
+      },
+      "high": null,
+      "low": null,
+      "point": 0.031948
      }
     },
-    "score": 52,
-    "source": "AA Intelligence Index v5.0, live comparison page (rescaled since the 2026-10-20 AA-II rows)",
-    "url": "https://artificialanalysis.ai/models/comparisons/gpt-6-1-sol-xhigh-vs-gpt-6-1-terra-xhigh"
+    "score": 47,
+    "tb_pct": 53.5,
+    "url": "https://artificialanalysis.ai/agents/coding-agents/codex"
    },
    {
-    "api_usd": 0.59,
-    "date": "2026-10-28",
-    "effort": "high",
-    "lane": "sol",
-    "model": "gpt-6.1-sol",
-    "plan_usd": {
-     "plus": {
-      "high": 0.049922,
-      "low": 0.045567,
-      "point": 0.046824
-     },
-     "prolite": {
-      "high": 0.021761,
-      "low": 0.018449,
-      "point": 0.020207
-     },
-     "prolite_before": {
-      "high": 0.043522,
-      "low": 0.036899,
-      "point": 0.040413
-     }
-    },
-    "score": 50,
-    "source": "AA Intelligence Index v5.0, live comparison page (rescaled since the 2026-10-20 AA-II rows)",
-    "url": "https://artificialanalysis.ai/models/comparisons/gpt-6-1-sol-high-vs-gpt-6-1-terra-high"
-   },
-   {
-    "api_usd": 0.36,
-    "date": "2026-10-28",
+    "api_usd": 0.57,
+    "date": "2026-12-12",
     "effort": "medium",
-    "lane": "sol",
-    "model": "gpt-6.1-sol",
+    "harness": "Codex",
+    "model": "gpt-sol@6.2",
     "plan_usd": {
-     "plus": {
-      "high": 0.030461,
-      "low": 0.027803,
-      "point": 0.02857
+     "chatgpt_plus": {
+      "factor": {
+       "interval": [
+        11.514,
+        14.556
+       ],
+       "point": 12.601,
+       "status": "measured"
+      },
+      "high": 0.049504,
+      "low": 0.03916,
+      "point": 0.045236
      },
-     "prolite": {
-      "high": 0.013278,
-      "low": 0.011257,
-      "point": 0.012329
+     "chatgpt_pro100": {
+      "factor": {
+       "interval": [
+        27.113,
+        31.979
+       ],
+       "point": 29.198,
+       "status": "measured"
+      },
+      "high": 0.021023,
+      "low": 0.017824,
+      "point": 0.019522
      },
-     "prolite_before": {
-      "high": 0.026556,
-      "low": 0.022515,
-      "point": 0.024659
+     "chatgpt_pro200": {
+      "factor": {
+       "interval": [
+        null,
+        null
+       ],
+       "point": 23.789,
+       "status": "measured"
+      },
+      "high": null,
+      "low": null,
+      "point": 0.023961
      }
     },
-    "score": 46,
-    "source": "AA Intelligence Index v5.0, live comparison page (rescaled since the 2026-10-20 AA-II rows)",
-    "url": "https://artificialanalysis.ai/models/comparisons/gpt-6-1-sol-medium-vs-gpt-6-1-terra-medium"
+    "score": 45,
+    "tb_pct": 49.5,
+    "url": "https://artificialanalysis.ai/agents/coding-agents/codex"
    },
    {
-    "api_usd": 0.16,
-    "date": "2026-10-28",
+    "api_usd": 0.33,
+    "date": "2026-12-12",
     "effort": "low",
-    "lane": "sol",
-    "model": "gpt-6.1-sol",
+    "harness": "Codex",
+    "model": "gpt-sol@6.2",
     "plan_usd": {
-     "plus": {
-      "high": 0.013538,
-      "low": 0.012357,
-      "point": 0.012698
+     "chatgpt_plus": {
+      "factor": {
+       "interval": [
+        11.514,
+        14.556
+       ],
+       "point": 12.601,
+       "status": "measured"
+      },
+      "high": 0.02866,
+      "low": 0.022671,
+      "point": 0.026189
      },
-     "prolite": {
-      "high": 0.005901,
-      "low": 0.005003,
-      "point": 0.00548
+     "chatgpt_pro100": {
+      "factor": {
+       "interval": [
+        27.113,
+        31.979
+       ],
+       "point": 29.198,
+       "status": "measured"
+      },
+      "high": 0.012171,
+      "low": 0.010319,
+      "point": 0.011302
      },
-     "prolite_before": {
-      "high": 0.011803,
-      "low": 0.010007,
-      "point": 0.01096
+     "chatgpt_pro200": {
+      "factor": {
+       "interval": [
+        null,
+        null
+       ],
+       "point": 23.789,
+       "status": "measured"
+      },
+      "high": null,
+      "low": null,
+      "point": 0.013872
      }
     },
-    "score": 35,
-    "source": "AA Intelligence Index v5.0, live comparison page (rescaled since the 2026-10-20 AA-II rows)",
-    "url": "https://artificialanalysis.ai/models/comparisons/gpt-6-1-sol-low-vs-gpt-6-1-terra-low"
+    "score": 37,
+    "tb_pct": 40.9,
+    "url": "https://artificialanalysis.ai/agents/coding-agents/codex"
    },
    {
-    "api_usd": 10.02,
-    "date": "2026-10-31",
+    "api_usd": 1.53,
+    "date": "2026-12-12",
     "effort": "max",
-    "lane": "sonnet",
-    "model": "claude-sonnet-5-5",
+    "harness": "Codex",
+    "model": "gpt-terra@6.1",
     "plan_usd": {
-     "max20x_sonnet": {
-      "high": 0.45351,
-      "low": 0.15122,
-      "point": 0.302439
+     "chatgpt_plus": {
+      "factor": {
+       "interval": [
+        11.514,
+        14.556
+       ],
+       "point": 12.601,
+       "status": "measured"
+      },
+      "high": 0.132879,
+      "low": 0.105113,
+      "point": 0.121424
+     },
+     "chatgpt_pro100": {
+      "factor": {
+       "interval": [
+        27.113,
+        31.979
+       ],
+       "point": 29.198,
+       "status": "measured"
+      },
+      "high": 0.056431,
+      "low": 0.047844,
+      "point": 0.0524
+     },
+     "chatgpt_pro200": {
+      "factor": {
+       "interval": [
+        null,
+        null
+       ],
+       "point": 23.789,
+       "status": "measured"
+      },
+      "high": null,
+      "low": null,
+      "point": 0.064316
      }
     },
-    "score": 54,
-    "source": "AA Intelligence Index v5.0, leaderboard (rescaled since the 2026-10-20 AA-II rows)",
-    "url": "https://artificialanalysis.ai/leaderboards/models"
+    "score": 49,
+    "tb_pct": 50.5,
+    "url": "https://artificialanalysis.ai/agents/coding-agents/codex"
    },
    {
-    "api_usd": 4.09,
-    "date": "2026-10-31",
+    "api_usd": 15.35,
+    "date": "2026-12-12",
     "effort": "xhigh",
-    "lane": "sonnet",
-    "model": "claude-sonnet-5-5",
-    "plan_usd": {
-     "max20x_sonnet": {
-      "high": 0.185115,
-      "low": 0.061725,
-      "point": 0.123451
-     }
-    },
-    "score": 50,
-    "source": "AA Intelligence Index v5.0, leaderboard (rescaled since the 2026-10-20 AA-II rows)",
-    "url": "https://artificialanalysis.ai/leaderboards/models"
+    "harness": "Grok Build",
+    "model": "grok@4.7",
+    "plan_usd": null,
+    "score": 42,
+    "tb_pct": 32.3,
+    "url": "https://artificialanalysis.ai/agents/coding-agents/grok-build"
    },
    {
-    "api_usd": 1.64,
-    "date": "2026-10-31",
-    "effort": "high",
-    "lane": "sonnet",
-    "model": "claude-sonnet-5-5",
+    "api_usd": 2.25,
+    "date": "2026-12-12",
+    "effort": "max",
+    "harness": "Claude Code",
+    "model": "haiku@5.5",
     "plan_usd": {
-     "max20x_sonnet": {
-      "high": 0.074227,
-      "low": 0.024751,
-      "point": 0.049501
-     }
-    },
-    "score": 41,
-    "source": "AA Intelligence Index v5.0, leaderboard (rescaled since the 2026-10-20 AA-II rows)",
-    "url": "https://artificialanalysis.ai/leaderboards/models"
-   },
-   {
-    "api_usd": 0.78,
-    "date": "2026-10-31",
-    "effort": "medium",
-    "lane": "sonnet",
-    "model": "claude-sonnet-5-5",
-    "plan_usd": {
-     "max20x_sonnet": {
-      "high": 0.035303,
-      "low": 0.011772,
-      "point": 0.023543
+     "claude_max": {
+      "factor": {
+       "interval": [
+        6.094,
+        null
+       ],
+       "point": 24.372,
+       "status": "pending"
+      },
+      "high": 0.369215,
+      "low": null,
+      "point": 0.092317
+     },
+     "claude_pro": {
+      "factor": {
+       "interval": [
+        6.094,
+        null
+       ],
+       "point": 14.386,
+       "status": "pending"
+      },
+      "high": 0.369215,
+      "low": null,
+      "point": 0.156397
+     },
+     "claude_ultra": {
+      "factor": {
+       "interval": [
+        5.543,
+        null
+       ],
+       "point": 13.456,
+       "status": "pending"
+      },
+      "high": 0.40593,
+      "low": null,
+      "point": 0.167217
      }
     },
     "score": 30,
-    "source": "AA Intelligence Index v5.0, leaderboard (rescaled since the 2026-10-20 AA-II rows)",
-    "url": "https://artificialanalysis.ai/leaderboards/models"
+    "tb_pct": 31.8,
+    "url": "https://artificialanalysis.ai/agents/coding-agents/claude-code"
    },
    {
-    "api_usd": 0.51,
-    "date": "2026-10-31",
-    "effort": "low",
-    "lane": "sonnet",
-    "model": "claude-sonnet-5-5",
+    "api_usd": 12.61,
+    "date": "2026-12-12",
+    "effort": "max",
+    "harness": "Claude Code",
+    "model": "opus@5.5",
     "plan_usd": {
-     "max20x_sonnet": {
-      "high": 0.023083,
-      "low": 0.007697,
-      "point": 0.015394
+     "claude_max": {
+      "factor": {
+       "interval": [
+        34.108,
+        65.609
+       ],
+       "point": 62.568,
+       "status": "measured"
+      },
+      "high": 0.369705,
+      "low": 0.192198,
+      "point": 0.201541
+     },
+     "claude_pro": {
+      "factor": {
+       "interval": [
+        34.108,
+        38.236
+       ],
+       "point": 36.932,
+       "status": "measured"
+      },
+      "high": 0.369705,
+      "low": 0.329794,
+      "point": 0.341434
+     },
+     "claude_ultra": {
+      "factor": {
+       "interval": [
+        31.023,
+        65.175
+       ],
+       "point": 34.543,
+       "status": "measured"
+      },
+      "high": 0.406469,
+      "low": 0.193479,
+      "point": 0.365055
      }
     },
-    "score": 25,
-    "source": "AA Intelligence Index v5.0, leaderboard (rescaled since the 2026-10-20 AA-II rows)",
-    "url": "https://artificialanalysis.ai/leaderboards/models"
+    "score": 58,
+    "tb_pct": 64.6,
+    "url": "https://artificialanalysis.ai/agents/coding-agents/claude-code"
+   },
+   {
+    "api_usd": 11.4,
+    "date": "2026-12-12",
+    "effort": "max",
+    "harness": "Claude Code",
+    "model": "sonnet@5.5",
+    "plan_usd": {
+     "claude_max": {
+      "factor": {
+       "interval": [
+        22.853,
+        43.958
+       ],
+       "point": 41.921,
+       "status": "measured"
+      },
+      "high": 0.498851,
+      "low": 0.259336,
+      "point": 0.271943
+     },
+     "claude_pro": {
+      "factor": {
+       "interval": [
+        22.853,
+        25.618
+       ],
+       "point": 24.745,
+       "status": "measured"
+      },
+      "high": 0.498851,
+      "low": 0.444998,
+      "point": 0.460703
+     },
+     "claude_ultra": {
+      "factor": {
+       "interval": [
+        20.786,
+        43.667
+       ],
+       "point": 23.144,
+       "status": "measured"
+      },
+      "high": 0.548456,
+      "low": 0.261065,
+      "point": 0.492576
+     }
+    },
+    "score": 56,
+    "tb_pct": 65.7,
+    "url": "https://artificialanalysis.ai/agents/coding-agents/claude-code"
+   }
+  ],
+  "ii": [
+   {
+    "api_usd": 26.54,
+    "date": "2026-12-12",
+    "effort": "max",
+    "model": "fable@5.2",
+    "plan_usd": {
+     "claude_max": {
+      "factor": {
+       "interval": [
+        10.341,
+        10.428
+       ],
+       "point": 10.428,
+       "status": "measured"
+      },
+      "high": 2.566605,
+      "low": 2.545071,
+      "point": 2.545071
+     },
+     "claude_pro": {
+      "factor": {
+       "interval": [
+        6.155,
+        6.155
+       ],
+       "point": 6.155,
+       "status": "measured"
+      },
+      "high": 4.31165,
+      "low": 4.31165,
+      "point": 4.31165
+     },
+     "claude_ultra": {
+      "factor": {
+       "interval": [
+        5.757,
+        5.757
+       ],
+       "point": 5.757,
+       "status": "measured"
+      },
+      "high": 4.60994,
+      "low": 4.60994,
+      "point": 4.60994
+     }
+    },
+    "score": 65,
+    "url": "https://artificialanalysis.ai/models/claude-fable-5-2"
+   },
+   {
+    "api_usd": 14.83,
+    "date": "2026-12-12",
+    "effort": "xhigh",
+    "model": "fable@5.2",
+    "plan_usd": {
+     "claude_max": {
+      "factor": {
+       "interval": [
+        10.341,
+        10.428
+       ],
+       "point": 10.428,
+       "status": "measured"
+      },
+      "high": 1.434165,
+      "low": 1.422133,
+      "point": 1.422133
+     },
+     "claude_pro": {
+      "factor": {
+       "interval": [
+        6.155,
+        6.155
+       ],
+       "point": 6.155,
+       "status": "measured"
+      },
+      "high": 2.40926,
+      "low": 2.40926,
+      "point": 2.40926
+     },
+     "claude_ultra": {
+      "factor": {
+       "interval": [
+        5.757,
+        5.757
+       ],
+       "point": 5.757,
+       "status": "measured"
+      },
+      "high": 2.575939,
+      "low": 2.575939,
+      "point": 2.575939
+     }
+    },
+    "score": 62,
+    "url": "https://artificialanalysis.ai/models/claude-fable-5-2"
+   },
+   {
+    "api_usd": 9.08,
+    "date": "2026-12-12",
+    "effort": "high",
+    "model": "fable@5.2",
+    "plan_usd": {
+     "claude_max": {
+      "factor": {
+       "interval": [
+        10.341,
+        10.428
+       ],
+       "point": 10.428,
+       "status": "measured"
+      },
+      "high": 0.8781,
+      "low": 0.870733,
+      "point": 0.870733
+     },
+     "claude_pro": {
+      "factor": {
+       "interval": [
+        6.155,
+        6.155
+       ],
+       "point": 6.155,
+       "status": "measured"
+      },
+      "high": 1.475124,
+      "low": 1.475124,
+      "point": 1.475124
+     },
+     "claude_ultra": {
+      "factor": {
+       "interval": [
+        5.757,
+        5.757
+       ],
+       "point": 5.757,
+       "status": "measured"
+      },
+      "high": 1.577176,
+      "low": 1.577176,
+      "point": 1.577176
+     }
+    },
+    "score": 62,
+    "url": "https://artificialanalysis.ai/models/claude-fable-5-2"
+   },
+   {
+    "api_usd": 3.8,
+    "date": "2026-12-12",
+    "effort": "medium",
+    "model": "fable@5.2",
+    "plan_usd": {
+     "claude_max": {
+      "factor": {
+       "interval": [
+        10.341,
+        10.428
+       ],
+       "point": 10.428,
+       "status": "measured"
+      },
+      "high": 0.367487,
+      "low": 0.364404,
+      "point": 0.364404
+     },
+     "claude_pro": {
+      "factor": {
+       "interval": [
+        6.155,
+        6.155
+       ],
+       "point": 6.155,
+       "status": "measured"
+      },
+      "high": 0.617342,
+      "low": 0.617342,
+      "point": 0.617342
+     },
+     "claude_ultra": {
+      "factor": {
+       "interval": [
+        5.757,
+        5.757
+       ],
+       "point": 5.757,
+       "status": "measured"
+      },
+      "high": 0.660052,
+      "low": 0.660052,
+      "point": 0.660052
+     }
+    },
+    "score": 56,
+    "url": "https://artificialanalysis.ai/models/claude-fable-5-2"
+   },
+   {
+    "api_usd": 3.1,
+    "date": "2026-12-12",
+    "effort": "low",
+    "model": "fable@5.2",
+    "plan_usd": {
+     "claude_max": {
+      "factor": {
+       "interval": [
+        10.341,
+        10.428
+       ],
+       "point": 10.428,
+       "status": "measured"
+      },
+      "high": 0.299792,
+      "low": 0.297277,
+      "point": 0.297277
+     },
+     "claude_pro": {
+      "factor": {
+       "interval": [
+        6.155,
+        6.155
+       ],
+       "point": 6.155,
+       "status": "measured"
+      },
+      "high": 0.503621,
+      "low": 0.503621,
+      "point": 0.503621
+     },
+     "claude_ultra": {
+      "factor": {
+       "interval": [
+        5.757,
+        5.757
+       ],
+       "point": 5.757,
+       "status": "measured"
+      },
+      "high": 0.538463,
+      "low": 0.538463,
+      "point": 0.538463
+     }
+    },
+    "score": 54,
+    "url": "https://artificialanalysis.ai/models/claude-fable-5-2"
+   },
+   {
+    "api_usd": 7.76,
+    "date": "2026-12-12",
+    "effort": "high",
+    "model": "gemini-carbon@4",
+    "plan_usd": {
+     "google_pro": {
+      "factor": {
+       "interval": [
+        7.897,
+        8.767
+       ],
+       "point": 8.694,
+       "status": "measured"
+      },
+      "high": 0.982606,
+      "low": 0.885158,
+      "point": 0.892534
+     },
+     "google_pro_discount": {
+      "factor": {
+       "interval": [
+        30.359,
+        33.702
+       ],
+       "point": 33.423,
+       "status": "measured"
+      },
+      "high": 0.255605,
+      "low": 0.230256,
+      "point": 0.232175
+     },
+     "google_ultra20": {
+      "factor": {
+       "interval": [
+        null,
+        null
+       ],
+       "point": 15.86,
+       "status": "measured"
+      },
+      "high": null,
+      "low": null,
+      "point": 0.48928
+     }
+    },
+    "score": 60,
+    "url": "https://artificialanalysis.ai/models/gemini-4-carbon"
+   },
+   {
+    "api_usd": 6.59,
+    "date": "2026-12-12",
+    "effort": "medium",
+    "model": "gemini-carbon@4",
+    "plan_usd": {
+     "google_pro": {
+      "factor": {
+       "interval": [
+        7.897,
+        8.767
+       ],
+       "point": 8.694,
+       "status": "measured"
+      },
+      "high": 0.834456,
+      "low": 0.7517,
+      "point": 0.757964
+     },
+     "google_pro_discount": {
+      "factor": {
+       "interval": [
+        30.359,
+        33.702
+       ],
+       "point": 33.423,
+       "status": "measured"
+      },
+      "high": 0.217067,
+      "low": 0.19554,
+      "point": 0.197169
+     },
+     "google_ultra20": {
+      "factor": {
+       "interval": [
+        null,
+        null
+       ],
+       "point": 15.86,
+       "status": "measured"
+      },
+      "high": null,
+      "low": null,
+      "point": 0.41551
+     }
+    },
+    "score": 58,
+    "url": "https://artificialanalysis.ai/models/gemini-4-carbon"
+   },
+   {
+    "api_usd": 7.19,
+    "date": "2026-12-12",
+    "effort": "low",
+    "model": "gemini-carbon@4",
+    "plan_usd": {
+     "google_pro": {
+      "factor": {
+       "interval": [
+        7.897,
+        8.767
+       ],
+       "point": 8.694,
+       "status": "measured"
+      },
+      "high": 0.91043,
+      "low": 0.82014,
+      "point": 0.826974
+     },
+     "google_pro_discount": {
+      "factor": {
+       "interval": [
+        30.359,
+        33.702
+       ],
+       "point": 33.423,
+       "status": "measured"
+      },
+      "high": 0.23683,
+      "low": 0.213343,
+      "point": 0.215121
+     },
+     "google_ultra20": {
+      "factor": {
+       "interval": [
+        null,
+        null
+       ],
+       "point": 15.86,
+       "status": "measured"
+      },
+      "high": null,
+      "low": null,
+      "point": 0.453341
+     }
+    },
+    "score": 54,
+    "url": "https://artificialanalysis.ai/models/gemini-4-carbon"
+   },
+   {
+    "api_usd": 3.16,
+    "date": "2026-12-12",
+    "effort": "xhigh",
+    "model": "gemini-hydrogen@4",
+    "plan_usd": {
+     "google_pro": {
+      "factor": {
+       "interval": [
+        23.692,
+        26.3
+       ],
+       "point": 26.083,
+       "status": "measured"
+      },
+      "high": 0.133378,
+      "low": 0.12015,
+      "point": 0.121152
+     },
+     "google_pro_discount": {
+      "factor": {
+       "interval": [
+        91.078,
+        101.105
+       ],
+       "point": 100.269,
+       "status": "measured"
+      },
+      "high": 0.034696,
+      "low": 0.031255,
+      "point": 0.031515
+     },
+     "google_ultra20": {
+      "factor": {
+       "interval": [
+        null,
+        null
+       ],
+       "point": 47.58,
+       "status": "measured"
+      },
+      "high": null,
+      "low": null,
+      "point": 0.066414
+     }
+    },
+    "score": 54,
+    "url": "https://artificialanalysis.ai/models/gemini-4-hydrogen"
+   },
+   {
+    "api_usd": 1.87,
+    "date": "2026-12-12",
+    "effort": "high",
+    "model": "gemini-hydrogen@4",
+    "plan_usd": {
+     "google_pro": {
+      "factor": {
+       "interval": [
+        23.692,
+        26.3
+       ],
+       "point": 26.083,
+       "status": "measured"
+      },
+      "high": 0.078929,
+      "low": 0.071102,
+      "point": 0.071694
+     },
+     "google_pro_discount": {
+      "factor": {
+       "interval": [
+        91.078,
+        101.105
+       ],
+       "point": 100.269,
+       "status": "measured"
+      },
+      "high": 0.020532,
+      "low": 0.018496,
+      "point": 0.01865
+     },
+     "google_ultra20": {
+      "factor": {
+       "interval": [
+        null,
+        null
+       ],
+       "point": 47.58,
+       "status": "measured"
+      },
+      "high": null,
+      "low": null,
+      "point": 0.039302
+     }
+    },
+    "score": 51,
+    "url": "https://artificialanalysis.ai/models/gemini-4-hydrogen"
+   },
+   {
+    "api_usd": 0.8,
+    "date": "2026-12-12",
+    "effort": "medium",
+    "model": "gemini-hydrogen@4",
+    "plan_usd": {
+     "google_pro": {
+      "factor": {
+       "interval": [
+        23.692,
+        26.3
+       ],
+       "point": 26.083,
+       "status": "measured"
+      },
+      "high": 0.033767,
+      "low": 0.030418,
+      "point": 0.030671
+     },
+     "google_pro_discount": {
+      "factor": {
+       "interval": [
+        91.078,
+        101.105
+       ],
+       "point": 100.269,
+       "status": "measured"
+      },
+      "high": 0.008784,
+      "low": 0.007913,
+      "point": 0.007979
+     },
+     "google_ultra20": {
+      "factor": {
+       "interval": [
+        null,
+        null
+       ],
+       "point": 47.58,
+       "status": "measured"
+      },
+      "high": null,
+      "low": null,
+      "point": 0.016814
+     }
+    },
+    "score": 41,
+    "url": "https://artificialanalysis.ai/models/gemini-4-hydrogen"
+   },
+   {
+    "api_usd": 0.37,
+    "date": "2026-12-12",
+    "effort": "low",
+    "model": "gemini-hydrogen@4",
+    "plan_usd": {
+     "google_pro": {
+      "factor": {
+       "interval": [
+        23.692,
+        26.3
+       ],
+       "point": 26.083,
+       "status": "measured"
+      },
+      "high": 0.015617,
+      "low": 0.014068,
+      "point": 0.014185
+     },
+     "google_pro_discount": {
+      "factor": {
+       "interval": [
+        91.078,
+        101.105
+       ],
+       "point": 100.269,
+       "status": "measured"
+      },
+      "high": 0.004062,
+      "low": 0.00366,
+      "point": 0.00369
+     },
+     "google_ultra20": {
+      "factor": {
+       "interval": [
+        null,
+        null
+       ],
+       "point": 47.58,
+       "status": "measured"
+      },
+      "high": null,
+      "low": null,
+      "point": 0.007776
+     }
+    },
+    "score": 27,
+    "url": "https://artificialanalysis.ai/models/gemini-4-hydrogen"
+   },
+   {
+    "api_usd": 6.44,
+    "date": "2026-12-12",
+    "effort": "xhigh",
+    "model": "gemini-neon@4",
+    "plan_usd": {
+     "google_pro": {
+      "factor": {
+       "interval": [
+        23.692,
+        26.3
+       ],
+       "point": 26.083,
+       "status": "measured"
+      },
+      "high": 0.271821,
+      "low": 0.244863,
+      "point": 0.246904
+     },
+     "google_pro_discount": {
+      "factor": {
+       "interval": [
+        91.078,
+        101.105
+       ],
+       "point": 100.269,
+       "status": "measured"
+      },
+      "high": 0.070709,
+      "low": 0.063696,
+      "point": 0.064227
+     },
+     "google_ultra20": {
+      "factor": {
+       "interval": [
+        null,
+        null
+       ],
+       "point": 47.58,
+       "status": "measured"
+      },
+      "high": null,
+      "low": null,
+      "point": 0.135351
+     }
+    },
+    "score": 62,
+    "url": "https://artificialanalysis.ai/models/gemini-4-neon"
+   },
+   {
+    "api_usd": 3.74,
+    "date": "2026-12-12",
+    "effort": "high",
+    "model": "gemini-neon@4",
+    "plan_usd": {
+     "google_pro": {
+      "factor": {
+       "interval": [
+        23.692,
+        26.3
+       ],
+       "point": 26.083,
+       "status": "measured"
+      },
+      "high": 0.157859,
+      "low": 0.142203,
+      "point": 0.143388
+     },
+     "google_pro_discount": {
+      "factor": {
+       "interval": [
+        91.078,
+        101.105
+       ],
+       "point": 100.269,
+       "status": "measured"
+      },
+      "high": 0.041064,
+      "low": 0.036991,
+      "point": 0.0373
+     },
+     "google_ultra20": {
+      "factor": {
+       "interval": [
+        null,
+        null
+       ],
+       "point": 47.58,
+       "status": "measured"
+      },
+      "high": null,
+      "low": null,
+      "point": 0.078604
+     }
+    },
+    "score": 60,
+    "url": "https://artificialanalysis.ai/models/gemini-4-neon"
+   },
+   {
+    "api_usd": 1.9,
+    "date": "2026-12-12",
+    "effort": "medium",
+    "model": "gemini-neon@4",
+    "plan_usd": {
+     "google_pro": {
+      "factor": {
+       "interval": [
+        23.692,
+        26.3
+       ],
+       "point": 26.083,
+       "status": "measured"
+      },
+      "high": 0.080196,
+      "low": 0.072242,
+      "point": 0.072844
+     },
+     "google_pro_discount": {
+      "factor": {
+       "interval": [
+        91.078,
+        101.105
+       ],
+       "point": 100.269,
+       "status": "measured"
+      },
+      "high": 0.020861,
+      "low": 0.018792,
+      "point": 0.018949
+     },
+     "google_ultra20": {
+      "factor": {
+       "interval": [
+        null,
+        null
+       ],
+       "point": 47.58,
+       "status": "measured"
+      },
+      "high": null,
+      "low": null,
+      "point": 0.039933
+     }
+    },
+    "score": 55,
+    "url": "https://artificialanalysis.ai/models/gemini-4-neon"
+   },
+   {
+    "api_usd": 0.88,
+    "date": "2026-12-12",
+    "effort": "low",
+    "model": "gemini-neon@4",
+    "plan_usd": {
+     "google_pro": {
+      "factor": {
+       "interval": [
+        23.692,
+        26.3
+       ],
+       "point": 26.083,
+       "status": "measured"
+      },
+      "high": 0.037143,
+      "low": 0.03346,
+      "point": 0.033738
+     },
+     "google_pro_discount": {
+      "factor": {
+       "interval": [
+        91.078,
+        101.105
+       ],
+       "point": 100.269,
+       "status": "measured"
+      },
+      "high": 0.009662,
+      "low": 0.008704,
+      "point": 0.008776
+     },
+     "google_ultra20": {
+      "factor": {
+       "interval": [
+        null,
+        null
+       ],
+       "point": 47.58,
+       "status": "measured"
+      },
+      "high": null,
+      "low": null,
+      "point": 0.018495
+     }
+    },
+    "score": 44,
+    "url": "https://artificialanalysis.ai/models/gemini-4-neon"
+   },
+   {
+    "api_usd": 6.13,
+    "date": "2026-12-12",
+    "effort": "max",
+    "model": "gpt-astra@6.3",
+    "plan_usd": {
+     "chatgpt_plus": {
+      "factor": {
+       "interval": [
+        11.514,
+        14.556
+       ],
+       "point": 12.601,
+       "status": "measured"
+      },
+      "high": 0.532384,
+      "low": 0.421139,
+      "point": 0.486489
+     },
+     "chatgpt_pro100": {
+      "factor": {
+       "interval": [
+        27.113,
+        31.979
+       ],
+       "point": 29.198,
+       "status": "measured"
+      },
+      "high": 0.226092,
+      "low": 0.191687,
+      "point": 0.209943
+     },
+     "chatgpt_pro200": {
+      "factor": {
+       "interval": [
+        null,
+        null
+       ],
+       "point": 23.789,
+       "status": "measured"
+      },
+      "high": null,
+      "low": null,
+      "point": 0.257683
+     }
+    },
+    "score": 64,
+    "url": "https://artificialanalysis.ai/models/gpt-6-3-astra"
+   },
+   {
+    "api_usd": 2.74,
+    "date": "2026-12-12",
+    "effort": "xhigh",
+    "model": "gpt-astra@6.3",
+    "plan_usd": {
+     "chatgpt_plus": {
+      "factor": {
+       "interval": [
+        11.514,
+        14.556
+       ],
+       "point": 12.601,
+       "status": "measured"
+      },
+      "high": 0.237966,
+      "low": 0.188242,
+      "point": 0.217452
+     },
+     "chatgpt_pro100": {
+      "factor": {
+       "interval": [
+        27.113,
+        31.979
+       ],
+       "point": 29.198,
+       "status": "measured"
+      },
+      "high": 0.101059,
+      "low": 0.085681,
+      "point": 0.093841
+     },
+     "chatgpt_pro200": {
+      "factor": {
+       "interval": [
+        null,
+        null
+       ],
+       "point": 23.789,
+       "status": "measured"
+      },
+      "high": null,
+      "low": null,
+      "point": 0.11518
+     }
+    },
+    "score": 62,
+    "url": "https://artificialanalysis.ai/models/gpt-6-3-astra"
+   },
+   {
+    "api_usd": 1.95,
+    "date": "2026-12-12",
+    "effort": "high",
+    "model": "gpt-astra@6.3",
+    "plan_usd": {
+     "chatgpt_plus": {
+      "factor": {
+       "interval": [
+        11.514,
+        14.556
+       ],
+       "point": 12.601,
+       "status": "measured"
+      },
+      "high": 0.169355,
+      "low": 0.133968,
+      "point": 0.154756
+     },
+     "chatgpt_pro100": {
+      "factor": {
+       "interval": [
+        27.113,
+        31.979
+       ],
+       "point": 29.198,
+       "status": "measured"
+      },
+      "high": 0.071922,
+      "low": 0.060977,
+      "point": 0.066784
+     },
+     "chatgpt_pro200": {
+      "factor": {
+       "interval": [
+        null,
+        null
+       ],
+       "point": 23.789,
+       "status": "measured"
+      },
+      "high": null,
+      "low": null,
+      "point": 0.081971
+     }
+    },
+    "score": 61,
+    "url": "https://artificialanalysis.ai/models/gpt-6-3-astra"
+   },
+   {
+    "api_usd": 1.01,
+    "date": "2026-12-12",
+    "effort": "medium",
+    "model": "gpt-astra@6.3",
+    "plan_usd": {
+     "chatgpt_plus": {
+      "factor": {
+       "interval": [
+        11.514,
+        14.556
+       ],
+       "point": 12.601,
+       "status": "measured"
+      },
+      "high": 0.087717,
+      "low": 0.069388,
+      "point": 0.080156
+     },
+     "chatgpt_pro100": {
+      "factor": {
+       "interval": [
+        27.113,
+        31.979
+       ],
+       "point": 29.198,
+       "status": "measured"
+      },
+      "high": 0.037252,
+      "low": 0.031583,
+      "point": 0.034591
+     },
+     "chatgpt_pro200": {
+      "factor": {
+       "interval": [
+        null,
+        null
+       ],
+       "point": 23.789,
+       "status": "measured"
+      },
+      "high": null,
+      "low": null,
+      "point": 0.042457
+     }
+    },
+    "score": 57,
+    "url": "https://artificialanalysis.ai/models/gpt-6-3-astra"
+   },
+   {
+    "api_usd": 0.39,
+    "date": "2026-12-12",
+    "effort": "low",
+    "model": "gpt-astra@6.3",
+    "plan_usd": {
+     "chatgpt_plus": {
+      "factor": {
+       "interval": [
+        11.514,
+        14.556
+       ],
+       "point": 12.601,
+       "status": "measured"
+      },
+      "high": 0.033871,
+      "low": 0.026794,
+      "point": 0.030951
+     },
+     "chatgpt_pro100": {
+      "factor": {
+       "interval": [
+        27.113,
+        31.979
+       ],
+       "point": 29.198,
+       "status": "measured"
+      },
+      "high": 0.014384,
+      "low": 0.012195,
+      "point": 0.013357
+     },
+     "chatgpt_pro200": {
+      "factor": {
+       "interval": [
+        null,
+        null
+       ],
+       "point": 23.789,
+       "status": "measured"
+      },
+      "high": null,
+      "low": null,
+      "point": 0.016394
+     }
+    },
+    "score": 43,
+    "url": "https://artificialanalysis.ai/models/gpt-6-3-astra"
+   },
+   {
+    "api_usd": 0.2,
+    "date": "2026-12-12",
+    "effort": "max",
+    "model": "gpt-luna@6",
+    "plan_usd": {
+     "chatgpt_plus": {
+      "factor": {
+       "interval": [
+        11.514,
+        14.556
+       ],
+       "point": 12.601,
+       "status": "measured"
+      },
+      "high": 0.01737,
+      "low": 0.01374,
+      "point": 0.015872
+     },
+     "chatgpt_pro100": {
+      "factor": {
+       "interval": [
+        27.113,
+        31.979
+       ],
+       "point": 29.198,
+       "status": "measured"
+      },
+      "high": 0.007377,
+      "low": 0.006254,
+      "point": 0.00685
+     },
+     "chatgpt_pro200": {
+      "factor": {
+       "interval": [
+        null,
+        null
+       ],
+       "point": 23.789,
+       "status": "measured"
+      },
+      "high": null,
+      "low": null,
+      "point": 0.008407
+     }
+    },
+    "score": 28,
+    "url": "https://artificialanalysis.ai/models/gpt-6-luna"
+   },
+   {
+    "api_usd": 0.14,
+    "date": "2026-12-12",
+    "effort": "xhigh",
+    "model": "gpt-luna@6",
+    "plan_usd": {
+     "chatgpt_plus": {
+      "factor": {
+       "interval": [
+        11.514,
+        14.556
+       ],
+       "point": 12.601,
+       "status": "measured"
+      },
+      "high": 0.012159,
+      "low": 0.009618,
+      "point": 0.011111
+     },
+     "chatgpt_pro100": {
+      "factor": {
+       "interval": [
+        27.113,
+        31.979
+       ],
+       "point": 29.198,
+       "status": "measured"
+      },
+      "high": 0.005164,
+      "low": 0.004378,
+      "point": 0.004795
+     },
+     "chatgpt_pro200": {
+      "factor": {
+       "interval": [
+        null,
+        null
+       ],
+       "point": 23.789,
+       "status": "measured"
+      },
+      "high": null,
+      "low": null,
+      "point": 0.005885
+     }
+    },
+    "score": 23,
+    "url": "https://artificialanalysis.ai/models/gpt-6-luna"
+   },
+   {
+    "api_usd": 0.08,
+    "date": "2026-12-12",
+    "effort": "high",
+    "model": "gpt-luna@6",
+    "plan_usd": {
+     "chatgpt_plus": {
+      "factor": {
+       "interval": [
+        11.514,
+        14.556
+       ],
+       "point": 12.601,
+       "status": "measured"
+      },
+      "high": 0.006948,
+      "low": 0.005496,
+      "point": 0.006349
+     },
+     "chatgpt_pro100": {
+      "factor": {
+       "interval": [
+        27.113,
+        31.979
+       ],
+       "point": 29.198,
+       "status": "measured"
+      },
+      "high": 0.002951,
+      "low": 0.002502,
+      "point": 0.00274
+     },
+     "chatgpt_pro200": {
+      "factor": {
+       "interval": [
+        null,
+        null
+       ],
+       "point": 23.789,
+       "status": "measured"
+      },
+      "high": null,
+      "low": null,
+      "point": 0.003363
+     }
+    },
+    "score": 21,
+    "url": "https://artificialanalysis.ai/models/gpt-6-luna"
+   },
+   {
+    "api_usd": 0.05,
+    "date": "2026-12-12",
+    "effort": "medium",
+    "model": "gpt-luna@6",
+    "plan_usd": {
+     "chatgpt_plus": {
+      "factor": {
+       "interval": [
+        11.514,
+        14.556
+       ],
+       "point": 12.601,
+       "status": "measured"
+      },
+      "high": 0.004342,
+      "low": 0.003435,
+      "point": 0.003968
+     },
+     "chatgpt_pro100": {
+      "factor": {
+       "interval": [
+        27.113,
+        31.979
+       ],
+       "point": 29.198,
+       "status": "measured"
+      },
+      "high": 0.001844,
+      "low": 0.001564,
+      "point": 0.001712
+     },
+     "chatgpt_pro200": {
+      "factor": {
+       "interval": [
+        null,
+        null
+       ],
+       "point": 23.789,
+       "status": "measured"
+      },
+      "high": null,
+      "low": null,
+      "point": 0.002102
+     }
+    },
+    "score": 18,
+    "url": "https://artificialanalysis.ai/models/gpt-6-luna"
+   },
+   {
+    "api_usd": 0.01,
+    "date": "2026-12-12",
+    "effort": "low",
+    "model": "gpt-luna@6",
+    "plan_usd": {
+     "chatgpt_plus": {
+      "factor": {
+       "interval": [
+        11.514,
+        14.556
+       ],
+       "point": 12.601,
+       "status": "measured"
+      },
+      "high": 0.000868,
+      "low": 0.000687,
+      "point": 0.000794
+     },
+     "chatgpt_pro100": {
+      "factor": {
+       "interval": [
+        27.113,
+        31.979
+       ],
+       "point": 29.198,
+       "status": "measured"
+      },
+      "high": 0.000369,
+      "low": 0.000313,
+      "point": 0.000342
+     },
+     "chatgpt_pro200": {
+      "factor": {
+       "interval": [
+        null,
+        null
+       ],
+       "point": 23.789,
+       "status": "measured"
+      },
+      "high": null,
+      "low": null,
+      "point": 0.00042
+     }
+    },
+    "score": 10,
+    "url": "https://artificialanalysis.ai/models/gpt-6-luna"
+   },
+   {
+    "api_usd": 1.01,
+    "date": "2026-12-12",
+    "effort": "max",
+    "model": "gpt-sol@6.2",
+    "plan_usd": {
+     "chatgpt_plus": {
+      "factor": {
+       "interval": [
+        11.514,
+        14.556
+       ],
+       "point": 12.601,
+       "status": "measured"
+      },
+      "high": 0.087717,
+      "low": 0.069388,
+      "point": 0.080156
+     },
+     "chatgpt_pro100": {
+      "factor": {
+       "interval": [
+        27.113,
+        31.979
+       ],
+       "point": 29.198,
+       "status": "measured"
+      },
+      "high": 0.037252,
+      "low": 0.031583,
+      "point": 0.034591
+     },
+     "chatgpt_pro200": {
+      "factor": {
+       "interval": [
+        null,
+        null
+       ],
+       "point": 23.789,
+       "status": "measured"
+      },
+      "high": null,
+      "low": null,
+      "point": 0.042457
+     }
+    },
+    "score": 57,
+    "url": "https://artificialanalysis.ai/models/gpt-6-2-sol"
+   },
+   {
+    "api_usd": 0.65,
+    "date": "2026-12-12",
+    "effort": "xhigh",
+    "model": "gpt-sol@6.2",
+    "plan_usd": {
+     "chatgpt_plus": {
+      "factor": {
+       "interval": [
+        11.514,
+        14.556
+       ],
+       "point": 12.601,
+       "status": "measured"
+      },
+      "high": 0.056452,
+      "low": 0.044656,
+      "point": 0.051585
+     },
+     "chatgpt_pro100": {
+      "factor": {
+       "interval": [
+        27.113,
+        31.979
+       ],
+       "point": 29.198,
+       "status": "measured"
+      },
+      "high": 0.023974,
+      "low": 0.020326,
+      "point": 0.022261
+     },
+     "chatgpt_pro200": {
+      "factor": {
+       "interval": [
+        null,
+        null
+       ],
+       "point": 23.789,
+       "status": "measured"
+      },
+      "high": null,
+      "low": null,
+      "point": 0.027324
+     }
+    },
+    "score": 56,
+    "url": "https://artificialanalysis.ai/models/gpt-6-2-sol"
+   },
+   {
+    "api_usd": 0.56,
+    "date": "2026-12-12",
+    "effort": "high",
+    "model": "gpt-sol@6.2",
+    "plan_usd": {
+     "chatgpt_plus": {
+      "factor": {
+       "interval": [
+        11.514,
+        14.556
+       ],
+       "point": 12.601,
+       "status": "measured"
+      },
+      "high": 0.048635,
+      "low": 0.038473,
+      "point": 0.044443
+     },
+     "chatgpt_pro100": {
+      "factor": {
+       "interval": [
+        27.113,
+        31.979
+       ],
+       "point": 29.198,
+       "status": "measured"
+      },
+      "high": 0.020654,
+      "low": 0.017511,
+      "point": 0.019179
+     },
+     "chatgpt_pro200": {
+      "factor": {
+       "interval": [
+        null,
+        null
+       ],
+       "point": 23.789,
+       "status": "measured"
+      },
+      "high": null,
+      "low": null,
+      "point": 0.02354
+     }
+    },
+    "score": 55,
+    "url": "https://artificialanalysis.ai/models/gpt-6-2-sol"
+   },
+   {
+    "api_usd": 0.41,
+    "date": "2026-12-12",
+    "effort": "medium",
+    "model": "gpt-sol@6.2",
+    "plan_usd": {
+     "chatgpt_plus": {
+      "factor": {
+       "interval": [
+        11.514,
+        14.556
+       ],
+       "point": 12.601,
+       "status": "measured"
+      },
+      "high": 0.035608,
+      "low": 0.028168,
+      "point": 0.032538
+     },
+     "chatgpt_pro100": {
+      "factor": {
+       "interval": [
+        27.113,
+        31.979
+       ],
+       "point": 29.198,
+       "status": "measured"
+      },
+      "high": 0.015122,
+      "low": 0.012821,
+      "point": 0.014042
+     },
+     "chatgpt_pro200": {
+      "factor": {
+       "interval": [
+        null,
+        null
+       ],
+       "point": 23.789,
+       "status": "measured"
+      },
+      "high": null,
+      "low": null,
+      "point": 0.017235
+     }
+    },
+    "score": 52,
+    "url": "https://artificialanalysis.ai/models/gpt-6-2-sol"
+   },
+   {
+    "api_usd": 0.18,
+    "date": "2026-12-12",
+    "effort": "low",
+    "model": "gpt-sol@6.2",
+    "plan_usd": {
+     "chatgpt_plus": {
+      "factor": {
+       "interval": [
+        11.514,
+        14.556
+       ],
+       "point": 12.601,
+       "status": "measured"
+      },
+      "high": 0.015633,
+      "low": 0.012366,
+      "point": 0.014285
+     },
+     "chatgpt_pro100": {
+      "factor": {
+       "interval": [
+        27.113,
+        31.979
+       ],
+       "point": 29.198,
+       "status": "measured"
+      },
+      "high": 0.006639,
+      "low": 0.005629,
+      "point": 0.006165
+     },
+     "chatgpt_pro200": {
+      "factor": {
+       "interval": [
+        null,
+        null
+       ],
+       "point": 23.789,
+       "status": "measured"
+      },
+      "high": null,
+      "low": null,
+      "point": 0.007567
+     }
+    },
+    "score": 41,
+    "url": "https://artificialanalysis.ai/models/gpt-6-2-sol"
    },
    {
     "api_usd": 0.96,
-    "date": "2026-10-28",
+    "date": "2026-12-12",
     "effort": "max",
-    "lane": "terra",
-    "model": "gpt-6.1-terra",
+    "model": "gpt-terra@6.1",
     "plan_usd": {
-     "plus": {
-      "high": 0.081229,
-      "low": 0.074142,
+     "chatgpt_plus": {
+      "factor": {
+       "interval": [
+        11.514,
+        14.556
+       ],
+       "point": 12.601,
+       "status": "measured"
+      },
+      "high": 0.083375,
+      "low": 0.065953,
       "point": 0.076187
      },
-     "prolite": {
+     "chatgpt_pro100": {
+      "factor": {
+       "interval": [
+        27.113,
+        31.979
+       ],
+       "point": 29.198,
+       "status": "measured"
+      },
       "high": 0.035408,
       "low": 0.03002,
       "point": 0.032879
      },
-     "prolite_before": {
-      "high": 0.070815,
-      "low": 0.060039,
-      "point": 0.065757
+     "chatgpt_pro200": {
+      "factor": {
+       "interval": [
+        null,
+        null
+       ],
+       "point": 23.789,
+       "status": "measured"
+      },
+      "high": null,
+      "low": null,
+      "point": 0.040355
      }
     },
     "score": 51,
-    "source": "AA Intelligence Index v5.0, live comparison page (rescaled since the 2026-10-20 AA-II rows)",
-    "url": "https://artificialanalysis.ai/models/comparisons/gpt-6-1-sol-vs-gpt-6-1-terra"
+    "url": "https://artificialanalysis.ai/models/gpt-6-1-terra"
    },
    {
     "api_usd": 0.4,
-    "date": "2026-10-28",
+    "date": "2026-12-12",
     "effort": "xhigh",
-    "lane": "terra",
-    "model": "gpt-6.1-terra",
+    "model": "gpt-terra@6.1",
     "plan_usd": {
-     "plus": {
-      "high": 0.033846,
-      "low": 0.030893,
+     "chatgpt_plus": {
+      "factor": {
+       "interval": [
+        11.514,
+        14.556
+       ],
+       "point": 12.601,
+       "status": "measured"
+      },
+      "high": 0.03474,
+      "low": 0.027481,
       "point": 0.031745
      },
-     "prolite": {
+     "chatgpt_pro100": {
+      "factor": {
+       "interval": [
+        27.113,
+        31.979
+       ],
+       "point": 29.198,
+       "status": "measured"
+      },
       "high": 0.014753,
       "low": 0.012508,
       "point": 0.013699
      },
-     "prolite_before": {
-      "high": 0.029506,
-      "low": 0.025016,
-      "point": 0.027399
+     "chatgpt_pro200": {
+      "factor": {
+       "interval": [
+        null,
+        null
+       ],
+       "point": 23.789,
+       "status": "measured"
+      },
+      "high": null,
+      "low": null,
+      "point": 0.016815
      }
     },
     "score": 45,
-    "source": "AA Intelligence Index v5.0, live comparison page (rescaled since the 2026-10-20 AA-II rows)",
-    "url": "https://artificialanalysis.ai/models/comparisons/gpt-6-1-sol-xhigh-vs-gpt-6-1-terra-xhigh"
+    "url": "https://artificialanalysis.ai/models/gpt-6-1-terra"
    },
    {
     "api_usd": 0.26,
-    "date": "2026-10-28",
+    "date": "2026-12-12",
     "effort": "high",
-    "lane": "terra",
-    "model": "gpt-6.1-terra",
+    "model": "gpt-terra@6.1",
     "plan_usd": {
-     "plus": {
-      "high": 0.022,
-      "low": 0.02008,
+     "chatgpt_plus": {
+      "factor": {
+       "interval": [
+        11.514,
+        14.556
+       ],
+       "point": 12.601,
+       "status": "measured"
+      },
+      "high": 0.022581,
+      "low": 0.017862,
       "point": 0.020634
      },
-     "prolite": {
+     "chatgpt_pro100": {
+      "factor": {
+       "interval": [
+        27.113,
+        31.979
+       ],
+       "point": 29.198,
+       "status": "measured"
+      },
       "high": 0.00959,
       "low": 0.00813,
       "point": 0.008905
      },
-     "prolite_before": {
-      "high": 0.019179,
-      "low": 0.016261,
-      "point": 0.017809
+     "chatgpt_pro200": {
+      "factor": {
+       "interval": [
+        null,
+        null
+       ],
+       "point": 23.789,
+       "status": "measured"
+      },
+      "high": null,
+      "low": null,
+      "point": 0.010929
      }
     },
-    "score": 42,
-    "source": "AA Intelligence Index v5.0, live comparison page (rescaled since the 2026-10-20 AA-II rows)",
-    "url": "https://artificialanalysis.ai/models/comparisons/gpt-6-1-sol-high-vs-gpt-6-1-terra-high"
+    "score": 43,
+    "url": "https://artificialanalysis.ai/models/gpt-6-1-terra"
    },
    {
     "api_usd": 0.17,
-    "date": "2026-10-28",
+    "date": "2026-12-12",
     "effort": "medium",
-    "lane": "terra",
-    "model": "gpt-6.1-terra",
+    "model": "gpt-terra@6.1",
     "plan_usd": {
-     "plus": {
-      "high": 0.014384,
-      "low": 0.013129,
+     "chatgpt_plus": {
+      "factor": {
+       "interval": [
+        11.514,
+        14.556
+       ],
+       "point": 12.601,
+       "status": "measured"
+      },
+      "high": 0.014764,
+      "low": 0.011679,
       "point": 0.013492
      },
-     "prolite": {
+     "chatgpt_pro100": {
+      "factor": {
+       "interval": [
+        27.113,
+        31.979
+       ],
+       "point": 29.198,
+       "status": "measured"
+      },
       "high": 0.00627,
       "low": 0.005316,
       "point": 0.005822
      },
-     "prolite_before": {
-      "high": 0.01254,
-      "low": 0.010632,
-      "point": 0.011644
+     "chatgpt_pro200": {
+      "factor": {
+       "interval": [
+        null,
+        null
+       ],
+       "point": 23.789,
+       "status": "measured"
+      },
+      "high": null,
+      "low": null,
+      "point": 0.007146
      }
     },
     "score": 38,
-    "source": "AA Intelligence Index v5.0, live comparison page (rescaled since the 2026-10-20 AA-II rows)",
-    "url": "https://artificialanalysis.ai/models/comparisons/gpt-6-1-sol-medium-vs-gpt-6-1-terra-medium"
+    "url": "https://artificialanalysis.ai/models/gpt-6-1-terra"
    },
    {
     "api_usd": 0.07,
-    "date": "2026-10-28",
+    "date": "2026-12-12",
     "effort": "low",
-    "lane": "terra",
-    "model": "gpt-6.1-terra",
+    "model": "gpt-terra@6.1",
     "plan_usd": {
-     "plus": {
-      "high": 0.005923,
-      "low": 0.005406,
+     "chatgpt_plus": {
+      "factor": {
+       "interval": [
+        11.514,
+        14.556
+       ],
+       "point": 12.601,
+       "status": "measured"
+      },
+      "high": 0.006079,
+      "low": 0.004809,
       "point": 0.005555
      },
-     "prolite": {
+     "chatgpt_pro100": {
+      "factor": {
+       "interval": [
+        27.113,
+        31.979
+       ],
+       "point": 29.198,
+       "status": "measured"
+      },
       "high": 0.002582,
       "low": 0.002189,
       "point": 0.002397
      },
-     "prolite_before": {
-      "high": 0.005164,
-      "low": 0.004378,
-      "point": 0.004795
+     "chatgpt_pro200": {
+      "factor": {
+       "interval": [
+        null,
+        null
+       ],
+       "point": 23.789,
+       "status": "measured"
+      },
+      "high": null,
+      "low": null,
+      "point": 0.002943
      }
     },
     "score": 29,
-    "source": "AA Intelligence Index v5.0, live comparison page (rescaled since the 2026-10-20 AA-II rows)",
-    "url": "https://artificialanalysis.ai/models/comparisons/gpt-6-1-sol-low-vs-gpt-6-1-terra-low"
+    "url": "https://artificialanalysis.ai/models/gpt-6-1-terra"
+   },
+   {
+    "api_usd": 12.43,
+    "date": "2026-12-12",
+    "effort": "xhigh",
+    "model": "grok@4.7",
+    "plan_usd": null,
+    "score": 35,
+    "url": "https://artificialanalysis.ai/models/grok-4-7"
+   },
+   {
+    "api_usd": 9.39,
+    "date": "2026-12-12",
+    "effort": "high",
+    "model": "grok@4.7",
+    "plan_usd": null,
+    "score": 35,
+    "url": "https://artificialanalysis.ai/models/grok-4-7"
+   },
+   {
+    "api_usd": 3.72,
+    "date": "2026-12-12",
+    "effort": "low",
+    "model": "grok@4.7",
+    "plan_usd": null,
+    "score": 31,
+    "url": "https://artificialanalysis.ai/models/grok-4-7"
+   },
+   {
+    "api_usd": 1.87,
+    "date": "2026-12-12",
+    "effort": "max",
+    "model": "haiku@5.5",
+    "plan_usd": {
+     "claude_max": {
+      "factor": {
+       "interval": [
+        6.094,
+        null
+       ],
+       "point": 24.372,
+       "status": "pending"
+      },
+      "high": 0.306859,
+      "low": null,
+      "point": 0.076726
+     },
+     "claude_pro": {
+      "factor": {
+       "interval": [
+        6.094,
+        null
+       ],
+       "point": 14.386,
+       "status": "pending"
+      },
+      "high": 0.306859,
+      "low": null,
+      "point": 0.129983
+     },
+     "claude_ultra": {
+      "factor": {
+       "interval": [
+        5.543,
+        null
+       ],
+       "point": 13.456,
+       "status": "pending"
+      },
+      "high": 0.337373,
+      "low": null,
+      "point": 0.138976
+     }
+    },
+    "score": 37,
+    "url": "https://artificialanalysis.ai/models/claude-haiku-5-5"
+   },
+   {
+    "api_usd": 1.09,
+    "date": "2026-12-12",
+    "effort": "xhigh",
+    "model": "haiku@5.5",
+    "plan_usd": {
+     "claude_max": {
+      "factor": {
+       "interval": [
+        6.094,
+        null
+       ],
+       "point": 24.372,
+       "status": "pending"
+      },
+      "high": 0.178864,
+      "low": null,
+      "point": 0.044723
+     },
+     "claude_pro": {
+      "factor": {
+       "interval": [
+        6.094,
+        null
+       ],
+       "point": 14.386,
+       "status": "pending"
+      },
+      "high": 0.178864,
+      "low": null,
+      "point": 0.075765
+     },
+     "claude_ultra": {
+      "factor": {
+       "interval": [
+        5.543,
+        null
+       ],
+       "point": 13.456,
+       "status": "pending"
+      },
+      "high": 0.19665,
+      "low": null,
+      "point": 0.081007
+     }
+    },
+    "score": 35,
+    "url": "https://artificialanalysis.ai/models/claude-haiku-5-5"
+   },
+   {
+    "api_usd": 0.66,
+    "date": "2026-12-12",
+    "effort": "high",
+    "model": "haiku@5.5",
+    "plan_usd": {
+     "claude_max": {
+      "factor": {
+       "interval": [
+        6.094,
+        null
+       ],
+       "point": 24.372,
+       "status": "pending"
+      },
+      "high": 0.108303,
+      "low": null,
+      "point": 0.02708
+     },
+     "claude_pro": {
+      "factor": {
+       "interval": [
+        6.094,
+        null
+       ],
+       "point": 14.386,
+       "status": "pending"
+      },
+      "high": 0.108303,
+      "low": null,
+      "point": 0.045876
+     },
+     "claude_ultra": {
+      "factor": {
+       "interval": [
+        5.543,
+        null
+       ],
+       "point": 13.456,
+       "status": "pending"
+      },
+      "high": 0.119073,
+      "low": null,
+      "point": 0.04905
+     }
+    },
+    "score": 30,
+    "url": "https://artificialanalysis.ai/models/claude-haiku-5-5"
+   },
+   {
+    "api_usd": 0.34,
+    "date": "2026-12-12",
+    "effort": "medium",
+    "model": "haiku@5.5",
+    "plan_usd": {
+     "claude_max": {
+      "factor": {
+       "interval": [
+        6.094,
+        null
+       ],
+       "point": 24.372,
+       "status": "pending"
+      },
+      "high": 0.055793,
+      "low": null,
+      "point": 0.01395
+     },
+     "claude_pro": {
+      "factor": {
+       "interval": [
+        6.094,
+        null
+       ],
+       "point": 14.386,
+       "status": "pending"
+      },
+      "high": 0.055793,
+      "low": null,
+      "point": 0.023633
+     },
+     "claude_ultra": {
+      "factor": {
+       "interval": [
+        5.543,
+        null
+       ],
+       "point": 13.456,
+       "status": "pending"
+      },
+      "high": 0.061341,
+      "low": null,
+      "point": 0.025268
+     }
+    },
+    "score": 25,
+    "url": "https://artificialanalysis.ai/models/claude-haiku-5-5"
+   },
+   {
+    "api_usd": 0.12,
+    "date": "2026-12-12",
+    "effort": "low",
+    "model": "haiku@5.5",
+    "plan_usd": {
+     "claude_max": {
+      "factor": {
+       "interval": [
+        6.094,
+        null
+       ],
+       "point": 24.372,
+       "status": "pending"
+      },
+      "high": 0.019691,
+      "low": null,
+      "point": 0.004924
+     },
+     "claude_pro": {
+      "factor": {
+       "interval": [
+        6.094,
+        null
+       ],
+       "point": 14.386,
+       "status": "pending"
+      },
+      "high": 0.019691,
+      "low": null,
+      "point": 0.008341
+     },
+     "claude_ultra": {
+      "factor": {
+       "interval": [
+        5.543,
+        null
+       ],
+       "point": 13.456,
+       "status": "pending"
+      },
+      "high": 0.02165,
+      "low": null,
+      "point": 0.008918
+     }
+    },
+    "score": 19,
+    "url": "https://artificialanalysis.ai/models/claude-haiku-5-5"
+   },
+   {
+    "api_usd": 10.04,
+    "date": "2026-12-12",
+    "effort": "max",
+    "model": "opus@5.5",
+    "plan_usd": {
+     "claude_max": {
+      "factor": {
+       "interval": [
+        34.108,
+        65.609
+       ],
+       "point": 62.568,
+       "status": "measured"
+      },
+      "high": 0.294357,
+      "low": 0.153027,
+      "point": 0.160465
+     },
+     "claude_pro": {
+      "factor": {
+       "interval": [
+        34.108,
+        38.236
+       ],
+       "point": 36.932,
+       "status": "measured"
+      },
+      "high": 0.294357,
+      "low": 0.26258,
+      "point": 0.271847
+     },
+     "claude_ultra": {
+      "factor": {
+       "interval": [
+        31.023,
+        65.175
+       ],
+       "point": 34.543,
+       "status": "measured"
+      },
+      "high": 0.323628,
+      "low": 0.154047,
+      "point": 0.290654
+     }
+    },
+    "score": 59,
+    "url": "https://artificialanalysis.ai/models/claude-opus-5-5"
+   },
+   {
+    "api_usd": 6.05,
+    "date": "2026-12-12",
+    "effort": "xhigh",
+    "model": "opus@5.5",
+    "plan_usd": {
+     "claude_max": {
+      "factor": {
+       "interval": [
+        34.108,
+        65.609
+       ],
+       "point": 62.568,
+       "status": "measured"
+      },
+      "high": 0.177376,
+      "low": 0.092212,
+      "point": 0.096695
+     },
+     "claude_pro": {
+      "factor": {
+       "interval": [
+        34.108,
+        38.236
+       ],
+       "point": 36.932,
+       "status": "measured"
+      },
+      "high": 0.177376,
+      "low": 0.158228,
+      "point": 0.163812
+     },
+     "claude_ultra": {
+      "factor": {
+       "interval": [
+        31.023,
+        65.175
+       ],
+       "point": 34.543,
+       "status": "measured"
+      },
+      "high": 0.195015,
+      "low": 0.092827,
+      "point": 0.175145
+     }
+    },
+    "score": 58,
+    "url": "https://artificialanalysis.ai/models/claude-opus-5-5"
+   },
+   {
+    "api_usd": 3.46,
+    "date": "2026-12-12",
+    "effort": "high",
+    "model": "opus@5.5",
+    "plan_usd": {
+     "claude_max": {
+      "factor": {
+       "interval": [
+        34.108,
+        65.609
+       ],
+       "point": 62.568,
+       "status": "measured"
+      },
+      "high": 0.101442,
+      "low": 0.052736,
+      "point": 0.0553
+     },
+     "claude_pro": {
+      "factor": {
+       "interval": [
+        34.108,
+        38.236
+       ],
+       "point": 36.932,
+       "status": "measured"
+      },
+      "high": 0.101442,
+      "low": 0.090491,
+      "point": 0.093684
+     },
+     "claude_ultra": {
+      "factor": {
+       "interval": [
+        31.023,
+        65.175
+       ],
+       "point": 34.543,
+       "status": "measured"
+      },
+      "high": 0.111529,
+      "low": 0.053088,
+      "point": 0.100166
+     }
+    },
+    "score": 52,
+    "url": "https://artificialanalysis.ai/models/claude-opus-5-5"
+   },
+   {
+    "api_usd": 2.45,
+    "date": "2026-12-12",
+    "effort": "medium",
+    "model": "opus@5.5",
+    "plan_usd": {
+     "claude_max": {
+      "factor": {
+       "interval": [
+        34.108,
+        65.609
+       ],
+       "point": 62.568,
+       "status": "measured"
+      },
+      "high": 0.07183,
+      "low": 0.037342,
+      "point": 0.039157
+     },
+     "claude_pro": {
+      "factor": {
+       "interval": [
+        34.108,
+        38.236
+       ],
+       "point": 36.932,
+       "status": "measured"
+      },
+      "high": 0.07183,
+      "low": 0.064076,
+      "point": 0.066337
+     },
+     "claude_ultra": {
+      "factor": {
+       "interval": [
+        31.023,
+        65.175
+       ],
+       "point": 34.543,
+       "status": "measured"
+      },
+      "high": 0.078973,
+      "low": 0.037591,
+      "point": 0.070927
+     }
+    },
+    "score": 48,
+    "url": "https://artificialanalysis.ai/models/claude-opus-5-5"
+   },
+   {
+    "api_usd": 0.98,
+    "date": "2026-12-12",
+    "effort": "low",
+    "model": "opus@5.5",
+    "plan_usd": {
+     "claude_max": {
+      "factor": {
+       "interval": [
+        34.108,
+        65.609
+       ],
+       "point": 62.568,
+       "status": "measured"
+      },
+      "high": 0.028732,
+      "low": 0.014937,
+      "point": 0.015663
+     },
+     "claude_pro": {
+      "factor": {
+       "interval": [
+        34.108,
+        38.236
+       ],
+       "point": 36.932,
+       "status": "measured"
+      },
+      "high": 0.028732,
+      "low": 0.02563,
+      "point": 0.026535
+     },
+     "claude_ultra": {
+      "factor": {
+       "interval": [
+        31.023,
+        65.175
+       ],
+       "point": 34.543,
+       "status": "measured"
+      },
+      "high": 0.031589,
+      "low": 0.015036,
+      "point": 0.028371
+     }
+    },
+    "score": 35,
+    "url": "https://artificialanalysis.ai/models/claude-opus-5-5"
+   },
+   {
+    "api_usd": 10.02,
+    "date": "2026-12-12",
+    "effort": "max",
+    "model": "sonnet@5.5",
+    "plan_usd": {
+     "claude_max": {
+      "factor": {
+       "interval": [
+        22.853,
+        43.958
+       ],
+       "point": 41.921,
+       "status": "measured"
+      },
+      "high": 0.438464,
+      "low": 0.227943,
+      "point": 0.239024
+     },
+     "claude_pro": {
+      "factor": {
+       "interval": [
+        22.853,
+        25.618
+       ],
+       "point": 24.745,
+       "status": "measured"
+      },
+      "high": 0.438464,
+      "low": 0.391129,
+      "point": 0.404934
+     },
+     "claude_ultra": {
+      "factor": {
+       "interval": [
+        20.786,
+        43.667
+       ],
+       "point": 23.144,
+       "status": "measured"
+      },
+      "high": 0.482064,
+      "low": 0.229463,
+      "point": 0.432948
+     }
+    },
+    "score": 55,
+    "url": "https://artificialanalysis.ai/models/claude-sonnet-5-5"
+   },
+   {
+    "api_usd": 4.09,
+    "date": "2026-12-12",
+    "effort": "xhigh",
+    "model": "sonnet@5.5",
+    "plan_usd": {
+     "claude_max": {
+      "factor": {
+       "interval": [
+        22.853,
+        43.958
+       ],
+       "point": 41.921,
+       "status": "measured"
+      },
+      "high": 0.178974,
+      "low": 0.093043,
+      "point": 0.097565
+     },
+     "claude_pro": {
+      "factor": {
+       "interval": [
+        22.853,
+        25.618
+       ],
+       "point": 24.745,
+       "status": "measured"
+      },
+      "high": 0.178974,
+      "low": 0.159653,
+      "point": 0.165287
+     },
+     "claude_ultra": {
+      "factor": {
+       "interval": [
+        20.786,
+        43.667
+       ],
+       "point": 23.144,
+       "status": "measured"
+      },
+      "high": 0.196771,
+      "low": 0.093663,
+      "point": 0.176722
+     }
+    },
+    "score": 50,
+    "url": "https://artificialanalysis.ai/models/claude-sonnet-5-5"
+   },
+   {
+    "api_usd": 1.64,
+    "date": "2026-12-12",
+    "effort": "high",
+    "model": "sonnet@5.5",
+    "plan_usd": {
+     "claude_max": {
+      "factor": {
+       "interval": [
+        22.853,
+        43.958
+       ],
+       "point": 41.921,
+       "status": "measured"
+      },
+      "high": 0.071764,
+      "low": 0.037308,
+      "point": 0.039122
+     },
+     "claude_pro": {
+      "factor": {
+       "interval": [
+        22.853,
+        25.618
+       ],
+       "point": 24.745,
+       "status": "measured"
+      },
+      "high": 0.071764,
+      "low": 0.064017,
+      "point": 0.066277
+     },
+     "claude_ultra": {
+      "factor": {
+       "interval": [
+        20.786,
+        43.667
+       ],
+       "point": 23.144,
+       "status": "measured"
+      },
+      "high": 0.078901,
+      "low": 0.037557,
+      "point": 0.070862
+     }
+    },
+    "score": 41,
+    "url": "https://artificialanalysis.ai/models/claude-sonnet-5-5"
+   },
+   {
+    "api_usd": 0.78,
+    "date": "2026-12-12",
+    "effort": "medium",
+    "model": "sonnet@5.5",
+    "plan_usd": {
+     "claude_max": {
+      "factor": {
+       "interval": [
+        22.853,
+        43.958
+       ],
+       "point": 41.921,
+       "status": "measured"
+      },
+      "high": 0.034132,
+      "low": 0.017744,
+      "point": 0.018607
+     },
+     "claude_pro": {
+      "factor": {
+       "interval": [
+        22.853,
+        25.618
+       ],
+       "point": 24.745,
+       "status": "measured"
+      },
+      "high": 0.034132,
+      "low": 0.030447,
+      "point": 0.031522
+     },
+     "claude_ultra": {
+      "factor": {
+       "interval": [
+        20.786,
+        43.667
+       ],
+       "point": 23.144,
+       "status": "measured"
+      },
+      "high": 0.037526,
+      "low": 0.017862,
+      "point": 0.033703
+     }
+    },
+    "score": 31,
+    "url": "https://artificialanalysis.ai/models/claude-sonnet-5-5"
+   },
+   {
+    "api_usd": 0.51,
+    "date": "2026-12-12",
+    "effort": "low",
+    "model": "sonnet@5.5",
+    "plan_usd": {
+     "claude_max": {
+      "factor": {
+       "interval": [
+        22.853,
+        43.958
+       ],
+       "point": 41.921,
+       "status": "measured"
+      },
+      "high": 0.022317,
+      "low": 0.011602,
+      "point": 0.012166
+     },
+     "claude_pro": {
+      "factor": {
+       "interval": [
+        22.853,
+        25.618
+       ],
+       "point": 24.745,
+       "status": "measured"
+      },
+      "high": 0.022317,
+      "low": 0.019908,
+      "point": 0.02061
+     },
+     "claude_ultra": {
+      "factor": {
+       "interval": [
+        20.786,
+        43.667
+       ],
+       "point": 23.144,
+       "status": "measured"
+      },
+      "high": 0.024536,
+      "low": 0.011679,
+      "point": 0.022036
+     }
+    },
+    "score": 26,
+    "url": "https://artificialanalysis.ai/models/claude-sonnet-5-5"
    }
   ]
  },
  "sources": [
   {
-   "date": "2026-10-31",
-   "index": "cai2",
-   "url": "https://artificialanalysis.ai/agents/coding-agents/comparisons/antigravity-cli-vs-codex"
+   "date": "2026-12-12",
+   "index": "cai21",
+   "url": "https://artificialanalysis.ai/agents/coding-agents/antigravity-cli"
   },
   {
-   "date": "2026-10-31",
-   "index": "cai2",
-   "url": "https://artificialanalysis.ai/agents/coding-agents/comparisons/antigravity-sdk-vs-codex"
+   "date": "2026-12-12",
+   "index": "cai21",
+   "url": "https://artificialanalysis.ai/agents/coding-agents/claude-code"
   },
   {
-   "date": "2026-10-31",
-   "index": "cai2",
-   "url": "https://artificialanalysis.ai/agents/coding-agents/comparisons/claude-code-vs-codex"
+   "date": "2026-12-12",
+   "index": "cai21",
+   "url": "https://artificialanalysis.ai/agents/coding-agents/codex"
   },
   {
-   "date": "2026-10-31",
-   "index": "ii5",
-   "url": "https://artificialanalysis.ai/leaderboards/models"
+   "date": "2026-12-12",
+   "index": "cai21",
+   "url": "https://artificialanalysis.ai/agents/coding-agents/grok-build"
   },
   {
-   "date": "2026-10-28",
-   "index": "ii5",
-   "url": "https://artificialanalysis.ai/models/comparisons/gpt-6-1-sol-high-vs-gpt-6-1-terra-high"
+   "date": "2026-12-12",
+   "index": "ii",
+   "url": "https://artificialanalysis.ai/models/claude-fable-5-2"
   },
   {
-   "date": "2026-10-28",
-   "index": "ii5",
-   "url": "https://artificialanalysis.ai/models/comparisons/gpt-6-1-sol-low-vs-gpt-6-1-terra-low"
+   "date": "2026-12-12",
+   "index": "ii",
+   "url": "https://artificialanalysis.ai/models/claude-haiku-5-5"
   },
   {
-   "date": "2026-10-28",
-   "index": "ii5",
-   "url": "https://artificialanalysis.ai/models/comparisons/gpt-6-1-sol-medium-vs-gpt-6-1-terra-medium"
+   "date": "2026-12-12",
+   "index": "ii",
+   "url": "https://artificialanalysis.ai/models/claude-opus-5-5"
   },
   {
-   "date": "2026-10-28",
-   "index": "ii5",
-   "url": "https://artificialanalysis.ai/models/comparisons/gpt-6-1-sol-vs-gpt-6-1-terra"
+   "date": "2026-12-12",
+   "index": "ii",
+   "url": "https://artificialanalysis.ai/models/claude-sonnet-5-5"
   },
   {
-   "date": "2026-10-28",
-   "index": "ii5",
-   "url": "https://artificialanalysis.ai/models/comparisons/gpt-6-1-sol-xhigh-vs-gpt-6-1-terra-xhigh"
+   "date": "2026-12-12",
+   "index": "ii",
+   "url": "https://artificialanalysis.ai/models/gemini-4-carbon"
+  },
+  {
+   "date": "2026-12-12",
+   "index": "ii",
+   "url": "https://artificialanalysis.ai/models/gemini-4-hydrogen"
+  },
+  {
+   "date": "2026-12-12",
+   "index": "ii",
+   "url": "https://artificialanalysis.ai/models/gemini-4-neon"
+  },
+  {
+   "date": "2026-12-12",
+   "index": "ii",
+   "url": "https://artificialanalysis.ai/models/gpt-6-1-terra"
+  },
+  {
+   "date": "2026-12-12",
+   "index": "ii",
+   "url": "https://artificialanalysis.ai/models/gpt-6-2-sol"
+  },
+  {
+   "date": "2026-12-12",
+   "index": "ii",
+   "url": "https://artificialanalysis.ai/models/gpt-6-3-astra"
+  },
+  {
+   "date": "2026-12-12",
+   "index": "ii",
+   "url": "https://artificialanalysis.ai/models/gpt-6-luna"
+  },
+  {
+   "date": "2026-12-12",
+   "index": "ii",
+   "url": "https://artificialanalysis.ai/models/grok-4-7"
   }
  ],
  "subsidy": {
-  "_note": "Subsidy factor = API value of a month's allowance / the plan's monthly price; a month is 4.345 weeks. Intervals are [low, high]; null means unbounded, or n/a when the input is not known. Plan $ per task = API $ per task / factor. Assumes the whole allowance is used every week. Generated by tools/make-aa-cli-rate.py, checked by tools/check-aa-cli-rate.py.",
-  "as_of": "2026-10-31",
-  "doubling": {
-   "date": "2026-10-29T16:56:07Z",
-   "day": "2026-10-29",
-   "plan": "prolite",
-   "scale": 2.0,
-   "source": "Tibo (@thsottiaux, OpenAI) on X, 2026-10-29 16:56:07 UTC, https://x.com/thsottiaux/status/2115850175868727621: usage limits doubled for the Pro 100/200/500 tiers and Business Premium, effective that day, no end date given; Plus is not named. Meter: 6% -> 3% between 2026-10-29 04:02 and 10-30 00:24 UTC on the window resetting 2026-11-04T06:42Z with no spend between."
-  },
+  "_note": "Subsidy factor = API value of a month's allowance / the plan's monthly price; a month is 4.345 weeks. Intervals are [low, high]; null means unbounded, or n/a when the input is not known. Plan $ per task = API $ per task / the model's factor on that plan. Assumes the whole allowance is used every week. Allowances are measured or third-party, never vendor-published. Generated by tools/make-aa-cli-rate.py, checked by tools/check-aa-cli-rate.py.",
+  "as_of": "2026-12-12",
   "factors": {
-   "ai_pro": {
-    "formula": "weekly $ = the lower-bound weekly $ in subsidy_inputs.gemini, so the factor is at least its point",
-    "inputs": {
-     "weekly_api_usd": {
-      "interval": [
-       80,
-       null
-      ],
-      "point": 80,
-      "source": "FINDINGS.md section 3 (window estimate 2026-10-28): at least about 100M gemini-3.8-flash tokens a week, about $80 at list; a lower bound"
-     },
-     "weekly_tokens": {
-      "model": "gemini-3.8-flash",
-      "point": 100000000,
-      "source": "FINDINGS.md section 3 (window estimate 2026-10-28): at least about 100M gemini-3.8-flash tokens a week, about $80 at list; a lower bound"
-     }
+   "chatgpt_plus": {
+    "allowance": "measured",
+    "factor": {
+     "interval": [
+      11.514,
+      14.556
+     ],
+     "point": 12.601
     },
-    "interval": [
-     17.389,
-     null
-    ],
-    "lanes": [
-     "gemini"
+    "maker": "openai",
+    "models": [
+     "gpt-astra@6.3",
+     "gpt-luna@6",
+     "gpt-sol@6.2",
+     "gpt-terra@6.1"
     ],
     "monthly_api_usd": {
      "interval": [
-      347.6,
-      null
-     ],
-     "point": 347.6
-    },
-    "note": "a lower bound: other Gemini use during the sizing calls would make the window larger",
-    "plan": "Google AI Pro",
-    "plan_id": "ai_pro",
-    "point": 17.389,
-    "price_usd_month": 19.99,
-    "source": "FINDINGS.md section 3 (window estimate 2026-10-28): at least about 100M gemini-3.8-flash tokens a week, about $80 at list; a lower bound; published monthly plan price, read 2026-10-31",
-    "status": "lower_bound",
-    "weekly_api_usd": {
-     "interval": [
-      80,
-      null
-     ],
-     "point": 80
-    }
-   },
-   "max20x_fable": {
-    "formula": "weekly $ = 0.5 x Sonnet weekly $ / weight; low and high as for the other models",
-    "inputs": {
-     "cross_check_fable_subcap_usd": {
-      "interval": [
-       443,
-       664
-      ],
-      "point": 531,
-      "source": "findings.json claude.windows.fable_subcap (not used in the formula)"
-     },
-     "sonnet_weekly_usd": {
-      "interval": [
-       1017,
-       3050
-      ],
-      "point": 1525,
-      "source": "findings.json claude.windows.weekly.H1",
-      "unit": "list_usd_per_week"
-     },
-     "weekly_share": {
-      "point": 0.5,
-      "source": "FINDINGS.md section 1: up to 50% of the shared weekly limit can go to Fable"
-     },
-     "weight": {
-      "interval": [
-       0.75,
-       4.49
-      ],
-      "point": 1.69,
-      "source": "findings.json claude.weights.fable.weekly",
-      "window": "weekly"
-     }
-    },
-    "interval": [
-     2.46,
-     44.174
-    ],
-    "lanes": [
-     "fable"
-    ],
-    "monthly_api_usd": {
-     "interval": [
-      492.08,
-      8834.83
-     ],
-     "point": 1960.39
-    },
-    "plan": "Claude Max 20x",
-    "plan_id": "max20x",
-    "point": 9.802,
-    "price_usd_month": 200,
-    "source": "findings.json claude.windows.weekly.H1; findings.json claude.weights.fable.weekly; FINDINGS.md section 1: up to 50% of the shared weekly limit can go to Fable; published monthly plan price, read 2026-10-31",
-    "status": "measured",
-    "weekly_api_usd": {
-     "interval": [
-      113.25,
-      2033.33
-     ],
-     "point": 451.18
-    }
-   },
-   "max20x_haiku": {
-    "formula": "weekly $ = Sonnet weekly $ / weight; low = Sonnet low / weight high; high = Sonnet high / weight low",
-    "inputs": {
-     "sonnet_weekly_usd": {
-      "interval": [
-       1017,
-       3050
-      ],
-      "point": 1525,
-      "source": "findings.json claude.windows.weekly.H1",
-      "unit": "list_usd_per_week"
-     },
-     "weight": {
-      "interval": [
-       0,
-       3.75
-      ],
-      "point": 1.72,
-      "source": "findings.json claude.weights.haiku.five_hour",
-      "window": "five_hour"
-     }
-    },
-    "interval": [
-     5.892,
-     null
-    ],
-    "lanes": [
-     "haiku"
-    ],
-    "monthly_api_usd": {
-     "interval": [
-      1178.36,
-      null
-     ],
-     "point": 3852.4
-    },
-    "note": "claude.weights.haiku.weekly is not measured yet; the 5h weight stands in until a probe fills it in",
-    "plan": "Claude Max 20x",
-    "plan_id": "max20x",
-    "point": 19.262,
-    "price_usd_month": 200,
-    "source": "findings.json claude.windows.weekly.H1; findings.json claude.weights.haiku.five_hour; published monthly plan price, read 2026-10-31",
-    "status": "pending",
-    "weekly_api_usd": {
-     "interval": [
-      271.2,
-      null
-     ],
-     "point": 886.63
-    }
-   },
-   "max20x_opus": {
-    "formula": "weekly $ = max(Sonnet weekly $ / weight, 2700) for point and low; high = Sonnet high / weight low",
-    "inputs": {
-     "floor_weekly_usd": {
-      "point": 2700,
-      "source": "FINDINGS.md section 18: turn-meter calibrate implies about $2,700 list a week of mostly Opus dollars, a lower bound"
-     },
-     "sonnet_weekly_usd": {
-      "interval": [
-       1017,
-       3050
-      ],
-      "point": 1525,
-      "source": "findings.json claude.windows.weekly.H1",
-      "unit": "list_usd_per_week"
-     },
-     "weight": {
-      "interval": [
-       0.22,
-       2
-      ],
-      "point": 0.67,
-      "source": "findings.json claude.weights.opus.weekly",
-      "window": "weekly"
-     }
-    },
-    "interval": [
-     58.657,
-     301.188
-    ],
-    "lanes": [
-     "opus"
-    ],
-    "monthly_api_usd": {
-     "interval": [
-      11731.5,
-      60237.5
-     ],
-     "point": 11731.5
-    },
-    "note": "point and low are held at the $2,700 calibration floor (the weight alone gives 2276)",
-    "plan": "Claude Max 20x",
-    "plan_id": "max20x",
-    "point": 58.657,
-    "price_usd_month": 200,
-    "source": "findings.json claude.windows.weekly.H1; findings.json claude.weights.opus.weekly; FINDINGS.md section 18: turn-meter calibrate implies about $2,700 list a week of mostly Opus dollars, a lower bound; published monthly plan price, read 2026-10-31",
-    "status": "lower_bound",
-    "weekly_api_usd": {
-     "interval": [
-      2700,
-      13863.64
-     ],
-     "point": 2700
-    }
-   },
-   "max20x_sonnet": {
-    "formula": "weekly $ = Sonnet weekly $ / weight; low = Sonnet low / weight high; high = Sonnet high / weight low",
-    "inputs": {
-     "sonnet_weekly_usd": {
-      "interval": [
-       1017,
-       3050
-      ],
-      "point": 1525,
-      "source": "findings.json claude.windows.weekly.H1",
-      "unit": "list_usd_per_week"
-     },
-     "weight": {
-      "interval": [
-       1,
-       1
-      ],
-      "point": 1,
-      "source": "findings.json claude.weights.sonnet.weekly",
-      "window": "weekly"
-     }
-    },
-    "interval": [
-     22.094,
-     66.261
-    ],
-    "lanes": [
-     "sonnet"
-    ],
-    "monthly_api_usd": {
-     "interval": [
-      4418.86,
-      13252.25
-     ],
-     "point": 6626.12
-    },
-    "plan": "Claude Max 20x",
-    "plan_id": "max20x",
-    "point": 33.131,
-    "price_usd_month": 200,
-    "source": "findings.json claude.windows.weekly.H1; findings.json claude.weights.sonnet.weekly; published monthly plan price, read 2026-10-31",
-    "status": "measured",
-    "weekly_api_usd": {
-     "interval": [
-      1017.0,
-      3050.0
-     ],
-     "point": 1525.0
-    }
-   },
-   "plus": {
-    "formula": "weekly $ = weekly card credits x $ per credit",
-    "inputs": {
-     "usd_per_credit": {
-      "point": 0.04,
-      "source": "findings.json rate_card.usd_per_credit"
-     },
-     "weekly_credits": {
-      "interval": [
-       1360,
-       1490
-      ],
-      "point": 1450,
-      "source": "findings.json codex.plus.weekly",
-      "unit": "card_credits"
-     }
-    },
-    "interval": [
-     11.818,
-     12.948
-    ],
-    "lanes": [
-     "astra",
-     "luna",
-     "sol",
-     "terra"
-    ],
-    "monthly_api_usd": {
-     "interval": [
-      236.37,
-      258.96
+      230.28,
+      291.12
      ],
      "point": 252.01
     },
-    "plan": "Codex Plus",
-    "plan_id": "plus",
-    "point": 12.601,
+    "plan": "ChatGPT Plus",
+    "plan_id": "chatgpt_plus",
     "price_usd_month": 20,
-    "source": "findings.json codex.plus.weekly; findings.json rate_card.usd_per_credit; published monthly plan price, read 2026-10-31",
-    "status": "measured",
+    "reference_model": "gpt-astra@6.3",
+    "source": "kit: 1,450 credits/week x $0.04 per credit (findings.json codex.plus.weekly and rate_card); Wokey $53; FinOpsLLM median $67",
     "weekly_api_usd": {
      "interval": [
-      54.4,
-      59.6
+      53,
+      67
      ],
-     "point": 58.0
+     "point": 58
     }
    },
-   "prolite": {
-    "formula": "weekly $ = weekly card credits x $ per credit",
-    "inputs": {
-     "doubling": {
-      "date": "2026-10-29T16:56:07Z",
-      "point": 2.0,
-      "source": "Tibo (@thsottiaux, OpenAI) on X, 2026-10-29 16:56:07 UTC, https://x.com/thsottiaux/status/2115850175868727621: usage limits doubled for the Pro 100/200/500 tiers and Business Premium, effective that day, no end date given; Plus is not named. Meter: 6% -> 3% between 2026-10-29 04:02 and 10-30 00:24 UTC on the window resetting 2026-11-04T06:42Z with no spend between."
-     },
-     "usd_per_credit": {
-      "point": 0.04,
-      "source": "findings.json rate_card.usd_per_credit"
-     },
-     "weekly_credits": {
-      "interval": [
-       15600.0,
-       18400.0
-      ],
-      "point": 16800.0,
-      "source": "2 x findings.json codex.pro_lite.weekly",
-      "unit": "card_credits"
-     }
+   "chatgpt_pro100": {
+    "allowance": "measured",
+    "factor": {
+     "interval": [
+      27.113,
+      31.979
+     ],
+     "point": 29.198
     },
-    "interval": [
-     27.113,
-     31.979
-    ],
-    "lanes": [
-     "astra",
-     "luna",
-     "sol",
-     "terra"
+    "maker": "openai",
+    "models": [
+     "gpt-astra@6.3",
+     "gpt-luna@6",
+     "gpt-sol@6.2",
+     "gpt-terra@6.1"
     ],
     "monthly_api_usd": {
      "interval": [
@@ -2133,72 +4382,888 @@ code { font-size: 0.92em; overflow-wrap: anywhere; }
      ],
      "point": 2919.84
     },
-    "note": "now: 2 x the measured week, since the 2026-10-29 doubling; not re-measured yet",
-    "plan": "Codex Pro Lite",
-    "plan_id": "prolite",
-    "point": 29.198,
+    "plan": "ChatGPT Pro 100",
+    "plan_id": "chatgpt_pro100",
     "price_usd_month": 100,
-    "source": "2 x findings.json codex.pro_lite.weekly; findings.json rate_card.usd_per_credit; published monthly plan price, read 2026-10-31",
-    "status": "measured",
+    "reference_model": "gpt-astra@6.3",
+    "source": "kit: about 16,800 credits/week (7,800-9,200 doubled 2026-10-29) x $0.04; the doubling has no announced end",
     "weekly_api_usd": {
      "interval": [
-      624.0,
-      736.0
+      624,
+      736
      ],
-     "point": 672.0
+     "point": 672
     }
    },
-   "prolite_before": {
-    "formula": "weekly $ = weekly card credits x $ per credit",
-    "inputs": {
-     "usd_per_credit": {
-      "point": 0.04,
-      "source": "findings.json rate_card.usd_per_credit"
-     },
-     "weekly_credits": {
-      "interval": [
-       7800,
-       9200
-      ],
-      "point": 8400,
-      "source": "findings.json codex.pro_lite.weekly",
-      "unit": "card_credits"
-     }
+   "chatgpt_pro200": {
+    "allowance": "independent",
+    "factor": {
+     "interval": [
+      null,
+      null
+     ],
+     "point": 23.789
     },
-    "interval": [
-     13.556,
-     15.99
-    ],
-    "lanes": [
-     "astra",
-     "luna",
-     "sol",
-     "terra"
+    "maker": "openai",
+    "models": [
+     "gpt-astra@6.3",
+     "gpt-luna@6",
+     "gpt-sol@6.2",
+     "gpt-terra@6.1"
     ],
     "monthly_api_usd": {
      "interval": [
-      1355.64,
-      1598.96
+      null,
+      null
      ],
-     "point": 1459.92
+     "point": 4757.77
     },
-    "note": "before the 2026-10-29 doubling",
-    "plan": "Codex Pro Lite",
-    "plan_id": "prolite_before",
-    "point": 14.599,
-    "price_usd_month": 100,
-    "source": "findings.json codex.pro_lite.weekly; findings.json rate_card.usd_per_credit; published monthly plan price, read 2026-10-31",
-    "status": "measured",
+    "plan": "ChatGPT Pro 200",
+    "plan_id": "chatgpt_pro200",
+    "price_usd_month": 200,
+    "reference_model": "gpt-astra@6.3",
+    "source": "Wokey, 14 accounts, week to 2026-12-07; no interval published",
     "weekly_api_usd": {
      "interval": [
-      312.0,
-      368.0
+      null,
+      null
      ],
-     "point": 336.0
+     "point": 1095
+    }
+   },
+   "claude_max": {
+    "allowance": "measured",
+    "factor": {
+     "interval": [
+      34.108,
+      65.609
+     ],
+     "point": 62.568
+    },
+    "maker": "anthropic",
+    "models": [
+     "fable@5.2",
+     "haiku@5.5",
+     "opus@5.5",
+     "sonnet@5.5"
+    ],
+    "monthly_api_usd": {
+     "interval": [
+      3410.82,
+      6560.95
+     ],
+     "point": 6256.8
+    },
+    "plan": "Claude Max",
+    "plan_id": "claude_max",
+    "price_usd_month": 100,
+    "reference_model": "opus@5.5",
+    "source": "kit turn-meter, 2026-11-14/15, one account, lower bound; low = Wokey $785 (10 accounts), which conflicts and is unresolved; Opus list",
+    "weekly_api_usd": {
+     "interval": [
+      785,
+      1510
+     ],
+     "point": 1440
+    }
+   },
+   "claude_pro": {
+    "allowance": "independent",
+    "factor": {
+     "interval": [
+      34.108,
+      38.236
+     ],
+     "point": 36.932
+    },
+    "maker": "anthropic",
+    "models": [
+     "fable@5.2",
+     "haiku@5.5",
+     "opus@5.5",
+     "sonnet@5.5"
+    ],
+    "monthly_api_usd": {
+     "interval": [
+      682.16,
+      764.72
+     ],
+     "point": 738.65
+    },
+    "plan": "Claude Pro",
+    "plan_id": "claude_pro",
+    "price_usd_month": 20,
+    "reference_model": "opus@5.5",
+    "source": "Wokey claude-usage-limits, week 2026-11-30 to 12-07, 138 accounts; Opus list",
+    "weekly_api_usd": {
+     "interval": [
+      157,
+      176
+     ],
+     "point": 170
+    }
+   },
+   "claude_ultra": {
+    "allowance": "independent",
+    "factor": {
+     "interval": [
+      31.023,
+      65.175
+     ],
+     "point": 34.543
+    },
+    "maker": "anthropic",
+    "models": [
+     "fable@5.2",
+     "haiku@5.5",
+     "opus@5.5",
+     "sonnet@5.5"
+    ],
+    "monthly_api_usd": {
+     "interval": [
+      6204.66,
+      13035.0
+     ],
+     "point": 6908.55
+    },
+    "plan": "Claude Ultra",
+    "plan_id": "claude_ultra",
+    "price_usd_month": 200,
+    "reference_model": "opus@5.5",
+    "source": "Wokey $1,590 (115 accounts, middle half $1,428-$1,721); kit measured $1,525-3,000 on Max 20x, Oct-Nov 2026; Opus list",
+    "weekly_api_usd": {
+     "interval": [
+      1428,
+      3000
+     ],
+     "point": 1590
+    }
+   },
+   "google_pro": {
+    "allowance": "measured",
+    "factor": {
+     "interval": [
+      23.692,
+      26.3
+     ],
+     "point": 26.083
+    },
+    "maker": "google",
+    "models": [
+     "gemini-carbon@4",
+     "gemini-hydrogen@4",
+     "gemini-neon@4"
+    ],
+    "monthly_api_usd": {
+     "interval": [
+      473.6,
+      525.75
+     ],
+     "point": 521.4
+    },
+    "plan": "Google AI Pro",
+    "plan_id": "google_pro",
+    "price_usd_month": 19.99,
+    "reference_model": "gemini-neon@4",
+    "source": "kit agy 1.5.29 runs 2026-12-12, cache reads counted, Neon and Hydrogen both $120; Wokey $121 (23 accounts) and $109 on Hydrogen; Neon/Hydrogen list",
+    "weekly_api_usd": {
+     "interval": [
+      109,
+      121
+     ],
+     "point": 120
+    }
+   },
+   "google_pro_discount": {
+    "allowance": "measured",
+    "factor": {
+     "interval": [
+      91.078,
+      101.105
+     ],
+     "point": 100.269
+    },
+    "maker": "google",
+    "models": [
+     "gemini-carbon@4",
+     "gemini-hydrogen@4",
+     "gemini-neon@4"
+    ],
+    "monthly_api_usd": {
+     "interval": [
+      473.6,
+      525.75
+     ],
+     "point": 521.4
+    },
+    "plan": "Google AI Pro, discounted",
+    "plan_id": "google_pro_discount",
+    "price_usd_month": 5.2,
+    "reference_model": "gemini-neon@4",
+    "source": "same allowance as google_pro; the price is a regional student offer (about $5 a month where offered)",
+    "weekly_api_usd": {
+     "interval": [
+      109,
+      121
+     ],
+     "point": 120
+    }
+   },
+   "google_ultra20": {
+    "allowance": "independent",
+    "factor": {
+     "interval": [
+      null,
+      null
+     ],
+     "point": 47.58
+    },
+    "maker": "google",
+    "models": [
+     "gemini-carbon@4",
+     "gemini-hydrogen@4",
+     "gemini-neon@4"
+    ],
+    "monthly_api_usd": {
+     "interval": [
+      null,
+      null
+     ],
+     "point": 9515.55
+    },
+    "plan": "Google AI Ultra 20x",
+    "plan_id": "google_ultra20",
+    "price_usd_month": 199.99,
+    "reference_model": "gemini-neon@4",
+    "source": "Wokey, 33 accounts, 2026-12-01 to 12-05; no interval published",
+    "weekly_api_usd": {
+     "interval": [
+      null,
+      null
+     ],
+     "point": 2190
     }
    }
   },
   "generated_by": "tools/make-aa-cli-rate.py",
+  "model_factors": {
+   "fable@5.2": {
+    "claude_max": {
+     "capped": true,
+     "factor": {
+      "interval": [
+       10.341,
+       10.428
+      ],
+      "point": 10.428,
+      "status": "measured"
+     },
+     "weekly_api_usd": {
+      "interval": [
+       237.99,
+       240.0
+      ],
+      "point": 240.0
+     }
+    },
+    "claude_pro": {
+     "capped": true,
+     "factor": {
+      "interval": [
+       6.155,
+       6.155
+      ],
+      "point": 6.155,
+      "status": "measured"
+     },
+     "weekly_api_usd": {
+      "interval": [
+       28.33,
+       28.33
+      ],
+      "point": 28.33
+     }
+    },
+    "claude_ultra": {
+     "capped": true,
+     "factor": {
+      "interval": [
+       5.757,
+       5.757
+      ],
+      "point": 5.757,
+      "status": "measured"
+     },
+     "weekly_api_usd": {
+      "interval": [
+       265.0,
+       265.0
+      ],
+      "point": 265.0
+     }
+    }
+   },
+   "gemini-carbon@4": {
+    "google_pro": {
+     "capped": false,
+     "factor": {
+      "interval": [
+       7.897,
+       8.767
+      ],
+      "point": 8.694,
+      "status": "measured"
+     },
+     "weekly_api_usd": {
+      "interval": [
+       36.33,
+       40.33
+      ],
+      "point": 40.0
+     }
+    },
+    "google_pro_discount": {
+     "capped": false,
+     "factor": {
+      "interval": [
+       30.359,
+       33.702
+      ],
+      "point": 33.423,
+      "status": "measured"
+     },
+     "weekly_api_usd": {
+      "interval": [
+       36.33,
+       40.33
+      ],
+      "point": 40.0
+     }
+    },
+    "google_ultra20": {
+     "capped": false,
+     "factor": {
+      "interval": [
+       null,
+       null
+      ],
+      "point": 15.86,
+      "status": "measured"
+     },
+     "weekly_api_usd": {
+      "interval": [
+       null,
+       null
+      ],
+      "point": 730.0
+     }
+    }
+   },
+   "gemini-hydrogen@4": {
+    "google_pro": {
+     "capped": false,
+     "factor": {
+      "interval": [
+       23.692,
+       26.3
+      ],
+      "point": 26.083,
+      "status": "measured"
+     },
+     "weekly_api_usd": {
+      "interval": [
+       109.0,
+       121.0
+      ],
+      "point": 120.0
+     }
+    },
+    "google_pro_discount": {
+     "capped": false,
+     "factor": {
+      "interval": [
+       91.078,
+       101.105
+      ],
+      "point": 100.269,
+      "status": "measured"
+     },
+     "weekly_api_usd": {
+      "interval": [
+       109.0,
+       121.0
+      ],
+      "point": 120.0
+     }
+    },
+    "google_ultra20": {
+     "capped": false,
+     "factor": {
+      "interval": [
+       null,
+       null
+      ],
+      "point": 47.58,
+      "status": "measured"
+     },
+     "weekly_api_usd": {
+      "interval": [
+       null,
+       null
+      ],
+      "point": 2190.0
+     }
+    }
+   },
+   "gemini-neon@4": {
+    "google_pro": {
+     "capped": false,
+     "factor": {
+      "interval": [
+       23.692,
+       26.3
+      ],
+      "point": 26.083,
+      "status": "measured"
+     },
+     "weekly_api_usd": {
+      "interval": [
+       109.0,
+       121.0
+      ],
+      "point": 120.0
+     }
+    },
+    "google_pro_discount": {
+     "capped": false,
+     "factor": {
+      "interval": [
+       91.078,
+       101.105
+      ],
+      "point": 100.269,
+      "status": "measured"
+     },
+     "weekly_api_usd": {
+      "interval": [
+       109.0,
+       121.0
+      ],
+      "point": 120.0
+     }
+    },
+    "google_ultra20": {
+     "capped": false,
+     "factor": {
+      "interval": [
+       null,
+       null
+      ],
+      "point": 47.58,
+      "status": "measured"
+     },
+     "weekly_api_usd": {
+      "interval": [
+       null,
+       null
+      ],
+      "point": 2190.0
+     }
+    }
+   },
+   "gpt-astra@6.3": {
+    "chatgpt_plus": {
+     "capped": false,
+     "factor": {
+      "interval": [
+       11.514,
+       14.556
+      ],
+      "point": 12.601,
+      "status": "measured"
+     },
+     "weekly_api_usd": {
+      "interval": [
+       53.0,
+       67.0
+      ],
+      "point": 58.0
+     }
+    },
+    "chatgpt_pro100": {
+     "capped": false,
+     "factor": {
+      "interval": [
+       27.113,
+       31.979
+      ],
+      "point": 29.198,
+      "status": "measured"
+     },
+     "weekly_api_usd": {
+      "interval": [
+       624.0,
+       736.0
+      ],
+      "point": 672.0
+     }
+    },
+    "chatgpt_pro200": {
+     "capped": false,
+     "factor": {
+      "interval": [
+       null,
+       null
+      ],
+      "point": 23.789,
+      "status": "measured"
+     },
+     "weekly_api_usd": {
+      "interval": [
+       null,
+       null
+      ],
+      "point": 1095.0
+     }
+    }
+   },
+   "gpt-luna@6": {
+    "chatgpt_plus": {
+     "capped": false,
+     "factor": {
+      "interval": [
+       11.514,
+       14.556
+      ],
+      "point": 12.601,
+      "status": "measured"
+     },
+     "weekly_api_usd": {
+      "interval": [
+       53.0,
+       67.0
+      ],
+      "point": 58.0
+     }
+    },
+    "chatgpt_pro100": {
+     "capped": false,
+     "factor": {
+      "interval": [
+       27.113,
+       31.979
+      ],
+      "point": 29.198,
+      "status": "measured"
+     },
+     "weekly_api_usd": {
+      "interval": [
+       624.0,
+       736.0
+      ],
+      "point": 672.0
+     }
+    },
+    "chatgpt_pro200": {
+     "capped": false,
+     "factor": {
+      "interval": [
+       null,
+       null
+      ],
+      "point": 23.789,
+      "status": "measured"
+     },
+     "weekly_api_usd": {
+      "interval": [
+       null,
+       null
+      ],
+      "point": 1095.0
+     }
+    }
+   },
+   "gpt-sol@6.2": {
+    "chatgpt_plus": {
+     "capped": false,
+     "factor": {
+      "interval": [
+       11.514,
+       14.556
+      ],
+      "point": 12.601,
+      "status": "measured"
+     },
+     "weekly_api_usd": {
+      "interval": [
+       53.0,
+       67.0
+      ],
+      "point": 58.0
+     }
+    },
+    "chatgpt_pro100": {
+     "capped": false,
+     "factor": {
+      "interval": [
+       27.113,
+       31.979
+      ],
+      "point": 29.198,
+      "status": "measured"
+     },
+     "weekly_api_usd": {
+      "interval": [
+       624.0,
+       736.0
+      ],
+      "point": 672.0
+     }
+    },
+    "chatgpt_pro200": {
+     "capped": false,
+     "factor": {
+      "interval": [
+       null,
+       null
+      ],
+      "point": 23.789,
+      "status": "measured"
+     },
+     "weekly_api_usd": {
+      "interval": [
+       null,
+       null
+      ],
+      "point": 1095.0
+     }
+    }
+   },
+   "gpt-terra@6.1": {
+    "chatgpt_plus": {
+     "capped": false,
+     "factor": {
+      "interval": [
+       11.514,
+       14.556
+      ],
+      "point": 12.601,
+      "status": "measured"
+     },
+     "weekly_api_usd": {
+      "interval": [
+       53.0,
+       67.0
+      ],
+      "point": 58.0
+     }
+    },
+    "chatgpt_pro100": {
+     "capped": false,
+     "factor": {
+      "interval": [
+       27.113,
+       31.979
+      ],
+      "point": 29.198,
+      "status": "measured"
+     },
+     "weekly_api_usd": {
+      "interval": [
+       624.0,
+       736.0
+      ],
+      "point": 672.0
+     }
+    },
+    "chatgpt_pro200": {
+     "capped": false,
+     "factor": {
+      "interval": [
+       null,
+       null
+      ],
+      "point": 23.789,
+      "status": "measured"
+     },
+     "weekly_api_usd": {
+      "interval": [
+       null,
+       null
+      ],
+      "point": 1095.0
+     }
+    }
+   },
+   "haiku@5.5": {
+    "claude_max": {
+     "capped": false,
+     "factor": {
+      "interval": [
+       6.094,
+       null
+      ],
+      "point": 24.372,
+      "status": "pending"
+     },
+     "weekly_api_usd": {
+      "interval": [
+       140.25,
+       null
+      ],
+      "point": 560.93
+     }
+    },
+    "claude_pro": {
+     "capped": false,
+     "factor": {
+      "interval": [
+       6.094,
+       null
+      ],
+      "point": 14.386,
+      "status": "pending"
+     },
+     "weekly_api_usd": {
+      "interval": [
+       28.05,
+       null
+      ],
+      "point": 66.22
+     }
+    },
+    "claude_ultra": {
+     "capped": false,
+     "factor": {
+      "interval": [
+       5.543,
+       null
+      ],
+      "point": 13.456,
+      "status": "pending"
+     },
+     "weekly_api_usd": {
+      "interval": [
+       255.14,
+       null
+      ],
+      "point": 619.36
+     }
+    }
+   },
+   "opus@5.5": {
+    "claude_max": {
+     "capped": false,
+     "factor": {
+      "interval": [
+       34.108,
+       65.609
+      ],
+      "point": 62.568,
+      "status": "measured"
+     },
+     "weekly_api_usd": {
+      "interval": [
+       785.0,
+       1510.0
+      ],
+      "point": 1440.0
+     }
+    },
+    "claude_pro": {
+     "capped": false,
+     "factor": {
+      "interval": [
+       34.108,
+       38.236
+      ],
+      "point": 36.932,
+      "status": "measured"
+     },
+     "weekly_api_usd": {
+      "interval": [
+       157.0,
+       176.0
+      ],
+      "point": 170.0
+     }
+    },
+    "claude_ultra": {
+     "capped": false,
+     "factor": {
+      "interval": [
+       31.023,
+       65.175
+      ],
+      "point": 34.543,
+      "status": "measured"
+     },
+     "weekly_api_usd": {
+      "interval": [
+       1428.0,
+       3000.0
+      ],
+      "point": 1590.0
+     }
+    }
+   },
+   "sonnet@5.5": {
+    "claude_max": {
+     "capped": false,
+     "factor": {
+      "interval": [
+       22.853,
+       43.958
+      ],
+      "point": 41.921,
+      "status": "measured"
+     },
+     "weekly_api_usd": {
+      "interval": [
+       525.95,
+       1011.7
+      ],
+      "point": 964.8
+     }
+    },
+    "claude_pro": {
+     "capped": false,
+     "factor": {
+      "interval": [
+       22.853,
+       25.618
+      ],
+      "point": 24.745,
+      "status": "measured"
+     },
+     "weekly_api_usd": {
+      "interval": [
+       105.19,
+       117.92
+      ],
+      "point": 113.9
+     }
+    },
+    "claude_ultra": {
+     "capped": false,
+     "factor": {
+      "interval": [
+       20.786,
+       43.667
+      ],
+      "point": 23.144,
+      "status": "measured"
+     },
+     "weekly_api_usd": {
+      "interval": [
+       956.76,
+       2010.0
+      ],
+      "point": 1065.3
+     }
+    }
+   }
+  },
   "weeks_per_month": 4.345
  }
 }
@@ -2209,8 +5274,8 @@ code { font-size: 0.92em; overflow-wrap: anywhere; }
   var D = JSON.parse(document.getElementById("data").textContent);
   var NS = "http://www.w3.org/2000/svg";
   var ORDER = ["low", "medium", "high", "xhigh", "max"];
-  var CODEX_LABEL = { prolite: "Pro Lite now", prolite_before: "Pro Lite before Oct 29", plus: "Plus" };
-  var FACTOR_ORDER = ["max20x_sonnet", "max20x_opus", "max20x_haiku", "max20x_fable", "prolite", "prolite_before", "plus", "ai_pro"];
+  var PLAN_LABEL = { claude_pro: "Claude Pro", claude_max: "Claude Max", claude_ultra: "Claude Ultra", chatgpt_plus: "ChatGPT Plus", chatgpt_pro100: "ChatGPT Pro 5x", chatgpt_pro200: "ChatGPT Pro 20x", google_pro: "Google AI Pro", google_pro_discount: "Google AI Pro, discounted", google_ultra20: "Google AI Ultra 20x" };
+  var PLAN_ORDER = ["claude_pro", "claude_max", "claude_ultra", "chatgpt_plus", "chatgpt_pro100", "chatgpt_pro200", "google_pro", "google_pro_discount", "google_ultra20"];
   var FONT = getComputedStyle(document.documentElement).getPropertyValue("--font-body").trim() || "sans-serif";
   var ctx = document.createElement("canvas").getContext("2d");
 
@@ -2252,26 +5317,15 @@ code { font-size: 0.92em; overflow-wrap: anywhere; }
   }
   function fx(v) { return v.toFixed(1) + "×"; }
   function fmt1(v) { return v === null || v === undefined ? "n/a" : v.toFixed(1); }
-  function factorText(f) { return (f.status === "lower_bound" ? ">= " : "") + fx(f.point); }
   function notNull(v) { return v !== null && v !== undefined; }
-  function name(lane) { return (D.models[lane] || {}).name || lane; }
-  function maker(lane) { return (D.models[lane] || {}).maker || "anthropic"; }
+  function name(model) { return (D.models[model] || {}).name || model; }
+  function maker(model) { return (D.models[model] || {}).maker || "anthropic"; }
   function factor(key) { return D.subsidy.factors[key]; }
-  function planKey(row, codex) {
-    var m = D.models[row.lane];
-    return m.maker === "openai" ? codex : m.plans[0];
+  function plan(row, sel) {
+    var v = row.plan_usd ? row.plan_usd[sel] : null;
+    return v ? { key: sel, v: v, f: v.factor } : null;
   }
-  function plan(row, codex) {
-    if (!row.plan_usd) return null;
-    var key = planKey(row, codex);
-    return { key: key, v: row.plan_usd[key], f: factor(key) };
-  }
-  function planName(key) {
-    var f = factor(key);
-    if (f.plan_id === "max20x") return "Max 20x";
-    if (key in CODEX_LABEL) return "Codex " + CODEX_LABEL[key];
-    return f.plan;
-  }
+  function planName(key) { return PLAN_LABEL[key] || key; }
   function planRange(p) {
     var lo = p.v.low, hi = p.v.high;
     if (!notNull(hi)) return "n/a";
@@ -2356,6 +5410,7 @@ code { font-size: 0.92em; overflow-wrap: anywhere; }
     var twoLine = items.map(function (d) { return Math.max(textW(d.label, fs, 500), d.sub ? textW(d.sub, fs) : 0); });
     var angled = maxOf(twoLine) + 6 > band;
     var flat = items.map(function (d) { return d.sub ? d.label + " · " + d.sub : d.label; });
+    if (angled && W < 700) return scoreBarsH(wrap, items, opts, flat);
     var A = 40 * Math.PI / 180;
     var bottom = angled
       ? Math.ceil(maxOf(flat.map(function (s) { return textW(s, fs); })) * Math.sin(A) + fs + 14)
@@ -2376,9 +5431,9 @@ code { font-size: 0.92em; overflow-wrap: anywhere; }
     items.forEach(function (d, i) {
       var cx = m.l + band * i + band / 2;
       var top = y(d.value);
-      var bar = S("path", { d: barPath(cx - barW / 2, top, barW, m.t + plotH - top, 4), "class": "bar f-" + maker(d.lane), tabindex: 0,
+      var bar = S("path", { d: barPath(cx - barW / 2, top, barW, m.t + plotH - top, 4), "class": "bar f-" + maker(d.model), tabindex: 0,
         "aria-label": flat[i] + ": " + d.value }, svg);
-      T(svg, cx, top - 6, String(d.value), "t-ink", { "text-anchor": "middle", "font-size": fs, "font-weight": 600 });
+      if (band >= 18) T(svg, cx, top - 6, String(d.value), "t-ink", { "text-anchor": "middle", "font-size": fs, "font-weight": 600 });
       var base = m.t + plotH;
       if (angled) {
         T(svg, cx + 3, base + 14, flat[i], "t-2", { "text-anchor": "end", "font-size": fs,
@@ -2390,9 +5445,28 @@ code { font-size: 0.92em; overflow-wrap: anywhere; }
       hover(wrap, bar, d.tip);
     });
   }
+  /* Narrow screens: one horizontal bar per row, label on the left, value at the bar's end. */
+  function scoreBarsH(wrap, items, opts, flat) {
+    var W = Math.max(300, wrap.clientWidth);
+    var fs = 12, rowH = 22, m = { t: 6, r: 30, b: 6 };
+    var labelW = Math.min(Math.ceil(maxOf(flat.map(function (s) { return textW(s, fs); }))) + 8, Math.floor(W * 0.55));
+    var plotW = W - labelW - m.r;
+    var Hh = m.t + rowH * items.length + m.b;
+    var svg = start(wrap, W, Hh);
+    svg.setAttribute("aria-label", opts.title);
+    var vmax = maxOf(items.map(function (d) { return d.value; }));
+    items.forEach(function (d, i) {
+      var yTop = m.t + rowH * i, bh = rowH - 7, len = Math.max(2, d.value / vmax * plotW);
+      T(svg, labelW - 8, yTop + bh / 2 + 4, flat[i], "t-2", { "text-anchor": "end", "font-size": fs });
+      var bar = S("rect", { x: labelW, y: yTop, width: len, height: bh, rx: 3, "class": "bar f-" + maker(d.model), tabindex: 0,
+        "aria-label": flat[i] + ": " + d.value }, svg);
+      T(svg, labelW + len + 5, yTop + bh / 2 + 4, String(d.value), "t-ink", { "font-size": fs, "font-weight": 600 });
+      hover(wrap, bar, d.tip);
+    });
+  }
   function scoreTip(row, indexLabel) {
-    var lines = [indexLabel + ": " + row.score, name(row.lane) + " · " + row.effort];
-    var h = (D.models[row.lane] || {}).harness;
+    var lines = [indexLabel + ": " + row.score, name(row.model) + " · " + row.effort];
+    var h = row.harness;
     if (h) lines.push("Harness: " + h);
     if (row.api_usd !== null) lines.push("API cost per task: " + usd(row.api_usd));
     lines.push("Read " + row.date);
@@ -2400,25 +5474,25 @@ code { font-size: 0.92em; overflow-wrap: anywhere; }
   }
   function sortScores(rows) {
     return rows.slice().sort(function (a, b) {
-      return b.score - a.score || ORDER.indexOf(b.effort) - ORDER.indexOf(a.effort) || name(a.lane).localeCompare(name(b.lane));
+      return b.score - a.score || ORDER.indexOf(b.effort) - ORDER.indexOf(a.effort) || name(a.model).localeCompare(name(b.model));
     });
   }
-  function drawCai2() {
-    var rows = sortScores(D.series.cai2);
-    scoreBars(document.getElementById("chart-cai2"), rows.map(function (r) {
-      return { lane: r.lane, value: r.score, label: name(r.lane), sub: r.effort,
-        tip: scoreTip(r, "Index").concat(r.tb4_pct !== null && r.tb4_pct !== undefined ? ["Terminal-Bench 4.0: " + r.tb4_pct + "%"] : []) };
-    }), { title: "Coding Agent Index v2.0 scores, high to low" });
+  function drawCai21() {
+    var rows = sortScores(D.series.cai21);
+    scoreBars(document.getElementById("chart-cai21"), rows.map(function (r) {
+      return { model: r.model, value: r.score, label: name(r.model), sub: r.effort,
+        tip: scoreTip(r, "Index").concat(r.tb_pct !== null && r.tb_pct !== undefined ? ["Terminal-Bench 4.1: " + r.tb_pct + "%"] : []) };
+    }), { title: D.indexes.cai21.label + " scores, high to low" });
   }
-  function drawIi5() {
+  function drawIi() {
     var effort = radio("ii-effort");
-    var rows = sortScores(D.series.ii5.filter(function (r) { return r.effort === effort; }));
-    scoreBars(document.getElementById("chart-ii5"), rows.map(function (r) {
-      return { lane: r.lane, value: r.score, label: name(r.lane), sub: null, tip: scoreTip(r, "Score") };
-    }), { title: "Intelligence Index v5.0 scores at " + effort + " effort, high to low" });
+    var rows = sortScores(D.series.ii.filter(function (r) { return r.effort === effort; }));
+    scoreBars(document.getElementById("chart-ii"), rows.map(function (r) {
+      return { model: r.model, value: r.score, label: name(r.model), sub: null, tip: scoreTip(r, "Score") };
+    }), { title: D.indexes.ii.label + " scores at " + effort + " effort, high to low" });
     var lanes = {};
-    D.series.ii5.forEach(function (r) { lanes[r.lane] = true; });
-    var missing = Object.keys(lanes).filter(function (l) { return !rows.some(function (r) { return r.lane === l; }); });
+    D.series.ii.forEach(function (r) { lanes[r.model] = true; });
+    var missing = Object.keys(lanes).filter(function (l) { return !rows.some(function (r) { return r.model === l; }); });
     document.getElementById("ii-note").textContent = missing.length
       ? "Not listed at " + effort + ": " + missing.map(name).join(", ") + "."
       : "All " + rows.length + " models are listed at " + effort + ".";
@@ -2432,11 +5506,11 @@ code { font-size: 0.92em; overflow-wrap: anywhere; }
   }
   function drawScatter() {
     var wrap = document.getElementById("chart-scatter");
-    var index = radio("sc-index"), basis = radio("sc-basis"), codex = radio("sc-codex");
-    document.getElementById("sc-codex").disabled = basis !== "plan";
-    var rows = D.series[index].filter(function (r) { return r.api_usd !== null; });
+    var index = radio("sc-index"), basis = radio("sc-basis"), sel = radio("sc-plan");
+    document.getElementById("sc-plan").disabled = basis !== "plan";
+    var rows = D.series[index].filter(function (r) { return r.api_usd !== null && (basis === "api" || plan(r, sel) !== null); });
     var pts = rows.map(function (r) {
-      var p = plan(r, codex);
+      var p = plan(r, sel);
       return { r: r, p: p, x: basis === "api" ? r.api_usd : p.v.point, y: r.score };
     });
     var W = Math.max(320, wrap.parentNode.clientWidth);
@@ -2487,52 +5561,54 @@ code { font-size: 0.92em; overflow-wrap: anywhere; }
     T(svg, 12, m.t + ph / 2, iLabel, "t-2", { "text-anchor": "middle", "font-size": fs, transform: "rotate(-90 12 " + (m.t + ph / 2) + ")" });
 
     var byLane = {};
-    pts.forEach(function (d) { (byLane[d.r.lane] = byLane[d.r.lane] || []).push(d); });
+    pts.forEach(function (d) { (byLane[d.r.model] = byLane[d.r.model] || []).push(d); });
     var lanes = Object.keys(byLane).sort();
-    lanes.forEach(function (lane) {
-      var list = byLane[lane].sort(function (a, b) { return ORDER.indexOf(a.r.effort) - ORDER.indexOf(b.r.effort); });
+    lanes.forEach(function (model) {
+      var list = byLane[model].sort(function (a, b) { return ORDER.indexOf(a.r.effort) - ORDER.indexOf(b.r.effort); });
       if (list.length > 1) {
         S("path", { d: list.map(function (d, i) { return (i ? "L" : "M") + X(d.x).toFixed(1) + "," + Y(d.y).toFixed(1); }).join(""),
-          "class": "effort-line s-" + maker(lane) }, svg);
+          "class": "effort-line s-" + maker(model) }, svg);
       }
     });
     var obstacles = [];
     var topPoint = {};
     pts.forEach(function (d) {
-      var t = topPoint[d.r.lane];
-      if (!t || ORDER.indexOf(d.r.effort) > ORDER.indexOf(t.r.effort)) topPoint[d.r.lane] = d;
+      var t = topPoint[d.r.model];
+      if (!t || ORDER.indexOf(d.r.effort) > ORDER.indexOf(t.r.effort)) topPoint[d.r.model] = d;
     });
     pts.forEach(function (d) {
       var cx = X(d.x), cy = Y(d.y);
       obstacles.push({ x1: cx - 5, y1: cy - 5, x2: cx + 5, y2: cy + 5 });
-      if (basis === "plan" && d.p.f.status === "lower_bound" && topPoint[d.r.lane] === d) {
+      if (basis === "plan" && d.p.f.status === "lower_bound" && topPoint[d.r.model] === d) {
         S("path", { d: "M" + (cx - 6) + "," + cy + "H" + (cx - 18) + "M" + (cx - 14) + "," + (cy - 3.5) + "L" + (cx - 18) + "," + cy + "L" + (cx - 14) + "," + (cy + 3.5),
-          "class": "whisker s-" + maker(d.r.lane) }, svg);
+          "class": "whisker s-" + maker(d.r.model) }, svg);
       }
     });
     if (showZone) obstacles.push(zl);
     var pending = false;
     pts.forEach(function (d) {
       var cx = X(d.x), cy = Y(d.y);
-      S("circle", { cx: cx, cy: cy, r: 4.5, "class": "ring f-" + maker(d.r.lane) }, svg);
+      S("circle", { cx: cx, cy: cy, r: 4.5, "class": "ring f-" + maker(d.r.model) }, svg);
     });
     pts.forEach(function (d) {
       var cx = X(d.x), cy = Y(d.y);
       var hit = S("circle", { cx: cx, cy: cy, r: 12, "class": "hit", tabindex: 0,
-        "aria-label": name(d.r.lane) + " " + d.r.effort + ": score " + d.y + ", " + usd(d.x) + " a task" }, svg);
-      var lines = [iLabel + ": " + d.y, name(d.r.lane) + " · " + d.r.effort, "API: " + usd(d.r.api_usd) + " a task"];
-      var pl = "Plan (" + planName(d.p.key) + "): " + usd(d.p.v.point);
-      if (d.p.f.status === "lower_bound") pl = "Plan (" + planName(d.p.key) + "): at most " + usd(d.p.v.point);
-      lines.push(pl, "Plan range: " + planRange(d.p));
-      if (d.p.f.status === "pending") lines.push("Weekly weight pending");
+        "aria-label": name(d.r.model) + " " + d.r.effort + ": score " + d.y + ", " + usd(d.x) + " a task" }, svg);
+      var lines = [iLabel + ": " + d.y, name(d.r.model) + " · " + d.r.effort, "API: " + usd(d.r.api_usd) + " a task"];
+      if (d.p) {
+        var pl = "Plan (" + planName(d.p.key) + "): " + usd(d.p.v.point);
+        if (d.p.f.status === "lower_bound") pl = "Plan (" + planName(d.p.key) + "): at most " + usd(d.p.v.point);
+        lines.push(pl, "Plan range: " + planRange(d.p));
+        if (d.p.f.status === "pending") lines.push("Weekly weight pending");
+      }
       hover(wrap, hit, lines);
     });
     // One name label per model, at its highest effort.
     var placed = [];
-    lanes.forEach(function (lane) {
-      var top = topPoint[lane];
+    lanes.forEach(function (model) {
+      var top = topPoint[model];
       var cx = X(top.x), cy = Y(top.y);
-      var label = name(lane);
+      var label = name(model);
       if (basis === "plan" && top.p.f.status === "pending") { label += "*"; pending = true; }
       var w = textW(label, fs, 500), h = 12;
       var cands = [
@@ -2554,7 +5630,7 @@ code { font-size: 0.92em; overflow-wrap: anywhere; }
     var note = [];
     note.push(showZone ? "Shaded: cheaper than the middle point and scoring above it." : "");
     if (basis === "plan") {
-      note.push("Claude models on Max 20x. Codex models on " + CODEX_LABEL[codex] + ". Upper bounds carry an arrow: Gemini on Google AI Pro, and Opus on Max 20x at its calibration floor.");
+      note.push("Plan cost on " + PLAN_LABEL[sel] + ". Models without a column for this plan are not plotted. A whisker marks a lower-bound factor, so its plan cost is an upper bound.");
       if (pending) note.push("* Haiku's weekly weight is pending; its plan cost uses the 5-hour weight.");
     } else {
       note.push("Switch Cost to Plan rate to price each task out of a subscription.");
@@ -2568,21 +5644,22 @@ code { font-size: 0.92em; overflow-wrap: anywhere; }
     return { step: step, max: Math.ceil(vmax / step - 1e-9) * step };
   }
   function costRows(index, effort) {
-    var rows = index === "cai2" ? D.series.cai2 : D.series.ii5.filter(function (r) { return r.effort === effort; });
+    var rows = index === "cai21" ? D.series.cai21 : D.series.ii.filter(function (r) { return r.effort === effort; });
     return rows;
   }
   function drawCost() {
     var wrap = document.getElementById("chart-cost");
-    var index = radio("cb-index"), effort = radio("cb-effort"), codex = radio("cb-codex");
-    document.getElementById("cb-effort").disabled = index !== "ii5";
+    var index = radio("cb-index"), effort = radio("cb-effort"), sel = radio("cb-plan");
+    document.getElementById("cb-effort").disabled = index !== "ii";
     var all = costRows(index, effort);
-    var rows = all.filter(function (r) { return r.api_usd !== null; }).sort(function (a, b) {
-      return b.api_usd - a.api_usd || name(a.lane).localeCompare(name(b.lane));
+    var rows = all.filter(function (r) { return r.api_usd !== null && plan(r, sel) !== null; }).sort(function (a, b) {
+      return b.api_usd - a.api_usd || name(a.model).localeCompare(name(b.model));
     });
     var noCost = all.filter(function (r) { return r.api_usd === null; });
+    var noPlan = all.filter(function (r) { return r.api_usd !== null && plan(r, sel) === null; });
     var W = Math.max(340, wrap.parentNode.clientWidth);
     var fs = 11, rowH = 36, barH = 12;
-    var labelW = Math.ceil(maxOf(rows.map(function (r) { return textW(name(r.lane), fs, 500); }))) + 12;
+    var labelW = Math.ceil(maxOf(rows.map(function (r) { return textW(name(r.model), fs, 500); }))) + 12;
     var gap = 18, room = 50;
     var panelW = (W - labelW - gap) / 2;
     var scaleW = panelW - room;
@@ -2590,7 +5667,7 @@ code { font-size: 0.92em; overflow-wrap: anywhere; }
     var Hh = top + rows.length * rowH + 6;
     var svg = start(wrap, W, Hh);
     svg.setAttribute("aria-label", "Cost per task at API list price and at plan rate");
-    var plans = rows.map(function (r) { return plan(r, codex); });
+    var plans = rows.map(function (r) { return plan(r, sel); });
     var pmax = maxOf(plans.map(function (p) { return p.v.point; }));
     var highs = plans.map(function (p) { return p.v.high; }).filter(notNull);
     var axes = [
@@ -2628,17 +5705,18 @@ code { font-size: 0.92em; overflow-wrap: anywhere; }
       var yy = top + i * rowH;
       var cy = yy + rowH / 2;
       var hit = S("rect", { x: 0, y: yy, width: W, height: rowH, "class": "row-hit", tabindex: 0,
-        "aria-label": name(r.lane) + " " + r.effort + ": API " + usd(r.api_usd) + ", plan " + usd(p.v.point) }, svg);
-      T(svg, labelW - 10, cy - 1, name(r.lane), "t-ink", { "text-anchor": "end", "font-size": fs, "font-weight": 500 });
+        "aria-label": name(r.model) + " " + r.effort + ": API " + usd(r.api_usd) + ", plan " + usd(p.v.point) }, svg);
+      T(svg, labelW - 10, cy - 1, name(r.model), "t-ink", { "text-anchor": "end", "font-size": fs, "font-weight": 500 });
       T(svg, labelW - 10, cy + 12, r.effort, "t-muted", { "text-anchor": "end", "font-size": 10.5 });
       var wa = r.api_usd / axes[0].max * scaleW;
-      S("path", { d: hbar(x0[0], cy - barH / 2, wa, barH, 3), "class": "f-" + maker(r.lane) }, svg);
+      S("path", { d: hbar(x0[0], cy - barH / 2, wa, barH, 3), "class": "f-" + maker(r.model) }, svg);
       T(svg, x0[0] + wa + 5, cy + 4, usd(r.api_usd), "t-ink", { "font-size": fs });
       var sc = scaleW / axes[1].max;
       var wp = p.v.point * sc;
       var bound = p.f.status === "lower_bound";
-      S("path", { d: hbar(x0[1], cy - barH / 2, wp, barH, 3), "class": "f-" + maker(r.lane) + (bound ? " bound" : "") }, svg);
+      S("path", { d: hbar(x0[1], cy - barH / 2, wp, barH, 3), "class": "f-" + maker(r.model) + (bound ? " bound" : "") }, svg);
       var end = x0[1] + scaleW;
+      var wh = x0[1] + wp;
       if (notNull(p.v.high)) {
         var wl = x0[1] + (notNull(p.v.low) ? p.v.low * sc : 0);
         var wh = Math.min(end, x0[1] + p.v.high * sc);
@@ -2655,24 +5733,25 @@ code { font-size: 0.92em; overflow-wrap: anywhere; }
       T(svg, Math.max(x0[1] + wp, wh) + 5, cy + 4, lab, "t-ink", { "font-size": fs });
       hover(wrap, hit, [
         "Plan " + usd(p.v.point) + " · API " + usd(r.api_usd),
-        name(r.lane) + " · " + r.effort,
+        name(r.model) + " · " + r.effort,
         "Plan: " + planName(p.key) + ", factor " + fx(p.f.point),
         "Plan range: " + planRange(p)
       ], hit);
     });
-    var note = ["Claude models on Max 20x, each at its own weekly weight. Codex models on " + CODEX_LABEL[codex] + ". Gemini on Google AI Pro. Where ≤ marks an upper bound: Gemini, and Opus at its calibration floor."];
-    if (rows.some(function (r) { return factor(planKey(r, codex)).status === "pending"; })) note.push("* Haiku's weekly weight is pending, so its low end is pending.");
+    var note = ["Plan cost on " + PLAN_LABEL[sel] + ", each model at its own weekly weight. Where ≤ marks an upper bound."];
+    if (rows.some(function (r) { return plan(r, sel).f.status === "pending"; })) note.push("* Haiku's weekly weight is not measured, so its low end is pending.");
     if (clipped) note.push("An arrow means the range runs past the end of the axis; hover or open the table for its value.");
-    if (noCost.length) note.push("No published cost: " + noCost.map(function (r) { return name(r.lane) + " " + r.effort; }).join(", ") + ".");
+    if (noCost.length) note.push("No published cost: " + noCost.map(function (r) { return name(r.model) + " " + r.effort; }).join(", ") + ".");
+    if (noPlan.length) note.push("Not on this plan: " + noPlan.map(function (r) { return name(r.model); }).filter(function (v, i, a) { return a.indexOf(v) === i; }).join(", ") + ".");
     document.getElementById("cb-note").textContent = note.join(" ");
-    costTable(index, codex);
+    costTable(index, sel);
   }
   function hbar(x, y, w, h, r) {
     r = Math.max(0, Math.min(r, h / 2, w));
     return "M" + x + "," + y + "H" + (x + w - r) + "A" + r + "," + r + " 0 0 1 " + (x + w) + "," + (y + r) +
       "V" + (y + h - r) + "A" + r + "," + r + " 0 0 1 " + (x + w - r) + "," + (y + h) + "H" + x + "Z";
   }
-  function costTable(index, codex) {
+  function costTable(index, sel) {
     var table = document.getElementById("cb-table");
     table.textContent = "";
     var head = H("tr", null, null, H("thead", null, null, table));
@@ -2680,11 +5759,11 @@ code { font-size: 0.92em; overflow-wrap: anywhere; }
       .forEach(function (c) { H("th", c[1], c[0], head); });
     var body = H("tbody", null, null, table);
     D.series[index].slice().sort(function (a, b) {
-      return name(a.lane).localeCompare(name(b.lane)) || ORDER.indexOf(b.effort) - ORDER.indexOf(a.effort);
+      return name(a.model).localeCompare(name(b.model)) || ORDER.indexOf(b.effort) - ORDER.indexOf(a.effort);
     }).forEach(function (r) {
       var tr = H("tr", null, null, body);
-      var p = plan(r, codex);
-      H("td", null, name(r.lane), tr);
+      var p = plan(r, sel);
+      H("td", null, name(r.model), tr);
       H("td", null, r.effort, tr);
       H("td", "num", String(r.score), tr);
       H("td", "num", usd(r.api_usd), tr);
@@ -2695,11 +5774,18 @@ code { font-size: 0.92em; overflow-wrap: anywhere; }
   }
 
   /* ---------- subsidy table, summary, sources ---------- */
+  function ivText(iv) {
+    if (iv[0] === null && iv[1] === null) return "n/a";
+    if (iv[1] === null) return fmt1(iv[0]) + " or more";
+    if (iv[0] === null) return "up to " + fmt1(iv[1]);
+    return fmt1(iv[0]) + " to " + fmt1(iv[1]);
+  }
   function money(m) {
     var s = usd(m.point);
     var lo = m.interval[0], hi = m.interval[1];
     if (lo === null && hi === null) return s + " (n/a)";
     if (hi === null) return s + " (" + usd(lo) + " or more)";
+    if (lo === null) return s + " (up to " + usd(hi) + ")";
     if (lo === hi && lo === m.point) return s;
     return s + " (" + usd(lo) + " to " + usd(hi) + ")";
   }
@@ -2710,51 +5796,50 @@ code { font-size: 0.92em; overflow-wrap: anywhere; }
     [["Plan", ""], ["Price / month", "num"], ["API value / month", "num"], ["Factor", "num"], ["Interval", "num"], ["Source", ""]]
       .forEach(function (c) { H("th", c[1], c[0], head); });
     var body = H("tbody", null, null, table);
-    FACTOR_ORDER.filter(function (k) { return D.subsidy.factors[k]; }).forEach(function (key) {
+    PLAN_ORDER.filter(function (k) { return D.subsidy.factors[k]; }).forEach(function (key) {
       var f = factor(key);
       var tr = H("tr", null, null, body);
-      var td = H("td", "plan", null, tr);
-      var title = f.plan_id === "max20x" ? f.plan + ", " + name(f.lanes[0]) : f.plan;
-      td.appendChild(document.createTextNode(title));
-      if (f.status === "pending") H("span", "pill", "pending", td);
-      if (f.status === "lower_bound") H("span", "pill", "lower bound", td);
-      var day = D.subsidy.doubling.day;
-      var sub = key === "prolite" ? "now, since the " + day + " doubling" : key === "prolite_before" ? "before the " + day + " doubling" :
-        f.plan_id === "max20x" ? "weekly weight " + f.inputs.weight.point + (f.inputs.weight.window === "five_hour" ? " (5h)" : "") :
-        f.lanes.join(", ");
-      H("small", null, sub, td);
+      var td = H("td", "plan", f.plan, tr);
+      H("small", null, "allowance " + f.allowance + ", list $ of " + name(f.reference_model), td);
+      if (f.allowance === "independent") H("span", "pill", "third-party", td);
       var cells = [
         ["num", "Price / month", "$" + (f.price_usd_month % 1 ? f.price_usd_month.toFixed(2) : f.price_usd_month)],
         ["num", "API value / month", money(f.monthly_api_usd)],
-        ["num strong", "Factor", factorText(f)],
-        ["num", "Interval", f.interval[0] === null ? "n/a" : f.interval[1] === null ? fmt1(f.interval[0]) + " or more" : fmt1(f.interval[0]) + " to " + fmt1(f.interval[1])],
-        ["src", "Source", f.source.split("; ").filter(function (s) { return s.indexOf("published monthly") !== 0; }).join("; ")]
+        ["num strong", "Factor", fx(f.factor.point)],
+        ["num", "Interval", ivText(f.factor.interval)],
+        ["src", "Source", f.source]
       ];
       cells.forEach(function (c) { H("td", c[0], c[2], tr).setAttribute("data-label", c[1]); });
     });
-    document.getElementById("doubling-note").textContent = "Pro Lite doubling, per its source: " + D.subsidy.doubling.source;
   }
   function drawSummary() {
     var ul = document.getElementById("summary");
     ul.textContent = "";
     var f = D.subsidy.factors;
-    var son = f.max20x_sonnet, pl = f.prolite, plb = f.prolite_before, plus = f.plus;
-    if (son) H("li", null, "A Claude Max 20x month holds about " + usd(son.monthly_api_usd.point) + " of Sonnet at API list prices. That is " +
-      son.point.toFixed(1) + " times its $" + son.price_usd_month + " price (range " + fmt1(son.interval[0]) + " to " + fmt1(son.interval[1]) + ").", ul);
-    if (pl && plb && plus) H("li", null, "Codex Pro Lite now holds about " + usd(pl.monthly_api_usd.point) + " a month, " + pl.point.toFixed(1) +
-      " times its $" + pl.price_usd_month + " price. Before the " + D.subsidy.doubling.day + " doubling it was " + plb.point.toFixed(1) + " times. Plus is " + plus.point.toFixed(1) + " times.", ul);
+    var cm = f.claude_max, cp = f.chatgpt_pro100, cpl = f.chatgpt_plus;
+    if (cm) H("li", null, "A Claude Max month holds about " + usd(cm.monthly_api_usd.point) + " of Opus at API list prices: " +
+      cm.factor.point.toFixed(1) + " times its $" + cm.price_usd_month + " price (range " + fmt1(cm.factor.interval[0]) + " to " + fmt1(cm.factor.interval[1]) + ").", ul);
+    if (cp && cpl) H("li", null, "A ChatGPT Pro 5x month holds about " + usd(cp.monthly_api_usd.point) + " of list credits, " + cp.factor.point.toFixed(1) +
+      " times its $" + cp.price_usd_month + " price. A Plus month is " + cpl.factor.point.toFixed(1) + " times its $" + cpl.price_usd_month + ".", ul);
     function topOf(mk) {
-      return sortScores(D.series.cai2.filter(function (r) { return maker(r.lane) === mk && r.api_usd !== null; }))[0];
+      return sortScores(D.series.cai21.filter(function (r) { return maker(r.model) === mk && r.api_usd !== null; }))[0];
     }
     var a = topOf("anthropic"), o = topOf("openai");
     if (a && o) {
-      var pa = plan(a, "prolite"), po = plan(o, "prolite");
-      H("li", null, "On Coding Agent Index v2.0, " + name(a.lane) + " scores " + a.score + " at " + usd(a.api_usd) + " a task at API prices, or about " +
-        usd(pa.v.point) + " out of Max 20x. " + name(o.lane) + " scores " + o.score + " at " + usd(o.api_usd) + ", or about " + usd(po.v.point) + " out of Pro Lite.", ul);
+      var pa = plan(a, "claude_max"), po = plan(o, "chatgpt_pro100");
+      H("li", null, "On " + D.indexes.cai21.label + ", " + name(a.model) + " scores " + a.score + " at " + usd(a.api_usd) +
+        " a task at API prices, or about " + (pa ? usd(pa.v.point) : "n/a") + " out of Claude Max. " + name(o.model) + " scores " +
+        o.score + " at " + usd(o.api_usd) + ", or about " + (po ? usd(po.v.point) : "n/a") + " out of ChatGPT Pro 5x.", ul);
     }
+    var gp = f.google_pro, gd = f.google_pro_discount, g = topOf("google");
+    if (gp && gd) H("li", null, "A Google AI Pro month holds about " + usd(gp.monthly_api_usd.point) + " of Gemini 4 at API list prices: " +
+      gp.factor.point.toFixed(1) + " times its $" + gp.price_usd_month + " price, or " + gd.factor.point.toFixed(0) + " times on the student offer (about $" +
+      Number(gd.price_usd_month).toFixed(2) + ")." + (g ? " " + name(g.model) + " scores " + g.score + " at " + usd(g.api_usd) + " a task, about " +
+      (plan(g, "google_pro") ? usd(plan(g, "google_pro").v.point) : "n/a") + " out of Google AI Pro and " +
+      (plan(g, "google_pro_discount") ? usd(plan(g, "google_pro_discount").v.point) : "n/a") + " on the student offer." : ""), ul);
     H("li", null, "Plan rates assume you use the whole allowance every week.", ul);
     document.getElementById("meta-line").textContent = "Scores and API costs per task: Artificial Analysis, read " + D.as_of +
-      ". Plan allowances: the kit's own meter measurements.";
+      ". Plan allowances: kit measurements and third-party counts, each dated in the subsidy table.";
   }
   function drawSources() {
     var ul = document.getElementById("source-list");
@@ -2771,14 +5856,14 @@ code { font-size: 0.92em; overflow-wrap: anywhere; }
     });
   }
 
-  function drawCharts() { drawCai2(); drawIi5(); drawScatter(); drawCost(); }
+  function drawCharts() { drawCai21(); drawIi(); drawScatter(); drawCost(); }
   function drawAll() { drawSummary(); drawSubsidy(); drawSources(); drawCharts(); }
 
-  document.querySelectorAll('input[name="ii-effort"]').forEach(function (i) { i.addEventListener("change", drawIi5); });
-  ["sc-index", "sc-basis", "sc-codex"].forEach(function (n) {
+  document.querySelectorAll('input[name="ii-effort"]').forEach(function (i) { i.addEventListener("change", drawIi); });
+  ["sc-index", "sc-basis", "sc-plan"].forEach(function (n) {
     document.querySelectorAll('input[name="' + n + '"]').forEach(function (i) { i.addEventListener("change", drawScatter); });
   });
-  ["cb-index", "cb-effort", "cb-codex"].forEach(function (n) {
+  ["cb-index", "cb-effort", "cb-plan"].forEach(function (n) {
     document.querySelectorAll('input[name="' + n + '"]').forEach(function (i) { i.addEventListener("change", drawCost); });
   });
 
