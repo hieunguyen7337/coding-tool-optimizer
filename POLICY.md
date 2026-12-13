@@ -1,7 +1,7 @@
 # Coding Tool Optimizer: usage policy
 
-Coding Tool Optimizer version: 2026-12-12.4. Installed at `~/.claude/usage-optimizer/`. This file is shared by every machine.
-Claude Usage Optimizer version: 2026-12-12.4. (The kit's name until 2026-11-16.3; this line lets older installs find this release.)
+Coding Tool Optimizer version: 2026-12-13.1. Installed at `~/.claude/usage-optimizer/`. This file is shared by every machine.
+Claude Usage Optimizer version: 2026-12-13.1. (The kit's name until 2026-11-16.3; this line lets older installs find this release.)
 Machine-specific rules (project dispatchers, locked lanes, local paths) belong in
 `~/.claude/CLAUDE.md` above the import line, and they win when the two conflict.
 On Amp or Codex CLI, read that platform's notes first (`~/.claude/usage-optimizer/platforms/<amp|codex>/PLATFORM.md`):
@@ -507,6 +507,9 @@ them and talk to them cheaply:
   `remote.defaultEnvironmentId` (set it with `/remote-env`); unset, it uses Anthropic's empty `cloud_default` and
   the setup never runs, so `lane` warns (from 2026-11-24.2). Cloud sessions cannot message back; their answer is a pushed
   commit, the report, or the log.
+- *Other machines (from 2026-12-13.1).* `kit-peer` reaches the owner's own PCs over plain ssh (any alias, Tailscale
+  included): list, read and follow sessions, run `claude -p` there. It needs only sshd and Claude Code on the far
+  side and stores host aliases only (LANES.md, "Other machines").
 - *The local session stays in bypass.* Auto mode adds a classifier round trip before every action that is not a read
   or an in-folder edit, falls back to asking after 3 blocks in a row (an unattended session then stalls), and would
   only fix the message hold, which the receiver setting fixes for free.

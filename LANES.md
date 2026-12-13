@@ -792,6 +792,29 @@ Other sessions ran in the same minutes, so both are upper bounds. The cloud-sess
 Until a clean idle block (no other session running) settles it, treat a cloud run's meter cost as a local run's, and
 do not choose cloud for the credit (POLICY.md, Routing step 2).
 
+## Other machines (`kit-peer`)
+
+`bin/kit-peer` lists, reads and drives Claude Code sessions on the owner's other machines (Windows, macOS, Linux) over
+plain `ssh -n -o BatchMode=yes`. The far machine needs only sshd and Claude Code (no Python, no kit). Peers are stored in
+`${XDG_CONFIG_HOME:-~/.config}/lanes/peers.json` (`$KIT_PEER_FILE` overrides), keeping only the ssh host alias and probed
+OS, `claude` path, version and home folder (never keys, tokens or addresses). Commands: `add`, `list`, `remove`,
+`doctor`, `sessions`, `read`, `run`, `send` and `inbound` (`NAME|--local [show|accept|hold]`, which updates
+`crossSessionInbound` in `~/.claude/settings.json` after backing it up to `settings.json.bak-kit-peer`).
+
+Transport and Windows gotchas:
+- **~/.ssh ACLs.** Windows `ssh.exe` refuses a `~/.ssh` whose ACL has an orphaned SID or Everyone-read (Git Bash `ssh`
+  does not check); `kit-peer` never touches `~/.ssh` or its ACLs.
+- **Quoting.** Nested quoting through `ssh`, `cmd` and PowerShell breaks, so on Windows `kit-peer` runs
+  `powershell -NoProfile -NonInteractive -EncodedCommand` (UTF-16LE) with base64 JSON arguments, and on POSIX runs
+  `sh -c` with `shlex.quote` and base64 arguments (`base64 -d`, with `base64 -D` fallback on macOS).
+- **Stdin hang.** `claude -p` over `ssh` hangs unless stdin is empty: `kit-peer` passes `ssh -n`, redirects from
+  `/dev/null` on POSIX, and closes child stdin on Windows.
+- **Transcript transfer.** `scp` once truncated a 6 MB file, so `read` streams transcripts over `ssh` stdout (and
+  `--follow` polls by byte offset).
+- **winget over ssh.** `winget` over `ssh` fails silently on the `msstore` source; pass `--source winget`.
+- **cmd variable expansion.** In `cmd`, `a & echo %ERRORLEVEL%` expands `%ERRORLEVEL%` before `a` runs; use PowerShell
+  or delayed expansion instead.
+
 ## Arms catalog
 
 `arms.json` (installed to `~/.claude/usage-optimizer/arms.json`) lists the arms: one arm is one lane, model and

@@ -1,0 +1,1341 @@
+#!/usr/bin/env python3
+"""List, read and drive Claude Code sessions on the owner's other machines over ssh.
+
+Usage:
+  kit-peer add NAME --ssh HOST [--claude PATH]
+  kit-peer list [--json]
+  kit-peer remove NAME
+  kit-peer doctor NAME [--json]
+  kit-peer sessions NAME [--project SUBSTR] [--since 2d|12h] [--limit 20] [--json]
+  kit-peer read NAME ID [--tail N] [--follow] [--raw]
+  kit-peer run NAME [-C DIR] [--model M] [--effort E] [--max-turns N] [--resume ID]
+               [--permission-mode MODE] (-p TEXT | -p -)
+  kit-peer send NAME ID -m TEXT
+  kit-peer inbound NAME|--local [show|accept|hold]
+
+The far machine needs only sshd and Claude Code: no Python, no kit.
+Exit 2 usage error, 3 unknown peer, 4 ssh failed, 1 other error (or claude's exit code for run/send).
+"""
+
+import argparse
+import base64
+import datetime as dt
+import json
+import os
+import re
+import shlex
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+
+
+NAME_RE = re.compile(r"^[A-Za-z0-9._-]{1,40}$")
+ID_RE = re.compile(r"^[0-9a-f-]{8,64}$")
+SINCE_RE = re.compile(r"^([0-9]+)([dhm])$")
+CONNECT_TIMEOUT = "15"
+FOLLOW_POLL_SECONDS = 5.0
+PROMPT_PREVIEW_CHARS = 120
+ASSISTANT_TEXT_CHARS = 300
+TOOL_INPUT_CHARS = 160
+RESULT_TEXT_CHARS = 160
+
+PS_PREAMBLE = (
+    "$ProgressPreference='SilentlyContinue'\n"
+    "$u=[Text.UTF8Encoding]::new($false)\n"
+    "[Console]::OutputEncoding=$u\n"
+    "$OutputEncoding=$u\n"
+    "$homeDir=if($env:USERPROFILE){$env:USERPROFILE}else{$env:HOME}\n"
+)
+
+# Shared PowerShell helper to unwrap .cmd/.bat shims and run a child process with EOF stdin and exact Windows quoting.
+PS_PROC_HELPER = r"""
+function Q([string]$s){
+if($s.Length -eq 0){return '""'}
+if($s -notmatch '[ \t\n\v"]'){return $s}
+$s=[regex]::Replace($s,'(\\*)"','$1$1\"')
+$s=[regex]::Replace($s,'(\\+)$','$1$1')
+return '"'+$s+'"'
+}
+function RunP([string]$exe,[string[]]$argv,[string]$wd,[bool]$stream){
+$px=@()
+if($exe -match '\.(cmd|bat)$' -and (Test-Path -LiteralPath $exe)){
+foreach($ln in (Get-Content -LiteralPath $exe -Encoding UTF8)){
+if($ln -match '^\s*@?"([^"]+)"\s+"([^"]+)"\s+%\*\s*$'){
+$e1=$matches[1];$s1=$matches[2];$d=Split-Path -Parent $exe
+$e1=$e1 -replace '%~dp0\\?',($d+'\') -replace '%dp0%\\?',($d+'\')
+$s1=$s1 -replace '%~dp0\\?',($d+'\') -replace '%dp0%\\?',($d+'\')
+if($e1 -eq '%_prog%'){$nl=Join-Path $d 'node.exe';$e1=if(Test-Path -LiteralPath $nl){$nl}else{(Get-Command node).Source}}
+$exe=$e1;$px=@($s1);break
+}}}
+$psi=New-Object Diagnostics.ProcessStartInfo
+$psi.FileName=$exe
+$psi.Arguments=((@($px)+@($argv)|ForEach-Object{Q([string]$_)}) -join ' ')
+if($wd){$psi.WorkingDirectory=$wd}
+$psi.UseShellExecute=$false;$psi.RedirectStandardInput=$true
+$psi.RedirectStandardOutput=$true;$psi.RedirectStandardError=$true
+$psi.StandardOutputEncoding=$u;$psi.StandardErrorEncoding=$u
+$p=[Diagnostics.Process]::Start($psi);$p.StandardInput.Close()
+$et=$p.StandardError.ReadToEndAsync();$ot=""
+if($stream){while($null -ne ($ln=$p.StandardOutput.ReadLine())){[Console]::WriteLine($ln)}}else{$ot=$p.StandardOutput.ReadToEnd()}
+$p.WaitForExit()
+return @{code=$p.ExitCode;out=$ot;err=$et.Result}
+}
+"""
+
+POSIX_B64_HELPER = (
+    'b64d() { printf "%s" "$1" | (base64 -d 2>/dev/null || base64 -D); }\n'
+    'b64e() { base64 | tr -d "\\r\\n"; }\n'
+)
+
+
+def fail(message, code=1):
+    """Print an error message to stderr and exit with code."""
+    sys.stderr.write(message.rstrip("\n") + "\n")
+    sys.exit(code)
+
+
+def validate_name(name):
+    """Validate peer name against ^[A-Za-z0-9._-]{1,40}$."""
+    if not isinstance(name, str) or not NAME_RE.fullmatch(name):
+        fail("kit-peer: invalid peer name %r (expected 1..40 of A-Za-z0-9._-)" % (name,), 2)
+    return name
+
+
+def validate_session_id(session_id):
+    """Validate Claude session ID against ^[0-9a-f-]{8,64}$."""
+    if not isinstance(session_id, str) or not ID_RE.fullmatch(session_id):
+        fail("kit-peer: invalid session id %r (expected 8..64 hex/hyphen chars)" % (session_id,), 2)
+    return session_id
+
+
+def validate_host(host):
+    """Ensure HOST is a non-empty ssh host/alias that cannot be parsed as an option."""
+    if not isinstance(host, str) or not host or host.startswith("-") or any(c.isspace() for c in host):
+        fail("kit-peer: invalid ssh host %r" % (host,), 2)
+    return host
+
+
+def peers_file_path():
+    """Return the path to peers.json."""
+    override = os.environ.get("KIT_PEER_FILE", "").strip()
+    if override:
+        return os.path.abspath(os.path.expanduser(override))
+    xdg = os.environ.get("XDG_CONFIG_HOME", "").strip()
+    base = os.path.abspath(os.path.expanduser(xdg)) if xdg else os.path.join(os.path.expanduser("~"), ".config")
+    return os.path.join(base, "lanes", "peers.json")
+
+
+def atomic_write_text(path, text, mode=0o600):
+    """Write text atomically via a temporary file in the same directory and os.replace."""
+    parent = os.path.dirname(os.path.abspath(path))
+    os.makedirs(parent, mode=0o700, exist_ok=True)
+    fd, tmp_path = tempfile.mkstemp(prefix=".tmp-", suffix=".json", dir=parent)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as handle:
+            handle.write(text)
+        if os.name != "nt":
+            os.chmod(tmp_path, mode)
+        os.replace(tmp_path, path)
+    finally:
+        if os.path.exists(tmp_path):
+            try:
+                os.unlink(tmp_path)
+            except OSError:
+                pass
+
+
+def load_peers():
+    """Load peers.json, returning {'peers': {...}}."""
+    path = peers_file_path()
+    if not os.path.exists(path):
+        return {"peers": {}}
+    try:
+        with open(path, "r", encoding="utf-8") as handle:
+            data = json.load(handle)
+    except (OSError, ValueError) as error:
+        fail("kit-peer: cannot read %s: %s" % (path, error), 1)
+    if not isinstance(data, dict) or not isinstance(data.get("peers"), dict):
+        fail("kit-peer: invalid peers file format in %s" % path, 1)
+    return data
+
+
+def save_peers(data):
+    """Persist peers.json using json.dumps and atomic replace."""
+    atomic_write_text(peers_file_path(), json.dumps(data, indent=2) + "\n")
+
+
+def get_peer(name):
+    """Validate NAME and return its peer entry or exit 3 if unknown."""
+    validate_name(name)
+    data = load_peers()
+    peer = data["peers"].get(name)
+    if not isinstance(peer, dict):
+        fail("kit-peer: unknown peer %r" % name, 3)
+    return peer
+
+
+def last_stderr_line(stderr_bytes):
+    """Return the last non-empty line of ssh stderr."""
+    text = stderr_bytes.decode("utf-8", "replace") if isinstance(stderr_bytes, (bytes, bytearray)) else str(stderr_bytes)
+    lines = [line.strip() for line in text.splitlines() if line.strip()]
+    return lines[-1] if lines else "ssh connection failed"
+
+
+def ssh_binary():
+    """Return the ssh command as an argv prefix: $KIT_PEER_SSH (a path, or a JSON list) or ssh.
+
+    A JSON list lets tests run a script without a Windows .cmd wrapper, which cuts an argument at its first newline.
+    """
+    value = os.environ.get("KIT_PEER_SSH", "").strip()
+    if value.startswith("["):
+        try:
+            argv = json.loads(value)
+        except ValueError:
+            fail("kit-peer: KIT_PEER_SSH is not a valid JSON list", 2)
+        if not argv or not all(isinstance(item, str) for item in argv):
+            fail("kit-peer: KIT_PEER_SSH must be a non-empty JSON list of strings", 2)
+        return argv
+    return [value or "ssh"]
+
+
+def ssh_argv(host, remote_cmd):
+    """Build the ssh invocation argv with BatchMode and stdin closed."""
+    return ssh_binary() + ["-n", "-o", "BatchMode=yes", "-o", "ConnectTimeout=" + CONNECT_TIMEOUT, host, remote_cmd]
+
+
+def build_far_command(os_kind, script, args=None):
+    """Build the far-side shell command for windows, posix (linux/darwin), or raw probe."""
+    if os_kind == "probe":
+        return script
+    if os_kind == "windows":
+        payload = base64.b64encode(json.dumps(args or {}, ensure_ascii=False).encode("utf-8")).decode("ascii")
+        compact_lines = [ln.strip() for ln in (PS_PREAMBLE + script).splitlines() if ln.strip()]
+        full_ps = "\n".join(compact_lines).replace("__ARGS_B64__", payload)
+        encoded = base64.b64encode(full_ps.encode("utf-16-le")).decode("ascii")
+        return "powershell -NoProfile -NonInteractive -EncodedCommand " + encoded
+    arg_list = args or []
+    if not isinstance(arg_list, list):
+        raise TypeError("posix far command args must be a list of strings")
+    full_sh = POSIX_B64_HELPER + script
+    parts = ["sh", "-c", shlex.quote(full_sh)]
+    if arg_list:
+        parts.append("kit-peer")
+        for item in arg_list:
+            b64 = base64.b64encode(str(item).encode("utf-8")).decode("ascii")
+            parts.append(shlex.quote(b64))
+    return " ".join(parts)
+
+
+def run_ssh(host, remote_cmd, timeout=None):
+    """Run remote_cmd on host over ssh, returning (returncode, stdout_bytes, stderr_bytes)."""
+    argv = ssh_argv(host, remote_cmd)
+    try:
+        proc = subprocess.run(argv, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                              timeout=timeout, check=False)
+    except FileNotFoundError:
+        fail("kit-peer: ssh binary not found: %s" % argv[0], 4)
+    except subprocess.TimeoutExpired:
+        fail("kit-peer: ssh timed out connecting to %s" % host, 4)
+    except OSError as error:
+        fail("kit-peer: failed to launch ssh: %s" % error, 4)
+    return proc.returncode, proc.stdout, proc.stderr
+
+
+def run_ssh_checked(host, remote_cmd, timeout=None):
+    """Run remote_cmd on host; exit 4 on ssh transport failure (255), returning (rc, stdout_bytes, stderr_bytes)."""
+    rc, out, err = run_ssh(host, remote_cmd, timeout=timeout)
+    if rc == 255:
+        fail(last_stderr_line(err), 4)
+    return rc, out, err
+
+
+def run_ssh_stream(host, remote_cmd, on_line):
+    """Stream stdout lines from remote_cmd over ssh, returning (returncode, stderr_bytes)."""
+    argv = ssh_argv(host, remote_cmd)
+    try:
+        proc = subprocess.Popen(argv, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    except FileNotFoundError:
+        fail("kit-peer: ssh binary not found: %s" % argv[0], 4)
+    except OSError as error:
+        fail("kit-peer: failed to launch ssh: %s" % error, 4)
+    while True:
+        raw = proc.stdout.readline()
+        if not raw:
+            break
+        on_line(raw.decode("utf-8", "replace"))
+    err = proc.stderr.read()
+    rc = proc.wait()
+    if rc == 255:
+        fail(last_stderr_line(err), 4)
+    return rc, err
+
+
+def detect_os(host):
+    """Probe host with uname -s first, falling back to Windows ver if needed."""
+    rc, out, err = run_ssh_checked(host, build_far_command("probe", "uname -s"), timeout=30)
+    reply = out.decode("utf-8", "replace").strip()
+    low = reply.lower()
+    if rc == 0:
+        if low.startswith("linux"):
+            return "linux"
+        if low.startswith("darwin"):
+            return "darwin"
+        if low.startswith(("mingw", "msys", "cygwin", "windows")):
+            return "windows"
+    # On failure or a cmd-style reply, try Windows ver (and cmd /c ver if sshd defaults to PowerShell).
+    rc2, out2, err2 = run_ssh_checked(host, build_far_command("probe", "ver"), timeout=30)
+    reply2 = out2.decode("utf-8", "replace").lower()
+    if rc2 == 0 and ("windows" in reply2 or "microsoft" in reply2):
+        return "windows"
+    if rc2 != 0:
+        rc3, out3, err3 = run_ssh_checked(host, build_far_command("probe", "cmd /c ver"), timeout=30)
+        reply3 = out3.decode("utf-8", "replace").lower()
+        if rc3 == 0 and ("windows" in reply3 or "microsoft" in reply3):
+            return "windows"
+        last_err = err3 or err2 or err
+    else:
+        last_err = err2 or err
+    fail(last_stderr_line(last_err), 4)
+
+
+def parse_kv_lines(text):
+    """Parse KEY=B64 lines from POSIX probe output."""
+    result = {}
+    for line in text.splitlines():
+        if "=" not in line:
+            continue
+        key, val = line.split("=", 1)
+        try:
+            result[key.strip()] = base64.b64decode(val.strip()).decode("utf-8", "replace").strip()
+        except ValueError:
+            continue
+    return result
+
+
+def probe_peer_env(host, os_kind, claude_override):
+    """Probe home directory, claude binary path, and claude --version on host."""
+    if os_kind == "windows":
+        ps = PS_PROC_HELPER + r"""
+$a = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('__ARGS_B64__')) | ConvertFrom-Json
+$c = $a.claude
+if (-not $c) {
+    $cmd = Get-Command claude -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ($cmd) { $c = $cmd.Source }
+}
+if (-not $c) {
+    foreach ($cand in @(
+        (Join-Path $homeDir '.local\bin\claude.exe'),
+        (Join-Path $env:LOCALAPPDATA 'Programs\claude\claude.exe'),
+        (Join-Path $env:APPDATA 'npm\claude.cmd')
+    )) {
+        if ($cand -and (Test-Path -LiteralPath $cand)) { $c = $cand; break }
+    }
+}
+if (-not $c) {
+    [Console]::Error.WriteLine('claude not found')
+    exit 1
+}
+$r = RunP $c @('--version') '' $false
+if ($r.code -ne 0) {
+    if ($r.err) { [Console]::Error.Write($r.err) }
+    exit $r.code
+}
+$ver = (($r.out -split "`r?`n") | Where-Object { $_.Trim() } | Select-Object -First 1)
+$out = [ordered]@{ home = $homeDir; claude = $c; claude_version = [string]$ver }
+[Console]::WriteLine(($out | ConvertTo-Json -Compress))
+"""
+        cmd = build_far_command("windows", ps, {"claude": claude_override or ""})
+        rc, out, err = run_ssh_checked(host, cmd, timeout=30)
+        if rc != 0:
+            fail(last_stderr_line(err) or "kit-peer: claude probe failed on %s" % host, 1)
+        try:
+            info = json.loads(out.decode("utf-8", "replace").strip())
+        except ValueError as error:
+            fail("kit-peer: invalid probe response from %s: %s" % (host, error), 1)
+        return info.get("home", ""), info.get("claude", ""), info.get("claude_version", "")
+
+    sh_script = (
+        'c=$(b64d "$1")\n'
+        'if [ -z "$c" ]; then\n'
+        '  c=$(command -v claude 2>/dev/null || true)\n'
+        'fi\n'
+        'if [ -z "$c" ]; then\n'
+        '  for cand in "$HOME/.local/bin/claude" /opt/homebrew/bin/claude /usr/local/bin/claude '
+        '"$HOME/.npm-global/bin/claude" "$HOME/bin/claude"; do\n'
+        '    if [ -x "$cand" ]; then c="$cand"; break; fi\n'
+        '  done\n'
+        'fi\n'
+        'if [ -z "$c" ]; then\n'
+        '  printf "claude not found\\n" >&2\n'
+        '  exit 1\n'
+        'fi\n'
+        'ver=$("$c" --version </dev/null 2>&1 | head -n 1)\n'
+        'vrc=$?\n'
+        'if [ "$vrc" -ne 0 ]; then\n'
+        '  printf "%s\\n" "$ver" >&2\n'
+        '  exit "$vrc"\n'
+        'fi\n'
+        'printf "HOME=%s\\n" "$(printf "%s" "$HOME" | b64e)"\n'
+        'printf "CLAUDE=%s\\n" "$(printf "%s" "$c" | b64e)"\n'
+        'printf "VERSION=%s\\n" "$(printf "%s" "$ver" | b64e)"\n'
+    )
+    cmd = build_far_command(os_kind, sh_script, [claude_override or ""])
+    rc, out, err = run_ssh_checked(host, cmd, timeout=30)
+    if rc != 0:
+        fail(last_stderr_line(err) or "kit-peer: claude probe failed on %s" % host, 1)
+    kv = parse_kv_lines(out.decode("utf-8", "replace"))
+    return kv.get("HOME", ""), kv.get("CLAUDE", ""), kv.get("VERSION", "")
+
+
+def utc_iso_now():
+    """Return current UTC ISO-8601 timestamp without microseconds."""
+    return dt.datetime.now(dt.timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
+
+
+def epoch_to_iso(epoch):
+    """Format a UTC integer epoch as ISO-8601 Z string."""
+    return dt.datetime.fromtimestamp(int(epoch), tz=dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def local_hhmm(stamp):
+    """Format an ISO timestamp as HH:MM in local time, or --:-- when absent/invalid."""
+    if not isinstance(stamp, str) or len(stamp) < 19:
+        return "--:--"
+    try:
+        moment = dt.datetime.strptime(stamp[:19], "%Y-%m-%dT%H:%M:%S")
+    except ValueError:
+        return "--:--"
+    return moment.replace(tzinfo=dt.timezone.utc).astimezone().strftime("%H:%M")
+
+
+def collapse_ws(text):
+    """Collapse internal whitespace runs to single spaces."""
+    return re.sub(r"\s+", " ", text).strip()
+
+
+def truncate(text, limit):
+    """Truncate text to at most limit characters using ASCII ellipsis."""
+    if len(text) <= limit:
+        return text
+    if limit <= 3:
+        return text[:limit]
+    return text[:limit - 3].rstrip() + "..."
+
+
+def extract_user_prompt(obj):
+    """Return string content if obj is a user event with string content, else None."""
+    if not isinstance(obj, dict) or obj.get("type") != "user":
+        return None
+    msg = obj.get("message")
+    if isinstance(msg, dict) and isinstance(msg.get("content"), str):
+        return msg["content"]
+    if msg is None and isinstance(obj.get("content"), str):
+        return obj["content"]
+    return None
+
+
+def condense_event(obj):
+    """Convert one parsed Claude transcript/stream-json object into 0..N condensed lines."""
+    if not isinstance(obj, dict):
+        return []
+    hhmm = local_hhmm(obj.get("timestamp"))
+    kind = obj.get("type")
+    lines = []
+    if kind == "user":
+        msg = obj.get("message")
+        content = msg.get("content") if isinstance(msg, dict) else obj.get("content")
+        if isinstance(content, str):
+            cleaned = collapse_ws(content)
+            if cleaned:
+                lines.append("%s user: %s" % (hhmm, truncate(cleaned, ASSISTANT_TEXT_CHARS)))
+        elif isinstance(content, list):
+            parts = [b.get("text", "") for b in content if isinstance(b, dict) and b.get("type") == "text"]
+            cleaned = collapse_ws(" ".join(p for p in parts if isinstance(p, str)))
+            if cleaned:
+                lines.append("%s user: %s" % (hhmm, truncate(cleaned, ASSISTANT_TEXT_CHARS)))
+        return lines
+
+    if kind == "assistant":
+        msg = obj.get("message") if isinstance(obj.get("message"), dict) else obj
+        content = msg.get("content")
+        if isinstance(content, str):
+            cleaned = collapse_ws(content)
+            if cleaned:
+                lines.append("%s assistant: %s" % (hhmm, truncate(cleaned, ASSISTANT_TEXT_CHARS)))
+            return lines
+        if isinstance(content, list):
+            texts = []
+            for block in content:
+                if not isinstance(block, dict):
+                    continue
+                btype = block.get("type")
+                if btype == "text" and isinstance(block.get("text"), str):
+                    texts.append(block["text"])
+                elif btype == "tool_use":
+                    if texts:
+                        cleaned = collapse_ws(" ".join(texts))
+                        if cleaned:
+                            lines.append("%s assistant: %s" % (hhmm, truncate(cleaned, ASSISTANT_TEXT_CHARS)))
+                        texts = []
+                    tname = block.get("name") or "unknown"
+                    tinp = block.get("input")
+                    if isinstance(tinp, str):
+                        raw_inp = tinp
+                    elif tinp is None:
+                        raw_inp = ""
+                    else:
+                        raw_inp = json.dumps(tinp, ensure_ascii=False, separators=(",", ":"))
+                    lines.append("%s tool %s: %s" % (hhmm, tname, truncate(collapse_ws(raw_inp), TOOL_INPUT_CHARS)))
+            if texts:
+                cleaned = collapse_ws(" ".join(texts))
+                if cleaned:
+                    lines.append("%s assistant: %s" % (hhmm, truncate(cleaned, ASSISTANT_TEXT_CHARS)))
+        return lines
+
+    if kind == "result":
+        res = obj.get("result")
+        if res is None:
+            res_text = ""
+        elif isinstance(res, str):
+            res_text = res
+        else:
+            res_text = json.dumps(res, ensure_ascii=False)
+        lines.append("%s result: %s" % (hhmm, truncate(collapse_ws(res_text), RESULT_TEXT_CHARS)))
+        return lines
+
+    return lines
+
+
+def read_far_settings(peer):
+    """Fetch far ~/.claude/settings.json content; return (exists, raw_text, parsed_dict_or_None)."""
+    os_kind = peer["os"]
+    host = peer["ssh"]
+    if os_kind == "windows":
+        ps = r"""
+$s = Join-Path $homeDir '.claude\settings.json'
+if (-not (Test-Path -LiteralPath $s -PathType Leaf)) {
+    [Console]::WriteLine('EXISTS=0')
+    exit 0
+}
+[Console]::WriteLine('EXISTS=1')
+$bytes = [IO.File]::ReadAllBytes($s)
+[Console]::WriteLine('B64=' + [Convert]::ToBase64String($bytes))
+"""
+        cmd = build_far_command("windows", ps, {})
+    else:
+        sh_script = (
+            's="$HOME/.claude/settings.json"\n'
+            'if [ ! -f "$s" ]; then\n'
+            '  printf "EXISTS=0\\n"\n'
+            '  exit 0\n'
+            'fi\n'
+            'printf "EXISTS=1\\n"\n'
+            'printf "B64=%s\\n" "$(b64e < "$s")"\n'
+        )
+        cmd = build_far_command(os_kind, sh_script, [])
+    rc, out, err = run_ssh_checked(host, cmd, timeout=30)
+    if rc != 0:
+        fail(last_stderr_line(err) or "kit-peer: failed reading settings.json on %s" % host, 1)
+    text = out.decode("utf-8", "replace")
+    exists = False
+    raw_b64 = ""
+    for line in text.splitlines():
+        if line.startswith("EXISTS="):
+            exists = line.split("=", 1)[1].strip() == "1"
+        elif line.startswith("B64="):
+            raw_b64 = line.split("=", 1)[1].strip()
+    if not exists:
+        return False, "", {}
+    raw_text = base64.b64decode(raw_b64).decode("utf-8-sig") if raw_b64 else ""
+    if not raw_text.strip():
+        return True, raw_text, {}
+    try:
+        parsed = json.loads(raw_text)
+    except ValueError:
+        return True, raw_text, None
+    return True, raw_text, parsed if isinstance(parsed, dict) else None
+
+
+def cmd_add(args):
+    """Handle `kit-peer add NAME --ssh HOST [--claude PATH]`."""
+    name = validate_name(args.name)
+    host = validate_host(args.ssh)
+    os_kind = detect_os(host)
+    home, claude_path, claude_version = probe_peer_env(host, os_kind, args.claude)
+    data = load_peers()
+    data["peers"][name] = {
+        "ssh": host,
+        "os": os_kind,
+        "claude": claude_path,
+        "claude_version": claude_version,
+        "home": home,
+        "added": utc_iso_now(),
+    }
+    save_peers(data)
+    print("added %s (%s, claude %s at %s)" % (name, os_kind, claude_version, claude_path))
+
+
+def cmd_list(args):
+    """Handle `kit-peer list [--json]`."""
+    data = load_peers()
+    if args.json:
+        print(json.dumps(data, indent=2))
+        return
+    peers = data["peers"]
+    if not peers:
+        print("no peers configured")
+        return
+    for name in sorted(peers):
+        info = peers[name]
+        print("%s\t%s\t%s\t%s\t%s" % (
+            name,
+            info.get("ssh", ""),
+            info.get("os", ""),
+            info.get("claude_version", ""),
+            info.get("claude", ""),
+        ))
+
+
+def cmd_remove(args):
+    """Handle `kit-peer remove NAME`."""
+    name = validate_name(args.name)
+    data = load_peers()
+    if name not in data["peers"]:
+        fail("kit-peer: unknown peer %r" % name, 3)
+    del data["peers"][name]
+    save_peers(data)
+    print("removed %s" % name)
+
+
+def cmd_doctor(args):
+    """Handle `kit-peer doctor NAME [--json]`."""
+    peer = get_peer(args.name)
+    os_kind = peer["os"]
+    host = peer["ssh"]
+    claude = peer["claude"]
+    started = time.monotonic()
+
+    if os_kind == "windows":
+        ps = PS_PROC_HELPER + r"""
+$a = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('__ARGS_B64__')) | ConvertFrom-Json
+$ver = $null
+$verOk = $false
+if ($a.claude) {
+    try {
+        $r = RunP $a.claude @('--version') '' $false
+        if ($r.code -eq 0) {
+            $verOk = $true
+            $ver = (($r.out -split "`r?`n") | Where-Object { $_.Trim() } | Select-Object -First 1)
+        }
+    } catch {}
+}
+$proj = Test-Path -LiteralPath (Join-Path $homeDir '.claude\projects') -PathType Container
+$sPath = Join-Path $homeDir '.claude\settings.json'
+$sb64 = ''
+if (Test-Path -LiteralPath $sPath -PathType Leaf) {
+    $sb64 = [Convert]::ToBase64String([IO.File]::ReadAllBytes($sPath))
+}
+$out = [ordered]@{
+    os = 'windows'
+    claude_ok = $verOk
+    claude_version = $ver
+    projects_dir_exists = $proj
+    settings_b64 = $sb64
+}
+[Console]::WriteLine(($out | ConvertTo-Json -Compress))
+"""
+        cmd = build_far_command("windows", ps, {"claude": claude})
+        rc, out, err = run_ssh_checked(host, cmd, timeout=30)
+        elapsed_ms = round((time.monotonic() - started) * 1000.0, 1)
+        if rc != 0:
+            fail(last_stderr_line(err) or "kit-peer: doctor probe failed on %s" % args.name, 1)
+        try:
+            info = json.loads(out.decode("utf-8", "replace").strip())
+        except ValueError as error:
+            fail("kit-peer: invalid doctor probe response: %s" % error, 1)
+        sb64 = info.get("settings_b64") or ""
+        far_os = info.get("os", os_kind)
+        claude_ver = info.get("claude_version")
+        proj_exists = bool(info.get("projects_dir_exists"))
+    else:
+        sh_script = (
+            'c=$(b64d "$1")\n'
+            'u=$(uname -s 2>/dev/null | tr "[:upper:]" "[:lower:]")\n'
+            'ver=$("$c" --version </dev/null 2>/dev/null | head -n 1 || true)\n'
+            'if [ -d "$HOME/.claude/projects" ]; then proj=1; else proj=0; fi\n'
+            'sb64=""\n'
+            'if [ -f "$HOME/.claude/settings.json" ]; then sb64=$(b64e < "$HOME/.claude/settings.json"); fi\n'
+            'printf "OS=%s\\n" "$(printf "%s" "$u" | b64e)"\n'
+            'printf "VER=%s\\n" "$(printf "%s" "$ver" | b64e)"\n'
+            'printf "PROJ=%s\\n" "$(printf "%s" "$proj" | b64e)"\n'
+            'printf "SETTINGS=%s\\n" "$sb64"\n'
+        )
+        cmd = build_far_command(os_kind, sh_script, [claude])
+        rc, out, err = run_ssh_checked(host, cmd, timeout=30)
+        elapsed_ms = round((time.monotonic() - started) * 1000.0, 1)
+        if rc != 0:
+            fail(last_stderr_line(err) or "kit-peer: doctor probe failed on %s" % args.name, 1)
+        kv = parse_kv_lines(out.decode("utf-8", "replace"))
+        u_low = kv.get("OS", "").lower()
+        far_os = "darwin" if u_low.startswith("darwin") else ("linux" if u_low.startswith("linux") else os_kind)
+        claude_ver = kv.get("VER") or None
+        proj_exists = kv.get("PROJ") == "1"
+        # parse_kv_lines has already decoded each value; re-encode so both branches share one decode below.
+        settings_text = kv.get("SETTINGS", "")
+        sb64 = base64.b64encode(settings_text.encode("utf-8")).decode("ascii") if settings_text else ""
+
+    inbound_val = None
+    if sb64:
+        try:
+            s_obj = json.loads(base64.b64decode(sb64).decode("utf-8-sig"))
+            if isinstance(s_obj, dict):
+                inbound_val = s_obj.get("crossSessionInbound")
+        except (ValueError, UnicodeDecodeError):
+            inbound_val = "(invalid json)"
+
+    report = {
+        "name": args.name,
+        "ssh": host,
+        "ssh_ok": True,
+        "os": far_os,
+        "claude_version": claude_ver,
+        "projects_dir_exists": proj_exists,
+        "crossSessionInbound": inbound_val,
+        "round_trip_ms": elapsed_ms,
+    }
+    if args.json:
+        print(json.dumps(report, indent=2))
+        return
+    print("peer: %s (%s)" % (args.name, host))
+    print("ssh: ok (%.1f ms)" % elapsed_ms)
+    print("os: %s" % far_os)
+    print("claude_version: %s" % (claude_ver or "(unavailable)"))
+    print("projects_dir_exists: %s" % ("yes" if proj_exists else "no"))
+    print("crossSessionInbound: %s" % (inbound_val if inbound_val is not None else "(unset)"))
+
+
+def parse_since(value):
+    """Parse 2d|12h|30m into a UTC cutoff epoch integer, or exit 2 if invalid."""
+    if value is None:
+        return 0
+    match = SINCE_RE.fullmatch(value.strip())
+    if not match:
+        fail("kit-peer: invalid --since %r (expected Nd, Nh, or Nm)" % value, 2)
+    amount = int(match.group(1))
+    unit = match.group(2)
+    seconds = amount * {"d": 86400, "h": 3600, "m": 60}[unit]
+    return max(1, int(time.time()) - seconds)
+
+
+def cmd_sessions(args):
+    """Handle `kit-peer sessions NAME [--project SUBSTR] [--since 2d|12h] [--limit 20] [--json]`."""
+    if args.limit < 1:
+        fail("kit-peer: --limit must be at least 1", 2)
+    peer = get_peer(args.name)
+    cutoff = parse_since(args.since)
+    project_filter = args.project or ""
+    os_kind = peer["os"]
+    host = peer["ssh"]
+
+    sessions = []
+    if os_kind == "windows":
+        ps = r"""
+$a = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('__ARGS_B64__')) | ConvertFrom-Json
+$projRoot = Join-Path $homeDir '.claude\projects'
+if (-not (Test-Path -LiteralPath $projRoot -PathType Container)) { exit 0 }
+$files = Get-ChildItem -LiteralPath $projRoot -Directory -ErrorAction SilentlyContinue | ForEach-Object {
+    $pName = $_.Name
+    if ($a.project -and ($pName.IndexOf($a.project, [StringComparison]::OrdinalIgnoreCase) -lt 0)) { return }
+    Get-ChildItem -LiteralPath $_.FullName -Filter '*.jsonl' -File -ErrorAction SilentlyContinue
+}
+if ($a.cutoff -gt 0) {
+    $cutoffDt = [DateTimeOffset]::FromUnixTimeSeconds([long]$a.cutoff).UtcDateTime
+    $files = $files | Where-Object { $_.LastWriteTimeUtc -ge $cutoffDt }
+}
+$files = $files | Sort-Object LastWriteTimeUtc -Descending | Select-Object -First ([int]$a.limit)
+foreach ($f in $files) {
+    $firstPrompt = ''
+    $reader = [IO.StreamReader]::new($f.FullName, [Text.UTF8Encoding]::new($false))
+    try {
+        while ($null -ne ($line = $reader.ReadLine())) {
+            if ($line -match '"type"\s*:\s*"user"') {
+                try {
+                    $obj = $line | ConvertFrom-Json
+                    if ($obj.type -eq 'user') {
+                        if ($obj.message -and ($obj.message.content -is [string])) {
+                            $firstPrompt = $obj.message.content
+                            break
+                        } elseif ((-not $obj.PSObject.Properties['message']) -and ($obj.content -is [string])) {
+                            $firstPrompt = $obj.content
+                            break
+                        }
+                    }
+                } catch {}
+            }
+        }
+    } finally {
+        $reader.Dispose()
+    }
+    $mtimeEpoch = [DateTimeOffset]::new($f.LastWriteTimeUtc, [TimeSpan]::Zero).ToUnixTimeSeconds()
+    $rec = [ordered]@{
+        id = [IO.Path]::GetFileNameWithoutExtension($f.Name)
+        project = $f.Directory.Name
+        size = [long]$f.Length
+        mtime_epoch = [long]$mtimeEpoch
+        prompt = $firstPrompt
+    }
+    [Console]::WriteLine(($rec | ConvertTo-Json -Compress))
+}
+"""
+        cmd = build_far_command("windows", ps, {"project": project_filter, "cutoff": cutoff, "limit": args.limit})
+        rc, out, err = run_ssh_checked(host, cmd, timeout=60)
+        if rc != 0:
+            fail(last_stderr_line(err) or "kit-peer: failed listing sessions on %s" % args.name, 1)
+        for line in out.decode("utf-8", "replace").splitlines():
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                rec = json.loads(line)
+            except ValueError:
+                continue
+            prompt_raw = collapse_ws(str(rec.get("prompt") or ""))
+            sessions.append({
+                "id": rec.get("id", ""),
+                "project": rec.get("project", ""),
+                "size": int(rec.get("size", 0)),
+                "mtime": epoch_to_iso(rec.get("mtime_epoch", 0)),
+                "prompt": prompt_raw[:PROMPT_PREVIEW_CHARS],
+            })
+    else:
+        sh_script = (
+            'proj_root="$HOME/.claude/projects"\n'
+            '[ -d "$proj_root" ] || exit 0\n'
+            'proj_sub=$(b64d "$1")\n'
+            'cutoff=$(b64d "$2")\n'
+            'limit=$(b64d "$3")\n'
+            'tmp=$(mktemp) || exit 1\n'
+            'trap \'rm -f "$tmp"\' EXIT\n'
+            'for d in "$proj_root"/*; do\n'
+            '  [ -d "$d" ] || continue\n'
+            '  p=${d##*/}\n'
+            '  if [ -n "$proj_sub" ]; then\n'
+            '    p_lc=$(printf "%s" "$p" | tr "[:upper:]" "[:lower:]")\n'
+            '    sub_lc=$(printf "%s" "$proj_sub" | tr "[:upper:]" "[:lower:]")\n'
+            '    case "$p_lc" in\n'
+            '      *"$sub_lc"*) ;;\n'
+            '      *) continue ;;\n'
+            '    esac\n'
+            '  fi\n'
+            '  for f in "$d"/*.jsonl; do\n'
+            '    [ -f "$f" ] || continue\n'
+            '    meta=$(stat -c "%Y %s" "$f" 2>/dev/null || stat -f "%m %z" "$f" 2>/dev/null) || continue\n'
+            '    mt=${meta%% *}\n'
+            '    sz=${meta#* }\n'
+            '    if [ "$cutoff" -gt 0 ] 2>/dev/null && [ "$mt" -lt "$cutoff" ]; then\n'
+            '      continue\n'
+            '    fi\n'
+            '    printf "%s %s %s\\n" "$mt" "$sz" "$f" >> "$tmp"\n'
+            '  done\n'
+            'done\n'
+            '[ -s "$tmp" ] || exit 0\n'
+            'sort -rn "$tmp" | head -n "$limit" | while IFS=" " read -r mt sz f; do\n'
+            '  d=${f%/*}\n'
+            '  p=${d##*/}\n'
+            '  fn=${f##*/}\n'
+            '  id=${fn%.jsonl}\n'
+            '  pb64=$(printf "%s" "$p" | b64e)\n'
+            '  ib64=$(printf "%s" "$id" | b64e)\n'
+            '  printf "===KITPEER_SESSION===\\t%s\\t%s\\t%s\\t%s\\n" "$mt" "$sz" "$pb64" "$ib64"\n'
+            '  grep -m 20 -E \'"type"[[:space:]]*:[[:space:]]*"user"\' "$f" 2>/dev/null || true\n'
+            'done\n'
+        )
+        cmd = build_far_command(os_kind, sh_script, [project_filter, str(cutoff), str(args.limit)])
+        rc, out, err = run_ssh_checked(host, cmd, timeout=60)
+        if rc != 0:
+            fail(last_stderr_line(err) or "kit-peer: failed listing sessions on %s" % args.name, 1)
+        current = None
+        for line in out.decode("utf-8", "replace").splitlines():
+            if line.startswith("===KITPEER_SESSION===\t"):
+                if current is not None:
+                    sessions.append(current)
+                parts = line.split("\t")
+                if len(parts) < 5:
+                    current = None
+                    continue
+                current = {
+                    "id": base64.b64decode(parts[4]).decode("utf-8", "replace"),
+                    "project": base64.b64decode(parts[3]).decode("utf-8", "replace"),
+                    "size": int(parts[2]),
+                    "mtime": epoch_to_iso(parts[1]),
+                    "prompt": "",
+                }
+            elif current is not None and not current["prompt"]:
+                try:
+                    obj = json.loads(line)
+                except ValueError:
+                    continue
+                found = extract_user_prompt(obj)
+                if found is not None:
+                    current["prompt"] = collapse_ws(found)[:PROMPT_PREVIEW_CHARS]
+        if current is not None:
+            sessions.append(current)
+
+    if args.json:
+        print(json.dumps({"sessions": sessions}, indent=2))
+        return
+    if not sessions:
+        print("no sessions found")
+        return
+    for item in sessions:
+        print("%s  %s  %s  %d  %s" % (item["mtime"], item["project"], item["id"], item["size"], item["prompt"]))
+
+
+def build_read_command(os_kind, session_id, offset):
+    """Build the far command that streams transcript bytes starting at byte offset."""
+    if os_kind == "windows":
+        ps = r"""
+$a = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('__ARGS_B64__')) | ConvertFrom-Json
+$projRoot = Join-Path $homeDir '.claude\projects'
+$pattern = Join-Path $projRoot ('*\' + $a.id + '.jsonl')
+$found = Get-ChildItem -Path $pattern -File -ErrorAction SilentlyContinue | Select-Object -First 1
+if (-not $found) {
+    [Console]::Error.WriteLine('transcript not found: ' + $a.id)
+    exit 1
+}
+$fs = [IO.File]::Open($found.FullName, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::ReadWrite)
+try {
+    $off = [long]$a.offset
+    if ($off -lt $fs.Length) {
+        $null = $fs.Seek($off, [IO.SeekOrigin]::Begin)
+        $out = [Console]::OpenStandardOutput()
+        $buf = New-Object byte[] 65536
+        while (($n = $fs.Read($buf, 0, $buf.Length)) -gt 0) {
+            $out.Write($buf, 0, $n)
+        }
+        $out.Flush()
+    }
+} finally {
+    $fs.Dispose()
+}
+"""
+        return build_far_command("windows", ps, {"id": session_id, "offset": offset})
+
+    sh_script = (
+        'id=$(b64d "$1")\n'
+        'offset=$(b64d "$2")\n'
+        'found=""\n'
+        'for f in "$HOME/.claude/projects"/*/"$id".jsonl; do\n'
+        '  if [ -f "$f" ]; then found="$f"; break; fi\n'
+        'done\n'
+        'if [ -z "$found" ]; then\n'
+        '  printf "transcript not found: %s\\n" "$id" >&2\n'
+        '  exit 1\n'
+        'fi\n'
+        'if [ "$offset" -eq 0 ] 2>/dev/null; then\n'
+        '  cat "$found"\n'
+        'else\n'
+        '  sz=$(wc -c < "$found" | tr -d "[:space:]")\n'
+        '  if [ "$sz" -gt "$offset" ]; then\n'
+        '    tail -c "+$((offset + 1))" "$found"\n'
+        '  fi\n'
+        'fi\n'
+    )
+    return build_far_command(os_kind, sh_script, [session_id, str(offset)])
+
+
+def cmd_read(args):
+    """Handle `kit-peer read NAME ID [--tail N] [--follow] [--raw]`."""
+    if args.tail is not None and args.tail < 1:
+        fail("kit-peer: --tail must be at least 1", 2)
+    peer = get_peer(args.name)
+    session_id = validate_session_id(args.id)
+    os_kind = peer["os"]
+    host = peer["ssh"]
+
+    offset = 0
+    cmd = build_read_command(os_kind, session_id, offset)
+    rc, out, err = run_ssh_checked(host, cmd, timeout=120)
+    if rc != 0:
+        fail(last_stderr_line(err) or "kit-peer: failed reading %s" % session_id, 1)
+    offset += len(out)
+    text = out.decode("utf-8", "replace")
+
+    if args.raw:
+        lines = text.splitlines()
+        if args.tail is not None:
+            lines = lines[-args.tail:]
+        for line in lines:
+            print(line)
+    else:
+        events = []
+        for line in text.splitlines():
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                obj = json.loads(line)
+            except ValueError:
+                continue
+            events.extend(condense_event(obj))
+        if args.tail is not None:
+            events = events[-args.tail:]
+        for ev in events:
+            print(ev)
+
+    if not args.follow:
+        return
+
+    sys.stdout.flush()
+    pending = b""
+    try:
+        while True:
+            time.sleep(FOLLOW_POLL_SECONDS)
+            cmd = build_read_command(os_kind, session_id, offset)
+            rc, chunk, err = run_ssh_checked(host, cmd, timeout=60)
+            if rc != 0:
+                fail(last_stderr_line(err) or "kit-peer: failed polling %s" % session_id, 1)
+            if not chunk:
+                continue
+            offset += len(chunk)
+            pending += chunk
+            if b"\n" not in pending:
+                continue
+            complete, pending = pending.rsplit(b"\n", 1)
+            for raw_line in complete.decode("utf-8", "replace").splitlines():
+                if args.raw:
+                    print(raw_line, flush=True)
+                    continue
+                stripped = raw_line.strip()
+                if not stripped:
+                    continue
+                try:
+                    obj = json.loads(stripped)
+                except ValueError:
+                    continue
+                for ev in condense_event(obj):
+                    print(ev, flush=True)
+    except KeyboardInterrupt:
+        return
+
+
+def execute_claude_run(peer, prompt, dir_path=None, model=None, effort=None,
+                       max_turns=None, resume=None, permission_mode=None):
+    """Run claude -p on peer with stream-json, print condensed events + final result/cost, return exit code."""
+    os_kind = peer["os"]
+    host = peer["ssh"]
+    claude = peer["claude"]
+
+    if os_kind == "windows":
+        ps = PS_PROC_HELPER + r"""
+$a = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('__ARGS_B64__')) | ConvertFrom-Json
+if ($a.dir -and (-not (Test-Path -LiteralPath $a.dir -PathType Container))) {
+    [Console]::Error.WriteLine('directory not found: ' + $a.dir)
+    exit 1
+}
+$argv = @('-p', [string]$a.prompt, '--output-format', 'stream-json', '--verbose')
+if ($a.model) { $argv += @('--model', [string]$a.model) }
+if ($a.effort) { $argv += @('--effort', [string]$a.effort) }
+if ($a.max_turns) { $argv += @('--max-turns', [string]$a.max_turns) }
+if ($a.resume) { $argv += @('--resume', [string]$a.resume) }
+if ($a.permission_mode) { $argv += @('--permission-mode', [string]$a.permission_mode) }
+$r = RunP $a.claude $argv ([string]$a.dir) $true
+if ($r.err) { [Console]::Error.Write($r.err) }
+exit $r.code
+"""
+        cmd = build_far_command("windows", ps, {
+            "claude": claude,
+            "dir": dir_path or "",
+            "prompt": prompt,
+            "model": model or "",
+            "effort": effort or "",
+            "max_turns": str(max_turns) if max_turns is not None else "",
+            "resume": resume or "",
+            "permission_mode": permission_mode or "",
+        })
+    else:
+        sh_script = (
+            'claude_bin=$(b64d "$1")\n'
+            'dir=$(b64d "$2")\n'
+            'prompt=$(b64d "$3"; printf x); prompt=${prompt%x}\n'
+            'model=$(b64d "$4")\n'
+            'effort=$(b64d "$5")\n'
+            'max_turns=$(b64d "$6")\n'
+            'resume=$(b64d "$7")\n'
+            'perm_mode=$(b64d "$8")\n'
+            'if [ -n "$dir" ]; then cd "$dir" || exit 1; fi\n'
+            'set -- -p "$prompt" --output-format stream-json --verbose\n'
+            'if [ -n "$model" ]; then set -- "$@" --model "$model"; fi\n'
+            'if [ -n "$effort" ]; then set -- "$@" --effort "$effort"; fi\n'
+            'if [ -n "$max_turns" ]; then set -- "$@" --max-turns "$max_turns"; fi\n'
+            'if [ -n "$resume" ]; then set -- "$@" --resume "$resume"; fi\n'
+            'if [ -n "$perm_mode" ]; then set -- "$@" --permission-mode "$perm_mode"; fi\n'
+            'exec "$claude_bin" "$@" </dev/null\n'
+        )
+        cmd = build_far_command(os_kind, sh_script, [
+            claude,
+            dir_path or "",
+            prompt,
+            model or "",
+            effort or "",
+            str(max_turns) if max_turns is not None else "",
+            resume or "",
+            permission_mode or "",
+        ])
+
+    state = {"result": None}
+
+    def handle_line(raw_line):
+        stripped = raw_line.strip()
+        if not stripped:
+            return
+        try:
+            obj = json.loads(stripped)
+        except ValueError:
+            return
+        for ev in condense_event(obj):
+            print(ev, flush=True)
+        if isinstance(obj, dict) and obj.get("type") == "result":
+            state["result"] = obj
+
+    rc, err = run_ssh_stream(host, cmd, handle_line)
+    res_obj = state["result"]
+    if isinstance(res_obj, dict):
+        res_text = res_obj.get("result")
+        if res_text is not None:
+            print(res_text if isinstance(res_text, str) else json.dumps(res_text, ensure_ascii=False))
+        cost = res_obj.get("total_cost_usd")
+        if cost is not None:
+            print("total_cost_usd: $%s" % cost)
+    if rc != 0 and err:
+        sys.stderr.write(err.decode("utf-8", "replace"))
+    return rc
+
+
+def cmd_run(args):
+    """Handle `kit-peer run NAME ... (-p TEXT | -p -)`."""
+    peer = get_peer(args.name)
+    if args.max_turns is not None and args.max_turns < 1:
+        fail("kit-peer: --max-turns must be at least 1", 2)
+    resume = validate_session_id(args.resume) if args.resume is not None else None
+    prompt = sys.stdin.read() if args.prompt == "-" else args.prompt
+    if not prompt:
+        fail("kit-peer: prompt must not be empty", 2)
+    rc = execute_claude_run(
+        peer,
+        prompt=prompt,
+        dir_path=args.dir,
+        model=args.model,
+        effort=args.effort,
+        max_turns=args.max_turns,
+        resume=resume,
+        permission_mode=args.permission_mode,
+    )
+    sys.exit(rc)
+
+
+def cmd_send(args):
+    """Handle `kit-peer send NAME ID -m TEXT`."""
+    peer = get_peer(args.name)
+    session_id = validate_session_id(args.id)
+    if not args.message:
+        fail("kit-peer: -m TEXT must not be empty", 2)
+    exists, _, settings_obj = read_far_settings(peer)
+    inbound_val = settings_obj.get("crossSessionInbound") if (exists and isinstance(settings_obj, dict)) else None
+    status = "accept" if inbound_val == "accept" else ("%s (not accept)" % (inbound_val if inbound_val is not None else "unset"))
+    print("Note: a session open right now should get SendMessage instead; far crossSessionInbound is %s." % status,
+          flush=True)
+    rc = execute_claude_run(peer, prompt=args.message, resume=session_id)
+    sys.exit(rc)
+
+
+def write_far_settings(peer, text):
+    """Back up far ~/.claude/settings.json to settings.json.bak-kit-peer and write text atomically."""
+    os_kind = peer["os"]
+    host = peer["ssh"]
+    b64 = base64.b64encode(text.encode("utf-8")).decode("ascii")
+    if os_kind == "windows":
+        ps = r"""
+$a = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('__ARGS_B64__')) | ConvertFrom-Json
+$dir = Join-Path $homeDir '.claude'
+if (-not (Test-Path -LiteralPath $dir -PathType Container)) {
+    $null = New-Item -ItemType Directory -Path $dir -Force
+}
+$s = Join-Path $dir 'settings.json'
+if (Test-Path -LiteralPath $s -PathType Leaf) {
+    Copy-Item -LiteralPath $s -Destination ($s + '.bak-kit-peer') -Force
+}
+$tmp = Join-Path $dir ('.settings-' + [Guid]::NewGuid().ToString('N') + '.tmp')
+[IO.File]::WriteAllBytes($tmp, [Convert]::FromBase64String($a.b64))
+Move-Item -LiteralPath $tmp -Destination $s -Force
+"""
+        cmd = build_far_command("windows", ps, {"b64": b64})
+    else:
+        sh_script = (
+            'dir="$HOME/.claude"\n'
+            'mkdir -p "$dir" || exit 1\n'
+            's="$dir/settings.json"\n'
+            'if [ -f "$s" ]; then\n'
+            '  cp -p "$s" "$s.bak-kit-peer" || exit 1\n'
+            'fi\n'
+            'tmp=$(mktemp "$dir/.settings-XXXXXX") || exit 1\n'
+            'if b64d "$1" > "$tmp"; then\n'
+            '  mv -f "$tmp" "$s"\n'
+            'else\n'
+            '  rm -f "$tmp"\n'
+            '  exit 1\n'
+            'fi\n'
+        )
+        cmd = build_far_command(os_kind, sh_script, [text])  # build_far_command base64-encodes each argument
+    rc, _, err = run_ssh_checked(host, cmd, timeout=30)
+    if rc != 0:
+        fail(last_stderr_line(err) or "kit-peer: failed writing settings.json on %s" % host, 1)
+
+
+def cmd_inbound(args, parser):
+    """Handle `kit-peer inbound NAME|--local [show|accept|hold]`."""
+    tokens = args.target
+    if args.local:
+        if len(tokens) > 1:
+            parser.error("expected at most [show|accept|hold] with --local")
+        action = tokens[0] if tokens else "show"
+        peer = None
+    else:
+        if len(tokens) < 1 or len(tokens) > 2:
+            parser.error("expected NAME [show|accept|hold] or --local [show|accept|hold]")
+        peer = get_peer(tokens[0])
+        action = tokens[1] if len(tokens) == 2 else "show"
+    if action not in ("show", "accept", "hold"):
+        parser.error("invalid inbound action %r (choose from show, accept, hold)" % action)
+
+    local_path = os.path.join(os.path.expanduser("~"), ".claude", "settings.json")
+    if peer is None:
+        exists = os.path.exists(local_path)
+        if not exists:
+            data = {}
+        else:
+            try:
+                with open(local_path, "r", encoding="utf-8-sig") as handle:
+                    raw_text = handle.read()
+                data = json.loads(raw_text) if raw_text.strip() else {}
+            except (OSError, ValueError) as error:
+                fail("kit-peer: cannot read %s: %s" % (local_path, error), 1)
+            if not isinstance(data, dict):
+                fail("kit-peer: %s must contain a JSON object" % local_path, 1)
+    else:
+        exists, _, data = read_far_settings(peer)
+        if data is None:
+            fail("kit-peer: far ~/.claude/settings.json is not a valid JSON object", 1)
+
+    old_val = data.get("crossSessionInbound")
+    if action == "show":
+        print("crossSessionInbound: %s" % (old_val if old_val is not None else "(unset)"))
+        return
+
+    data["crossSessionInbound"] = action
+    new_text = json.dumps(data, indent=2, ensure_ascii=False) + "\n"
+    if peer is None:
+        os.makedirs(os.path.dirname(local_path), exist_ok=True)
+        if exists:
+            shutil.copy2(local_path, local_path + ".bak-kit-peer")
+        atomic_write_text(local_path, new_text)
+    else:
+        write_far_settings(peer, new_text)
+
+    old_shown = json.dumps(old_val) if old_val is not None else "(unset)"
+    print("crossSessionInbound: %s -> %s" % (old_shown, json.dumps(action)))
+
+
+def build_parser():
+    """Build the argparse parser for kit-peer."""
+    parser = argparse.ArgumentParser(
+        prog="kit-peer",
+        description="List, read and drive Claude Code sessions on the owner's other machines over ssh.",
+    )
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    p_add = sub.add_parser("add", help="probe and register a peer machine")
+    p_add.add_argument("name", metavar="NAME")
+    p_add.add_argument("--ssh", required=True, metavar="HOST")
+    p_add.add_argument("--claude", metavar="PATH")
+
+    p_list = sub.add_parser("list", help="list registered peers")
+    p_list.add_argument("--json", action="store_true")
+
+    p_remove = sub.add_parser("remove", help="remove a peer from peers.json")
+    p_remove.add_argument("name", metavar="NAME")
+
+    p_doctor = sub.add_parser("doctor", help="re-probe a peer and report status")
+    p_doctor.add_argument("name", metavar="NAME")
+    p_doctor.add_argument("--json", action="store_true")
+
+    p_sessions = sub.add_parser("sessions", help="list recent Claude sessions on a peer")
+    p_sessions.add_argument("name", metavar="NAME")
+    p_sessions.add_argument("--project", metavar="SUBSTR")
+    p_sessions.add_argument("--since", metavar="2d|12h")
+    p_sessions.add_argument("--limit", type=int, default=20, metavar="N")
+    p_sessions.add_argument("--json", action="store_true")
+
+    p_read = sub.add_parser("read", help="stream a session transcript from a peer")
+    p_read.add_argument("name", metavar="NAME")
+    p_read.add_argument("id", metavar="ID")
+    p_read.add_argument("--tail", type=int, metavar="N")
+    p_read.add_argument("--follow", action="store_true")
+    p_read.add_argument("--raw", action="store_true")
+
+    p_run = sub.add_parser("run", help="run claude -p on a peer")
+    p_run.add_argument("name", metavar="NAME")
+    p_run.add_argument("-C", "--dir", dest="dir", metavar="DIR")
+    p_run.add_argument("--model", metavar="M")
+    p_run.add_argument("--effort", metavar="E")
+    p_run.add_argument("--max-turns", type=int, metavar="N")
+    p_run.add_argument("--resume", metavar="ID")
+    p_run.add_argument("--permission-mode", metavar="MODE")
+    p_run.add_argument("-p", "--prompt", dest="prompt", required=True, metavar="TEXT|-")
+
+    p_send = sub.add_parser("send", help="send a follow-up message to a session on a peer")
+    p_send.add_argument("name", metavar="NAME")
+    p_send.add_argument("id", metavar="ID")
+    p_send.add_argument("-m", "--message", required=True, metavar="TEXT")
+
+    p_inbound = sub.add_parser("inbound", help="show or set crossSessionInbound in settings.json")
+    p_inbound.add_argument("--local", action="store_true")
+    p_inbound.add_argument("target", nargs="*", metavar="NAME [show|accept|hold]")
+
+    return parser
+
+
+def main(argv=None):
+    """CLI entry point for kit-peer."""
+    if hasattr(sys.stdin, "reconfigure"):
+        sys.stdin.reconfigure(encoding="utf-8", errors="replace")
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    if hasattr(sys.stderr, "reconfigure"):
+        sys.stderr.reconfigure(encoding="utf-8", errors="replace")
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    if args.command == "add":
+        cmd_add(args)
+    elif args.command == "list":
+        cmd_list(args)
+    elif args.command == "remove":
+        cmd_remove(args)
+    elif args.command == "doctor":
+        cmd_doctor(args)
+    elif args.command == "sessions":
+        cmd_sessions(args)
+    elif args.command == "read":
+        cmd_read(args)
+    elif args.command == "run":
+        cmd_run(args)
+    elif args.command == "send":
+        cmd_send(args)
+    elif args.command == "inbound":
+        cmd_inbound(args, parser)
+
+
+if __name__ == "__main__":
+    main()
