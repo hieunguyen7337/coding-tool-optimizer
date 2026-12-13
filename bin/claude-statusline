@@ -550,7 +550,7 @@ def _pace_mode(include_pace):
     """
     if include_pace is None:
         return "full" if _pace_enabled() else "off"
-    if include_pace in ("short", "color"):
+    if include_pace in ("short", "word", "color"):
         return include_pace if _pace_enabled() else "off"
     return "full" if include_pace else "off"
 
@@ -579,6 +579,8 @@ def _pace_raw(resets_at, length_minutes, now):
         if remaining <= 0:
             return None
         length_seconds = length * 60.0
+        if remaining > length_seconds * 1.01:
+            return None  # a reset further off than the window is long: not a reading of this window
         pace = (length_seconds - remaining) / length_seconds * 100.0
         if not math.isfinite(pace):
             return None
@@ -699,42 +701,91 @@ def _pace_band(used, raw_pace):
         return None
 
 
-_BAND_WORDS = {"green": ("utilization", "use"),
-               "yellow": ("ahead of pace", "ahead"),
-               "red": ("saving", "save")}
+_STATUS_WORDS = {"utilization": ("utilization", "use"),
+                 "default": ("normal", "norm"),
+                 "saving": ("saving", "save")}
+_STATUS_CODES = {"utilization": 32, "saving": 31}
+_MODE_RANK = {"utilization": 0, "default": 1, "saving": 2}
+FIVE_HOUR_MINUTES = 300
+
+
+def _ratio_mode(ratio):
+    """utilization, default or saving for one window's use rate (the rule `auto` uses), or None without one."""
+    try:
+        if ratio is None or not math.isfinite(ratio):
+            return None
+        saving, utilization = _pace_limits()
+        if ratio >= saving:
+            return "saving"
+        if ratio <= utilization:
+            return "utilization"
+        return "default"
+    except Exception:
+        return None
+
+
+def _status_word(ratios, mode, enabled):
+    """The CLI's final status for the end of its row (from 2026-12-13.2, the owner's ask), or "".
+
+    The stricter of its windows with a reading (week and 5h; Fable and other scoped bars stay out): any one over
+    its pace saves, utilization needs all of them under it. A fixed mode setting names that mode with "(set)".
+    "full" draws the long word, "short" and "word" the short one, "color" and "off" nothing.
+    """
+    try:
+        if mode not in ("full", "short", "word"):
+            return ""
+        fixed = _mode_setting()
+        if fixed:
+            final = fixed
+        else:
+            modes = [m for m in (_ratio_mode(r) for r in ratios) if m]
+            if not modes:
+                return ""
+            final = max(modes, key=_MODE_RANK.get)
+        long_word, short_word = _STATUS_WORDS[final]
+        word = long_word + (" (set)" if fixed else "") if mode == "full" else short_word
+        code = _STATUS_CODES.get(final)
+        return _style(word, code, enabled) if code else word
+    except Exception:
+        return ""
 
 
 def _paced(used, resets_at, length_minutes, now, mode, enabled):
-    """(percent text, text between the percent and the reset) for a bar with a window length.
+    """(percent text, pace marker, use rate or None) for a bar with a window length.
 
     Pace unknown or mode "off": the absolute colour rule and nothing extra. Otherwise the percent takes the
-    band colour; "full" and "short" add the marker and the mode label, "color" only the colour.
+    band colour; "full" and "short" add the marker. The mode word is the row's, from _status_word.
     """
     try:
         raw = _pace_raw(resets_at, length_minutes, now) if mode != "off" else None
         if raw is None:
-            return _percentage(used, enabled), ""
-        band = _pace_band(used, raw)
-        shown = _percentage(used, enabled, band)
-        if mode == "color":
-            return shown, ""
-        extra = _pace_marker(used, raw)
-        word = None
-        if mode == "short":
-            word = _BAND_WORDS[band][1] if band else None
-        else:
-            fixed = _mode_setting()
-            if fixed:
-                word = "{} (set)".format(fixed)
-            elif band:
-                word = _BAND_WORDS[band][0]
-        if word:
-            if used >= 95 and band:
-                band = "red"
-            extra += " " + (_style(word, _BAND_CODES[band], enabled) if band else word)
-        return shown, extra
+            return _percentage(used, enabled), "", None
+        shown = _percentage(used, enabled, _pace_band(used, raw))
+        marker = _pace_marker(used, raw) if mode in ("full", "short") else ""
+        return shown, marker, _pace_ratio(used, raw)
     except Exception:
-        return _percentage(used, enabled), ""
+        return _percentage(used, enabled), "", None
+
+
+def _five_hour(used, resets_at, now, mode, enabled):
+    """(percent text, pace marker, use rate or None) for a 5h bar (from 2026-12-13.2, the owner's ask).
+
+    The number only: the percent keeps its absolute colour (yellow 80, red 95). Its rate still counts toward
+    the row's status, so a 5h window over its pace puts the CLI in saving.
+    """
+    try:
+        raw = _pace_raw(resets_at, FIVE_HOUR_MINUTES, now) if mode != "off" else None
+        if raw is None:
+            return _percentage(used, enabled), "", None
+        marker = _pace_marker(used, raw) if mode in ("full", "short") else ""
+        return _percentage(used, enabled), marker, _pace_ratio(used, raw)
+    except Exception:
+        return _percentage(used, enabled), "", None
+
+
+def _with_status(text, ratios, mode, enabled):
+    word = _status_word(ratios, mode, enabled)
+    return text + " · " + word if word else text
 
 
 def _codex_skipped(cache):
@@ -761,7 +812,8 @@ def _gemini_group(cache, now, enabled, reset_mode="all", include_pace=None):
     main_group = [b for b in buckets if usable(b) and
                   str(b.get("group") or "Gemini Models").strip().lower().startswith("gemini")]
     other = [b for b in buckets if usable(b) and b not in main_group]
-    pieces = []
+    pieces, ratios = [], []
+    mode = _pace_mode(include_pace)
     for bucket in sorted(main_group, key=lambda b: 0 if b.get("window") != "weekly" else 1):
         weekly = bucket.get("window") == "weekly"
         minutes = 10080 if weekly else None
@@ -771,10 +823,14 @@ def _gemini_group(cache, now, enabled, reset_mode="all", include_pace=None):
         reset_at = _stamp(bucket.get("reset_time"))
         percent = _number(bucket.get("used_percentage"))
         shown = 0 if reset_at and reset_at <= current else int(round(percent))
+        ratio = None
         if weekly:
-            text, extra = _paced(shown, reset_at, minutes, current, _pace_mode(include_pace), enabled)
+            text, extra, ratio = _paced(shown, reset_at, minutes, current, mode, enabled)
+        elif label == "5h":
+            text, extra, ratio = _five_hour(shown, reset_at, current, mode, enabled)
         else:
             text, extra = _percentage(shown, enabled), ""
+        ratios.append(ratio)
         piece = "{} {}{}".format(_label(label, enabled), text, extra)
         if reset_at and not (reset_mode == "none" or (reset_mode == "above70" and percent < 70)):
             if reset_at <= current:
@@ -791,7 +847,7 @@ def _gemini_group(cache, now, enabled, reset_mode="all", include_pace=None):
         shown = 0 if reset_at and reset_at <= current else int(round(_number(week.get("used_percentage"))))
         if shown >= 1:
             pieces.append("{} {}".format(_label("Claude/GPT wk", enabled), _percentage(shown, enabled)))
-    result = _label("agy", enabled) + " " + " · ".join(pieces)
+    result = _with_status(_label("agy", enabled) + " " + " · ".join(pieces), ratios, mode, enabled)
     observed = _stamp(cache.get("observed_at"))
     if observed:
         age = max(0, int((current - observed).total_seconds()))
@@ -823,7 +879,8 @@ def _codex_group(cache, now, enabled, reset_mode="all", include_pace=None):
         current = current.replace(tzinfo=_dt.timezone.utc)
     current = current.astimezone(_dt.timezone.utc)
     windows = cache.get("windows") if isinstance(cache.get("windows"), list) else []
-    pieces = []
+    pieces, ratios = [], []
+    mode = _pace_mode(include_pace)
     for item in windows:
         if not isinstance(item, dict):
             continue
@@ -835,11 +892,16 @@ def _codex_group(cache, now, enabled, reset_mode="all", include_pace=None):
             continue
         reset_at = _stamp(item.get("resets_at"))
         shown_percent = 0 if reset_at and reset_at <= current else int(round(percent))
-        # 5h windows stay unmarked. A window with no window_minutes has no length, so no marker.
+        # 5h windows take the pace number only (no band). A window with no window_minutes has no length,
+        # so no marker. Every paced window counts toward the row's status.
+        ratio = None
         if minutes is not None and label != "5h":
-            text, extra = _paced(shown_percent, reset_at, minutes, current, _pace_mode(include_pace), enabled)
+            text, extra, ratio = _paced(shown_percent, reset_at, minutes, current, mode, enabled)
+        elif minutes is not None:
+            text, extra, ratio = _five_hour(shown_percent, reset_at, current, mode, enabled)
         else:
             text, extra = _percentage(shown_percent, enabled), ""
+        ratios.append(ratio)
         piece = "{} {}{}".format(_label(label, enabled), text, extra)
         if reset_at and not (reset_mode == "none" or
                              (reset_mode == "above70" and percent < 70)):
@@ -860,7 +922,7 @@ def _codex_group(cache, now, enabled, reset_mode="all", include_pace=None):
     result = _label("Codex", enabled) + " "
     if out:
         result += _style("OUT", 31, enabled) + " "
-    result += " · ".join(pieces)
+    result = _with_status(result + " · ".join(pieces), ratios, mode, enabled)
     reading = _stamp(cache.get("reading_at"))
     if reading:
         age = max(0, int((current - reading).total_seconds()))
@@ -878,7 +940,7 @@ def _codex_text(now):
 
 def _claude_text(five, seven, scoped, enabled, reset_mode="all", include_scoped=True,
                  now=None, include_pace=None):
-    pieces = []
+    pieces, ratios = [], []
     mode = _pace_mode(include_pace)
     pace_on = mode != "off"
     if now is None and pace_on:
@@ -890,14 +952,15 @@ def _claude_text(five, seven, scoped, enabled, reset_mode="all", include_scoped=
         percent = _number(record.get("used_percentage"))
         if percent is None:
             return
-        # The 5h window is not weekly and gets no marker. Weekly bars, including scoped ones, are 7 days.
-        # Only the account's own weekly bar (ruled) takes the pace colour and mode label.
-        if weekly and ruled:
-            text, extra = _paced(percent, record.get("resets_at"), CLAUDE_WEEK_MINUTES, now, mode, enabled)
-        elif weekly and pace_on:
-            text = _percentage(percent, enabled)
-            extra = _pace_marker(percent, _pace_raw(record.get("resets_at"), CLAUDE_WEEK_MINUTES, now)) \
-                if mode != "color" else ""
+        # The 5h bar takes the pace number; the account's own weekly bar (ruled) the number and the band
+        # colour. Both count toward the row's status. Fable and other scoped bars show their percent only
+        # (from 2026-12-13.2: Fable is a sub-cap, so it sets no mode).
+        if label == "5h" and pace_on:
+            text, extra, ratio = _five_hour(percent, record.get("resets_at"), now, mode, enabled)
+            ratios.append(ratio)
+        elif weekly and ruled:
+            text, extra, ratio = _paced(percent, record.get("resets_at"), CLAUDE_WEEK_MINUTES, now, mode, enabled)
+            ratios.append(ratio)
         else:
             text, extra = _percentage(percent, enabled), ""
         piece = "{} {}{}".format(_label(label, enabled), text, extra)
@@ -923,7 +986,7 @@ def _claude_text(five, seven, scoped, enabled, reset_mode="all", include_scoped=
                 pieces[-1] += " ({} old)".format("{}d".format(int(age // 24)) if age >= 48 else "{}h".format(int(age)))
     if not pieces:
         return None
-    return _label("Claude", enabled) + " " + " · ".join(pieces)
+    return _with_status(_label("Claude", enabled) + " " + " · ".join(pieces), ratios, mode, enabled)
 
 
 def _context_text(context, enabled, include_percentage=True):
@@ -1482,13 +1545,14 @@ def main():
             {"include_turn": False, "include_ctx_pct": False, "kit": "short"},
             {"include_turn": False, "include_ctx_pct": False, "kit": None},
         ])
-        # Pace markers and labels are dropped first when the row does not fit, before resets or scoped bars.
-        # The mode label shrinks to its short word first, then goes with the marker; the colour stays.
+        # When a row does not fit, its status shrinks to the short word, then the pace numbers go, then
+        # resets and scoped bars; the status word goes last. The colour of each percent stays.
         ladder = [
             {"include_pace": "short"},
-            {"include_pace": "color"},
-            {"reset_mode": "above70", "include_scoped": True, "include_pace": "color"},
-            {"reset_mode": "none", "include_scoped": True, "include_pace": "color"},
+            {"include_pace": "word"},
+            {"reset_mode": "above70", "include_scoped": True, "include_pace": "word"},
+            {"reset_mode": "none", "include_scoped": True, "include_pace": "word"},
+            {"reset_mode": "none", "include_scoped": False, "include_pace": "word"},
             {"reset_mode": "none", "include_scoped": False, "include_pace": "color"},
         ]
         # One row per CLI, in the order Claude, Codex, agy, each fitted to the width on its own.

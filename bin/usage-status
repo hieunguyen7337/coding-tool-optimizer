@@ -917,7 +917,7 @@ def codex_section(home, now, directory, no_live=False):
     if details:
         text += " ({})".format("; ".join(details))
     plan = str(cache.get("plan_type") or "").strip().lower()
-    if plan and plan in [str(x).lower() for x in skip_plans().get("codex", [])]:
+    if plan and plan in [str(x).lower() for x in skip_plans().get("codex", []) + skip_plans().get("*", [])]:
         text += "; free plan: left out of picks and the statusline"
     return result, "Codex/luna: " + text
 

@@ -74,7 +74,15 @@ class CodexMeterTests(unittest.TestCase):
     def tearDown(self):
         os.environ.clear()
         os.environ.update(self.old_env)
-        self.temp.cleanup()
+        # The statusline starts detached refreshes that can still be writing here; give them a moment.
+        for _ in range(30):
+            try:
+                self.temp.cleanup()
+                break
+            except OSError:
+                time.sleep(0.1)
+        else:
+            shutil.rmtree(self.temp.name, ignore_errors=True)
 
     def env(self, **overrides):
         result = os.environ.copy()

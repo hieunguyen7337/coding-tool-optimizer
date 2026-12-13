@@ -507,7 +507,8 @@ def _meter(provider, usage_dir):
     observed = cache.get("observed_at") or cache.get("reading_at")
     plan = cache.get("plan") or cache.get("plan_type")
     return {"weekly_pct": weekly, "five_hour_pct": five,
-            "resets_at": weekly_reset or five_reset, "observed_at": observed, "plan": plan}
+            "resets_at": weekly_reset or five_reset, "five_resets_at": five_reset,
+            "observed_at": observed, "plan": plan}
 
 
 def _meters(usage_dir):
@@ -998,7 +999,13 @@ def _kit_mode(usage_dir, now):
         if observed is None or now - observed >= dt.timedelta(hours=6):
             meter = {}
     used, reset = _number(meter.get("weekly_pct")), _time(meter.get("resets_at"))
-    if used is None or reset is None:
+    if meter.get("weekly_pct") is None:
+        reset = None  # resets_at fell back to the 5h reset
+    five, five_reset = _number(meter.get("five_hour_pct")), _time(meter.get("five_resets_at"))
+    five_projected = None
+    if five is not None and five_reset is not None and now < five_reset <= now + dt.timedelta(hours=5):
+        five_projected = five / min(1.0, max(0.05, 1.0 - (five_reset - now).total_seconds() / (5 * 3600.0)))
+    if (used is None or reset is None) and five_projected is None:
         if os.environ.get("CLAUDE_CODE_REMOTE") == "true":
             picks = _read_json(os.path.expanduser(os.environ.get("USAGE_OPTIMIZER_PICKS", "/tmp/picks.json"))) or {}
             mode = picks.get("modes", {}).get("claude") if isinstance(picks.get("modes"), dict) else None
@@ -1008,16 +1015,28 @@ def _kit_mode(usage_dir, now):
                 return mode, "auto, cloud: the local session's mode (pick table of {})".format(picks.get("at"))
             return "saving", "auto, cloud session with no meter reading and no current pick table"
         return "default", "auto, no meter reading"
-    elapsed = min(1.0, max(0.05, 1.0 - (reset - now).total_seconds() / (7 * 86400.0)))
-    projected = used / elapsed
+    projected = None
+    if used is not None and reset is not None:
+        projected = used / min(1.0, max(0.05, 1.0 - (reset - now).total_seconds() / (7 * 86400.0)))
     limits = _catalog_explore().get("modes")
     limits = limits if isinstance(limits, dict) else {}
     saving = _number(limits.get("saving_pct"))
     utilization = _number(limits.get("utilization_pct"))
-    mode = ("saving" if projected >= (110 if saving is None else saving) else
-            "utilization" if projected <= (90 if utilization is None else utilization) else "default")
+
+    def window_mode(value):
+        return ("saving" if value >= (110 if saving is None else saving) else
+                "utilization" if value <= (90 if utilization is None else utilization) else "default")
+
+    # The stricter of the week and the 5h window (from 2026-12-13.2): either one over its pace saves.
+    rank = {"utilization": 0, "default": 1, "saving": 2}
+    mode = max((window_mode(value) for value in (projected, five_projected) if value is not None), key=rank.get)
     prefix = "auto, cloud probe reading" if os.environ.get("CLAUDE_CODE_REMOTE") == "true" else "auto"
-    return mode, "{}: Claude week {:.0f}%, projected {:.0f}% at reset".format(prefix, used, projected)
+    parts = []
+    if projected is not None:
+        parts.append("Claude week {:.0f}%, projected {:.0f}% at reset".format(used, projected))
+    if five_projected is not None:
+        parts.append("5h {:.0f}%, projected {:.0f}%".format(five, five_projected))
+    return mode, "{}: {}".format(prefix, "; ".join(parts))
 
 
 def _start_cloud_probe(usage_dir, now=None, platform="claude-code"):

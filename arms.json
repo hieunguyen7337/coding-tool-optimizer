@@ -310,7 +310,7 @@
     }
   },
   "explore": {
-    "skip_plans": {"codex": ["free"]},
+    "skip_plans": {"*": ["free"]},
     "review_risk": {
       "about": "lane-stats risk: any changed file matching deep is a deep review; all documentation (light) or comment-only code is light; the rest is normal. A repository adds its own in .review-risk.json: {\"deep\": [], \"light\": []}.",
       "deep": [
@@ -321,11 +321,8 @@
       ],
       "light": ["*.md", "*.txt", "docs/**", "findings/**", "LICENSE*", "CHANGELOG*"]
     },
-    "default_exclude": [
-      "gemini",
-      "grok"
-    ],
-    "default_exclude_reason": "Gemini (Google AI Pro consumer terms) and Grok (grok.com terms not yet confirmed) may keep and review what they are sent; the picker leaves them out until you opt in with pick --include or by emptying explore.default_exclude in arms.local.json.",
+    "default_exclude": [],
+    "default_exclude_reason": "Empty from 2026-12-13.2 (the owner: the picker should be smart). The picker draws every provider whose CLI is installed here and whose plan is not listed in skip_plans (a live reading, or USAGE_OPTIMIZER_PLAN_<PROVIDER> or plans.json for a CLI with no meter). Gemini (Google AI Pro consumer terms) and Grok (grok.com terms) may keep what they are sent: pass pick --exclude gemini,grok for private code or personal data, or list them here on a machine that never sends them work.",
     "share": {
       "repo": "hieunguyen7337/coding-tool-optimizer",
       "min_reviewed": 3

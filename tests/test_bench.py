@@ -12,6 +12,9 @@ import threading
 import unittest
 from unittest import mock
 
+# The picker leaves out providers whose CLI is not installed; these tests draw from their own catalogs.
+os.environ.setdefault("LANES_CLI_CHECK", "off")
+
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SCRIPT = os.path.join(ROOT, "bin", "lane-bench")

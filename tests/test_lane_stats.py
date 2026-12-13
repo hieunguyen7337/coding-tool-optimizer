@@ -14,6 +14,9 @@ import unittest
 import uuid
 from unittest import mock
 
+# The picker leaves out providers whose CLI is not installed; these tests draw from their own catalogs.
+os.environ.setdefault("LANES_CLI_CHECK", "off")
+
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SCRIPT = os.path.join(ROOT, "bin", "lane-stats")
@@ -770,6 +773,29 @@ class LaneStatsTests(unittest.TestCase):
         # A fixed setting applies whatever the week says.
         live = {"claude": {"windows": {"seven_day": {"used_percentage": 55.5, "resets_at": reset}}}}
         self.assertEqual(stats.provider_mode("claude", live, config, now, "utilization"), "utilization")
+
+    def test_auto_mode_takes_the_stricter_of_the_week_and_the_5h_window(self):
+        now = stats.parse_time("2026-10-17T00:00:00Z")
+        week = (now + datetime.timedelta(days=3.5)).isoformat()
+        five = (now + datetime.timedelta(hours=2.5)).isoformat()
+        config = dict(self.catalog["explore"], modes={"saving_pct": 110, "utilization_pct": 90})
+        for five_used, expected in ((56, "saving"), (50, "default"), (44, "utilization")):
+            live = {"claude": {"windows": {"seven_day": {"used_percentage": 20, "resets_at": week},
+                                           "five_hour": {"used_percentage": five_used, "resets_at": five}}},
+                    "codex": {"windows": [{"label": "weekly", "used_percent": 20, "resets_at": week},
+                                          {"label": "5h", "used_percent": five_used, "resets_at": five}]},
+                    "agy": {"buckets": [{"id": "gemini-weekly", "used_percentage": 20, "reset_time": week},
+                                        {"id": "gemini-5h", "used_percentage": five_used, "reset_time": five}]}}
+            for provider in ("claude", "codex", "gemini"):
+                self.assertEqual(stats.provider_mode(provider, live, config, now, "auto"), expected, provider)
+        reading = stats.provider_reading("claude", live, now)
+        self.assertEqual((reading[2], round(reading[3])), (44, 88))
+        # A saving week stays saving, and a 5h reset further off than 5 hours is ignored.
+        live = {"claude": {"windows": {"seven_day": {"used_percentage": 60, "resets_at": week},
+                                       "five_hour": {"used_percentage": 1, "resets_at": five}}}}
+        self.assertEqual(stats.provider_mode("claude", live, config, now, "auto"), "saving")
+        live = {"claude": {"windows": {"five_hour": {"used_percentage": 99, "resets_at": week}}}}
+        self.assertEqual(stats.provider_mode("claude", live, config, now, "auto"), "default")
 
     def test_main_picks_includes_mode_window_resets(self):
         live = {"claude": {"windows": {"seven_day": {
@@ -1981,6 +2007,25 @@ class LaneStatsTests(unittest.TestCase):
         with self.assertRaises(stats.CatalogError):
             stats.validate_catalog(self.catalog)
 
+    def test_a_declared_free_plan_and_a_missing_cli_leave_a_provider_out(self):
+        self.catalog["explore"]["skip_plans"] = {"*": ["free"]}
+        self.save_catalog()
+        with mock.patch.dict(os.environ, {"USAGE_OPTIMIZER_PLAN_GEMINI": "free"}):
+            rows, _ = stats.eligible_draw(self.context({}), "hard")
+        lanes = {row["entry"]["lane"] for row in rows}
+        self.assertNotIn("gemini", lanes)
+        self.assertIn("luna", lanes)
+        empty = os.path.join(self.temp, "empty-path")
+        os.mkdir(empty)
+        with mock.patch.dict(os.environ, {"PATH": empty, "LANES_CLI_CHECK": "on"}):
+            os.environ.pop("LANES_CODEX_BIN", None)
+            os.environ.pop("LANES_AGY_BIN", None)
+            context = self.context({})
+            rows, _ = stats.eligible_draw(context, "hard")
+        lanes = {row["entry"]["lane"] for row in rows}
+        self.assertEqual(context["uninstalled"], {"codex": "codex", "gemini": "agy"})
+        self.assertEqual(lanes, {"sonnet"})
+
     def test_include_puts_a_default_excluded_lane_back_and_exclude_wins(self):
         self.catalog["explore"]["default_exclude"] = ["gemini"]
         self.save_catalog()
@@ -2135,15 +2180,12 @@ class LaneStatsTests(unittest.TestCase):
         self.assertNotIn("left out by default", hidden.stderr)
         self.assertIn("no eligible arms", hidden.stderr)
 
-    def test_shipped_catalog_leaves_gemini_and_grok_out_of_the_picker(self):
+    def test_shipped_catalog_picks_by_installed_cli_and_paid_plan(self):
         with open(os.path.join(ROOT, "arms.json"), encoding="utf-8") as stream:
             catalog = json.load(stream)
-        self.assertEqual(catalog["explore"]["default_exclude"], ["gemini", "grok"])
-        self.assertEqual(
-            catalog["explore"]["default_exclude_reason"],
-            "Gemini (Google AI Pro consumer terms) and Grok (grok.com terms not yet confirmed) may keep and review "
-            "what they are sent; the picker leaves them out until you opt in with pick --include or by emptying "
-            "explore.default_exclude in arms.local.json.")
+        self.assertEqual(catalog["explore"]["default_exclude"], [])
+        self.assertEqual(catalog["explore"]["skip_plans"], {"*": ["free"]})
+        self.assertIn("--exclude gemini,grok", catalog["explore"]["default_exclude_reason"])
         stats.validate_catalog(catalog)
 
 

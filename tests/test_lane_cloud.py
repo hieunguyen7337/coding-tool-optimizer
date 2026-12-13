@@ -994,6 +994,28 @@ class LaneCloudTests(unittest.TestCase):
         for projected, expected in ((111, "saving"), (100, "default"), (89, "utilization")):
             self.assertEqual(lane.projected_mode(projected, explore), expected)
 
+    def test_auto_mode_takes_the_stricter_of_the_week_and_the_5h_window(self):
+        lane = self.lane_module()
+        explore = {"modes": {"saving_pct": 110, "utilization_pct": 90}}
+        now = datetime.datetime.now(datetime.timezone.utc)
+        week = (now + datetime.timedelta(days=3.5)).isoformat()
+        five = (now + datetime.timedelta(hours=2.5)).isoformat()
+        # Week at half its pace (utilization); half the 5h window gone, so 5h used x 2 is its projection.
+        for five_used, expected in ((56, "saving"), (50, "default"), (44, "utilization")):
+            snapshot = {"windows": [{"label": "5h", "used_percent": five_used, "resets_at": five},
+                                    {"label": "weekly", "used_percent": 20, "resets_at": week}]}
+            self.assertEqual(lane.run_mode("auto", snapshot, explore), expected)
+        # A 5h window under its pace does not lift a saving week.
+        snapshot = {"windows": [{"label": "5h", "used_percent": 1, "resets_at": five},
+                                {"label": "weekly", "used_percent": 60, "resets_at": week}]}
+        self.assertEqual(lane.run_mode("auto", snapshot, explore), "saving")
+        # A 5h reading alone sets the mode; a passed 5h reset says nothing.
+        self.assertEqual(lane.run_mode("auto", {"windows": [{"label": "5h", "used_percent": 56, "resets_at": five}]},
+                                       explore), "saving")
+        passed = (now - datetime.timedelta(minutes=1)).isoformat()
+        self.assertEqual(lane.run_mode("auto", {"windows": [{"label": "5h", "used_percent": 56, "resets_at": passed}]},
+                                       explore), "default")
+
     def test_claude_cloud_mode_is_printed_and_recorded_in_meta_and_ledger(self):
         result = self.run_lane(extra=["--cloud", "--outdir", self.outdir],
                                env={"FAKE_CLAUDE_MODE": "noop", "USAGE_OPTIMIZER_MODE": "saving"})

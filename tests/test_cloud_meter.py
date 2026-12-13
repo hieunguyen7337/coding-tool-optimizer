@@ -125,6 +125,22 @@ class CloudMeterTests(unittest.TestCase):
         self.assertIn(mode, meter.MODES)
         self.assertIn("auto, cloud probe reading", reason)
 
+    def test_kit_mode_takes_the_stricter_of_the_week_and_the_5h_window(self):
+        meter = load("turn-meter")
+        now = dt.datetime(2026, 12, 13, 12, 0, tzinfo=dt.timezone.utc)
+        self.usage.mkdir(exist_ok=True)
+        for five_used, expected in ((56, "saving"), (50, "default"), (44, "utilization")):
+            (self.usage / "claude-latest.json").write_text(json.dumps({
+                "observed_at": now.isoformat().replace("+00:00", "Z"),
+                "seven_day": {"used_percentage": 20, "resets_at": (now + dt.timedelta(days=3.5)).isoformat()},
+                "five_hour": {"used_percentage": five_used, "resets_at": (now + dt.timedelta(hours=2.5)).isoformat()}
+            }))
+            with mock.patch.dict(os.environ, {"CLAUDE_CODE_REMOTE": "false", "USAGE_OPTIMIZER_MODE": "auto"},
+                                 clear=False):
+                mode, reason = meter._kit_mode(str(self.usage), now)
+            self.assertEqual(mode, expected, reason)
+            self.assertIn("5h {}%".format(five_used), reason)
+
 
 if __name__ == "__main__":
     unittest.main()

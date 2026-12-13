@@ -2874,24 +2874,40 @@ def read_usage(provider):
     return snapshot, None
 
 
-def snapshot_projected(snapshot, now=None):
-    """Projected weekly % at reset from a read_usage snapshot, as lane-stats provider_pace computes it."""
+def snapshot_projected(snapshot, now=None, label="weekly", minutes=7 * 1440):
+    """Projected % at reset of one window ("weekly", or "5h" with minutes=300) from a read_usage snapshot,
+    as lane-stats provider_reading computes it."""
     windows = snapshot.get("windows") if isinstance(snapshot, dict) else None
-    weekly = next((item for item in windows or [] if isinstance(item, dict) and item.get("label") == "weekly"), None)
-    if weekly is None:
+    window = next((item for item in windows or [] if isinstance(item, dict) and item.get("label") == label), None)
+    if window is None:
         return None
-    used = weekly.get("used_percent")
-    reset = parse_utc(weekly.get("resets_at"))
+    used = window.get("used_percent")
+    reset = parse_utc(window.get("resets_at"))
     if not isinstance(used, (int, float)) or reset is None:
         return None
     now = now or datetime.datetime.now(datetime.timezone.utc)
-    elapsed = min(1.0, max(0.05, 1.0 - (reset - now).total_seconds() / (7 * 86400.0)))
+    if label != "weekly" and not now < reset <= now + datetime.timedelta(minutes=minutes):
+        return None  # a passed 5h reset starts a fresh window, and one further off than 5h is not a 5h reading
+    elapsed = min(1.0, max(0.05, 1.0 - (reset - now).total_seconds() / (minutes * 60.0)))
     return used / elapsed
 
 
+MODE_RANK = {"utilization": 0, "default": 1, "saving": 2}
+
+
+def combined_mode(projections, explore):
+    """The stricter mode of the windows that have a reading (week and 5h, from 2026-12-13.2); default with none."""
+    modes = [projected_mode(value, explore) for value in projections if value is not None]
+    return max(modes, key=MODE_RANK.get) if modes else "default"
+
+
 def run_mode(setting, snapshot, explore):
-    # A fixed setting applies to every provider; auto reads the meter reading lane takes before the run.
-    return projected_mode(snapshot_projected(snapshot), explore) if setting == "auto" else setting
+    # A fixed setting applies to every provider; auto reads the meter reading lane takes before the run:
+    # a week or a 5h window over its pace saves, and utilization needs both under it.
+    if setting != "auto":
+        return setting
+    return combined_mode((snapshot_projected(snapshot), snapshot_projected(snapshot, label="5h", minutes=300)),
+                         explore)
 
 
 def sibling_script(name):

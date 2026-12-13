@@ -2073,7 +2073,10 @@ def read_live_usage(no_usage=False):
 
 
 def provider_reading(provider, live, now):
-    """(weekly used %, projected % at reset, 5h used %) from usage-status JSON; a value is None without a reading."""
+    """(weekly used %, projected % at reset, 5h used %, 5h projected % at reset) from usage-status JSON.
+
+    A value is None without a reading; a 5h window whose reset has passed has no projection.
+    """
     weekly, short = None, None
     data = live.get("agy" if provider == "gemini" else provider)
     data = data if isinstance(data, dict) else {}
@@ -2098,7 +2101,24 @@ def provider_reading(provider, live, now):
     if used is not None and reset is not None:
         elapsed = min(1.0, max(0.05, 1.0 - (reset - now).total_seconds() / (7 * 86400.0)))
         projected = used / elapsed
-    return used, projected, short_used
+    short_reset = parse_time(short.get("reset_time" if provider == "gemini" else "resets_at"))
+    short_projected = None
+    if short_used is not None and short_reset is not None and now < short_reset <= now + datetime.timedelta(hours=5):
+        elapsed = min(1.0, max(0.05, 1.0 - (short_reset - now).total_seconds() / (5 * 3600.0)))
+        short_projected = short_used / elapsed
+    return used, projected, short_used, short_projected
+
+
+MODE_RANK = {"utilization": 0, "default": 1, "saving": 2}
+
+
+def combined_mode(projections, config):
+    """The stricter mode of the windows that have a reading (week and 5h, from 2026-12-13.2); default with none.
+
+    A week or a 5h window over its pace saves; utilization needs every window with a reading under it.
+    """
+    modes = [projected_mode(value, config) for value in projections if value is not None]
+    return max(modes, key=MODE_RANK.get) if modes else "default"
 
 
 def provider_mode(provider, live, config, now, setting=None):
@@ -2108,7 +2128,8 @@ def provider_mode(provider, live, config, now, setting=None):
     setting = mode_setting(config) if setting is None else setting
     if setting != "auto":
         return setting
-    return projected_mode(provider_reading(provider, live, now)[1], config)
+    reading = provider_reading(provider, live, now)
+    return combined_mode((reading[1], reading[3]), config)
 
 
 def provider_mode_until(provider, live):
@@ -2184,20 +2205,53 @@ def provider_limit_reached(provider, live, config):
 
 
 def plan_skipped(provider, live, config):
-    """The live plan name when explore.skip_plans lists it for this provider, else None."""
+    """The provider's plan when explore.skip_plans lists it (under the provider or under "*"), else None.
+
+    The plan is the live reading's (Codex reports one), else the plan the owner declares
+    (USAGE_OPTIMIZER_PLAN_<PROVIDER> or plans.json), so a CLI with no meter, such as cursor or grok, is left out
+    on a free plan too (owner, 2026-12-13: the picker considers only CLIs that are available and paid for)."""
     skip = config.get("skip_plans") if isinstance(config, dict) else None
     data = live.get(provider) if isinstance(live, dict) else None
     plan = data.get("plan_type") if isinstance(data, dict) else None
+    if not (isinstance(plan, str) and plan.strip()):
+        plan = plan_override(provider)
     if not isinstance(skip, dict) or not isinstance(plan, str) or not plan.strip():
         return None
-    listed = skip.get(provider)
-    if isinstance(listed, list) and plan.strip().lower() in [str(item).strip().lower() for item in listed]:
+    listed = [str(item).strip().lower() for key in (provider, "*")
+              for item in (skip.get(key) if isinstance(skip.get(key), list) else [])]
+    if plan.strip().lower() in listed:
         return plan.strip()
     return None
 
 
+# The CLI each provider's process lanes run. Claude is left out: its lanes also run as subagents and in the cloud.
+PROVIDER_CLI = {"codex": "codex", "gemini": "agy", "cursor": "cursor-agent", "grok": "grok", "cline": "cline",
+                "amp": "amp"}
+
+
+def cli_installed(name):
+    """Whether lane would find this CLI: LANES_<NAME>_BIN, the lane bin folder, PATH, or the CLI's default place."""
+    if os.environ.get("LANES_{}_BIN".format(name.upper().replace("-", "_"))):
+        return True
+    if shutil.which(name, path=os.path.join(config_dir(), "bin")) or shutil.which(name):
+        return True
+    windows = os.name == "nt"
+    defaults = {"cursor-agent": (os.path.join(os.environ.get("LOCALAPPDATA", ""), "cursor-agent", "cursor-agent.cmd")
+                                 if windows else os.path.expanduser("~/.local/bin/cursor-agent")),
+                "grok": os.path.expanduser("~/.grok/bin/grok" + (".exe" if windows else ""))}
+    return name in defaults and os.path.isfile(defaults[name])
+
+
+def uninstalled_providers(catalog):
+    """{provider: cli} for providers whose CLI is not installed on this machine; LANES_CLI_CHECK=off turns it off."""
+    if os.environ.get("LANES_CLI_CHECK", "").strip().lower() in ("off", "0", "false", "no"):
+        return {}
+    return {provider: PROVIDER_CLI[provider] for provider in catalog["providers"]
+            if provider in PROVIDER_CLI and not cli_installed(PROVIDER_CLI[provider])}
+
+
 def provider_pace(provider, live, config, now, setting=None):
-    used, _, short_used = provider_reading(provider, live, now)
+    used, _, short_used, _ = provider_reading(provider, live, now)
     excluded = (plan_skipped(provider, live, config) is not None
                 or (used is not None and used >= config["exclude_weekly_pct"])
                 or (short_used is not None and short_used >= config["exclude_5h_pct"])
@@ -2406,7 +2460,8 @@ def gather_context(args):
 def context_for_class(base, class_name=None):
     catalog, now = base["catalog"], base["now"]
     config, reviews, histories, pace = catalog["explore"], base["reviews"], base["histories"], base["pace"]
-    absent = absent_providers(catalog)
+    uninstalled = uninstalled_providers(catalog)
+    absent = absent_providers(catalog) | set(uninstalled)
     stats = []
     for arm in catalog["arms"]:
         identity = arm_id(arm)
@@ -2428,7 +2483,7 @@ def context_for_class(base, class_name=None):
                       "reviews": reviewed, "reviewed_all": len(reviewed), "cost": cost, "tier": tier,
                       "points": points, "excluded": pace[provider][1] or provider in absent,
                       "plan_skipped": plan_skipped(provider, base["live"], config)})
-    return {"catalog": catalog, "stats": stats, "off_catalog": base["off_catalog"], "now": now, "runs": base["runs"]}
+    return {"catalog": catalog, "stats": stats, "off_catalog": base["off_catalog"], "now": now, "runs": base["runs"], "uninstalled": uninstalled}
 
 
 def posterior(stat, class_name, config, now):
@@ -2732,6 +2787,12 @@ def pick(args):
     for provider, plan in plan_skipped_for_class(context, catalog, args.class_name, set(split_lane_list(include_text))):
         if not args.json:
             print("pick: {}: {} plan, explore.skip_plans".format(provider, plan), file=sys.stderr)
+    uninstalled = {provider: cli for provider, cli in context.get("uninstalled", {}).items()
+                   if any(arm["status"] == "active" and args.class_name in arm["classes"]
+                          and catalog["lanes"][arm["lane"]]["provider"] == provider for arm in catalog["arms"])}
+    if uninstalled and not args.json:
+        print("pick: not installed here: {}; left out".format(
+            ", ".join("{} ({})".format(provider, cli) for provider, cli in sorted(uninstalled.items()))), file=sys.stderr)
     # Named only when this class has an active arm. --json carries the same list and stays one JSON document.
     if left_out and not args.json:
         print("pick: left out by default (explore.default_exclude): {}; --include to draw them".format(
@@ -3059,9 +3120,11 @@ def mode(args):
     providers = {}
     first = [name for name in ("claude", "codex", "gemini") if name in catalog["providers"]]
     for provider in first + [name for name in catalog["providers"] if name not in first]:
-        used, projected, _ = provider_reading(provider, live, now)
+        used, projected, short_used, short_projected = provider_reading(provider, live, now)
         providers[provider] = {"mode": provider_mode(provider, live, config, now, setting), "used_pct": used,
-                               "projected_pct": None if projected is None else round(projected, 1)}
+                               "projected_pct": None if projected is None else round(projected, 1),
+                               "five_hour_pct": short_used,
+                               "five_hour_projected_pct": None if short_projected is None else round(short_projected, 1)}
     warn_unusable_places(catalog, {provider: row["mode"] for provider, row in providers.items()})
     if args.json:
         print(json.dumps({"setting": setting, "providers": providers}, ensure_ascii=False))
@@ -3069,11 +3132,17 @@ def mode(args):
     for provider, row in providers.items():
         if setting != "auto":
             source = "setting " + setting
-        elif row["projected_pct"] is None:
+        elif row["projected_pct"] is None and row["five_hour_projected_pct"] is None:
             source = "auto: no reading"
         else:
-            source = "auto: week {}%, projected {}% at reset".format(display_number(row["used_pct"], 0),
-                                                                     display_number(row["projected_pct"], 0))
+            parts = []
+            if row["projected_pct"] is not None:
+                parts.append("week {}%, projected {}% at reset".format(display_number(row["used_pct"], 0),
+                                                                       display_number(row["projected_pct"], 0)))
+            if row["five_hour_projected_pct"] is not None:
+                parts.append("5h {}%, projected {}%".format(display_number(row["five_hour_pct"], 0),
+                                                           display_number(row["five_hour_projected_pct"], 0)))
+            source = "auto: " + "; ".join(parts)
         print("{:<7} {:<12} ({})".format(provider, row["mode"], source))
     return 0
 

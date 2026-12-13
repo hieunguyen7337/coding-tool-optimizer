@@ -1,7 +1,7 @@
 # Coding Tool Optimizer: usage policy
 
-Coding Tool Optimizer version: 2026-12-13.1. Installed at `~/.claude/usage-optimizer/`. This file is shared by every machine.
-Claude Usage Optimizer version: 2026-12-13.1. (The kit's name until 2026-11-16.3; this line lets older installs find this release.)
+Coding Tool Optimizer version: 2026-12-13.2. Installed at `~/.claude/usage-optimizer/`. This file is shared by every machine.
+Claude Usage Optimizer version: 2026-12-13.2. (The kit's name until 2026-11-16.3; this line lets older installs find this release.)
 Machine-specific rules (project dispatchers, locked lanes, local paths) belong in
 `~/.claude/CLAUDE.md` above the import line, and they win when the two conflict.
 On Amp or Codex CLI, read that platform's notes first (`~/.claude/usage-optimizer/platforms/<amp|codex>/PLATFORM.md`):
@@ -120,10 +120,9 @@ your own plans, and your own reviewed runs replace these numbers. Plan names and
 - **Gemini is free and under-used (FINDINGS §3, §14):** Google AI Pro holds at least about 100M gemini-3.8-flash
   tokens a week, on no Claude or Codex meter, and gemini scored 96.7% on our classification evals, level with
   sol and Opus. Its consumer data terms let Google keep and review what it is sent, so it suits mechanical edits,
-  classification and research on public material. From 2026-11-19.1 the picker leaves gemini and grok out
-  (`explore.default_exclude`) until a machine opts in (`pick --include gemini`, or `"default_exclude": []` in
-  `arms.local.json`); a machine that has opted in passes `--exclude gemini,grok` to `pick` for private code or
-  personal data.
+  classification and research on public material. From 2026-11-19.1 to 2026-12-13.1 the picker left gemini and
+  grok out until a machine opted in; from 2026-12-13.2 it draws them like any available CLI (Explore step 2), so pass
+  `--exclude gemini,grok` to `pick` for private code or personal data.
 - **Real units cost 15–40x a review item (FINDINGS §13, §15),** so code work, not review, fills a week. One
   machine's six days of real units used 1,282 Codex credits (15% of Pro Lite) and $139 list (9% of Claude's week).
 - **Time (FINDINGS §16):** a real unit takes a median of about 4 min for review and mechanical work, 9 for research,
@@ -261,9 +260,15 @@ public prices; use public scores to place a model's tier, never to choose betwee
    or ≥ 90% 5h, or Claude at ≥ 85% weekly, is skipped; so is one whose reading says its limit is reached or ordinary
    use is not allowed, or with any window at ≥ 95% (a plan's single 30-day window too: from 2026-11-16.4, after the
    picker drew luna while Codex Free's 30-day window was out). From 2026-12-12.1 a plan listed in `explore.skip_plans`
-   is skipped too: Codex's free plan serves only luna and fails sol, terra and astra before they start, so
-   `{"codex": ["free"]}` leaves Codex out until the plan changes (`pick --include <lane>` puts a lane back). Old runs
-   fade with a 60-day half-life.
+   is skipped too: Codex's free plan serves only luna and fails sol, terra and astra before they start.
+   **The picker considers only available CLIs (from 2026-12-13.2, the owner: "the picker should be smart").** The
+   kit's `skip_plans` is `{"*": ["free"]}`, so any provider on a free plan is left out; the plan is the live reading's
+   (Codex reports one) or, for a CLI with no meter (cursor, grok), the one the machine declares in
+   `USAGE_OPTIMIZER_PLAN_<PROVIDER>` or `~/.config/lanes/plans.json` (`"none"` means the machine has no such
+   account). A provider whose CLI is not installed here (codex, agy, cursor-agent, grok, amp) is left out too, and
+   `pick` names it; Claude lanes always stay, as they also run as subagents. `pick --include <lane>` puts a
+   plan-skipped lane back; `LANES_CLI_CHECK=off` turns the CLI check off. `explore.default_exclude` is empty by
+   default. Old runs fade with a 60-day half-life.
 3. **Every run carries a class**, `--class mechanical|substantive|hard|design|review|research`, and the
    pick id. A pair (`pick --pair --approved "<who, when>"`) runs the same brief on two lanes in separate
    copies; keep the better result, and review both. A pair is a capability test (see Principle), so run one only
@@ -319,7 +324,9 @@ the cap or budget. It is a capability test: it runs on the owner's yes (`--appro
 
 Allowance left when a week resets is lost, and allowance spent too early stops work before the reset. So each
 provider (Claude, Codex, gemini) runs in one of three modes, chosen by how its week is pacing: projected = the week's
-use so far ÷ the share of the week gone.
+use so far ÷ the share of the week gone. From 2026-12-13.2 (the owner's rule) its 5h window is paced the same way, and
+the stricter of the two decides: either one over its pace puts that CLI in saving, and utilization needs both under it.
+A provider with no 5h window (Ultra, Pro Lite) goes by its week alone. Fable's own bar sets no mode.
 
 | Mode | When (`auto`) | Goal |
 |---|---|---|
@@ -331,7 +338,7 @@ use so far ÷ the share of the week gone.
 pacing under 90%, Claude 44%, Codex 30%, gemini 16%, so each provider stays in utilization until its own pace says
 otherwise). A fixed utilization ran from 2026-10-31.8 to .11, set by the user with Claude's week at 32% a day before its
 reset. The setting is `USAGE_OPTIMIZER_MODE`, else the first word of `~/.config/lanes/mode`, else `explore.mode` in `arms.json`;
-`auto` picks by the table, per provider from its own week (the prompt hook uses Claude's). From 2026-10-31.8 the
+`auto` picks by the table, per provider from its own week and 5h window (the prompt hook uses Claude's). From 2026-10-31.8 the
 `turn-meter` prompt hook tells every session the mode and its rules at its next prompt, and again when it changes, so a
 running session follows it without a restart (`USAGE_OPTIMIZER_MODE_NOTICE=off` turns the notice off, from
 2026-10-31.10). From 2026-10-31.9 `lane` prints and records each run's mode and gives a
@@ -867,8 +874,9 @@ that grows by 1 GB or more is checked, and cleaned where that is safe, without l
   Coding Tool Optimizer 2026-10-31.6`), whose last part names the kit release whose policy the session last loaded
   (at start, resume or compaction, which reloads it: seen 2026-10-31; `… 2026-10-31.5 → 2026-10-31.6` once a newer
   one is installed: restart or `/compact` to load it; `CTO 10-31.6` when narrow),
-  then one row per CLI (from 2026-12-12.1; before, one row of groups): `Claude 5h 9% resets 10:40 · wk 23% (pace 74%)
-  utilization resets Sun 12:00 · Fable 4%`, then `Codex …` and `agy 5h 3% … · wk 1% (pace 20%) …`. Each
+  then one row per CLI (from 2026-12-12.1; before, one row of groups): `Claude 5h 9% (pace 22%) resets 10:40 · wk 23%
+  (pace 74%) resets Sun 12:00 · Fable 4% · utilization`, then `Codex …` and `agy 5h 3% (pace 15%) … · wk 1% (pace 20%) …
+  · utilization`. Each
   row shortens on its own in a narrow terminal. The agy row reads `gemini-latest.json`, which a detached
   `usage-status --gemini-refresh` (`agy usage --json`, no model call) keeps fresh on the Codex cache's schedule;
   `USAGE_OPTIMIZER_GEMINI=off` hides it. Codex on the free plan is hidden (the picker skips it too, `explore.skip_plans`);
@@ -876,11 +884,13 @@ that grows by 1 GB or more is checked, and cleaned where that is safe, without l
   From 2026-11-16.4 each weekly bar (and a plan's 30-day bar) carries its pace (adapted from antiburn). From 2026-12-12.2
   that is the use rate, used ÷ share of the window gone (that share floored at 5%): 100% is an even pace, 59% means
   room to spare (before, it showed the share gone itself, which read as a rate). From 2026-12-12.1 that bar is coloured by the pace ratio (used ÷ share gone, the rule
-  `auto` uses to choose a mode, `explore.modes`) and named by the mode: green `utilization` at 90% or
-  under, plain from 90 to 100%, yellow `ahead of pace` from 100 to 110%, red `saving` at 110% or more; a fixed
-  mode setting names that mode instead (`saving (set)`). A bar at 95% used is red whatever its pace. 5h bars have no
-  pace and keep yellow at 80%, red at 95%. Pace and its label are the first things dropped in a narrow terminal (the
-  label shrinks to `use`, `ahead` or `save` first), and `USAGE_OPTIMIZER_PACE=off` hides both. Past the compaction threshold the context reads
+  `auto` uses to choose a mode, `explore.modes`): green at 90% or under, plain from 90 to 100%, yellow from 100 to
+  110%, red at 110% or more; a bar at 95% used is red whatever its pace. From 2026-12-13.2 (the owner's ask) 5h bars
+  show their pace number too but keep yellow at 80%, red at 95%; Fable's bar shows its percent only; and each row ends
+  with that CLI's status, the stricter of its week and 5h window: green `utilization`, plain `normal` (the `default`
+  mode) or red `saving`, or a fixed setting's own mode (`saving (set)`). In a narrow terminal the status shrinks to
+  `use`, `norm` or `save` first, then the pace numbers go, then resets; the status goes last.
+  `USAGE_OPTIMIZER_PACE=off` hides pace and status. Past the compaction threshold the context reads
   `ctx 280k/250k, compacts between turns` in yellow (red at the 350k ceiling). In a narrow terminal it drops the turn cost and reset
   times (low windows first) before cutting. The Codex group comes from the same cache, refreshed in the
   background every 5 minutes and never waited on: `Codex 5h 3% resets 14:03 · wk 41% resets Mon 21:51` on Plus,
