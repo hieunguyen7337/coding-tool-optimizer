@@ -15,6 +15,39 @@ import sys
 import uuid
 
 
+def hide_child_consoles(has_console=None, popen=None):
+    """Windows: a script started detached (the statusline's background refreshes) has no console, so every console
+    program it runs (agy, amp, taskkill) gets a new, visible window: an agy.EXE window popped up every few minutes
+    (2026-12-14). Without a console of our own, children get CREATE_NO_WINDOW unless they ask for a console or none.
+    In a terminal or a hook nothing changes: children share that console as before. Returns whether it patched."""
+    if popen is None:
+        if os.name != "nt":
+            return False
+        popen = subprocess.Popen
+    if has_console is None:
+        try:
+            import ctypes
+            has_console = bool(ctypes.windll.kernel32.GetConsoleWindow())
+        except Exception:
+            return False
+    if has_console or getattr(popen.__init__, "_kit_hidden", False):
+        return False
+    original = popen.__init__
+
+    def init(self, *args, **kwargs):
+        flags = kwargs.get("creationflags") or 0
+        if not flags & (0x00000008 | 0x00000010 | 0x08000000):  # DETACHED_PROCESS, CREATE_NEW_CONSOLE, CREATE_NO_WINDOW
+            kwargs["creationflags"] = flags | 0x08000000
+        original(self, *args, **kwargs)
+
+    init._kit_hidden = True
+    popen.__init__ = init
+    return True
+
+
+hide_child_consoles()
+
+
 UTC = dt.timezone.utc
 OPEN_STALE_HOURS = 24  # an open turn older than this is a session that never ran its Stop hook
 PROVIDERS = ("claude", "codex", "gemini")

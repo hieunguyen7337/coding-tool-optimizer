@@ -1,7 +1,7 @@
 # Coding Tool Optimizer: usage policy
 
-Coding Tool Optimizer version: 2026-12-13.3. Installed at `~/.claude/usage-optimizer/`. This file is shared by every machine.
-Claude Usage Optimizer version: 2026-12-13.3. (The kit's name until 2026-11-16.3; this line lets older installs find this release.)
+Coding Tool Optimizer version: 2026-12-14.1. Installed at `~/.claude/usage-optimizer/`. This file is shared by every machine.
+Claude Usage Optimizer version: 2026-12-14.1. (The kit's name until 2026-11-16.3; this line lets older installs find this release.)
 Machine-specific rules (project dispatchers, locked lanes, local paths) belong in
 `~/.claude/CLAUDE.md` above the import line, and they win when the two conflict.
 On Amp or Codex CLI, read that platform's notes first (`~/.claude/usage-optimizer/platforms/<amp|codex>/PLATFORM.md`):
@@ -880,7 +880,8 @@ that grows by 1 GB or more is checked, and cleaned where that is safe, without l
   (pace 74%) resets Sun 12:00 · Fable 4% · utilization`, then `Codex …` and `agy 5h 3% (pace 15%) … · wk 1% (pace 20%) …
   · utilization`. Each
   row shortens on its own in a narrow terminal. The agy row reads `gemini-latest.json`, which a detached
-  `usage-status --gemini-refresh` (`agy usage --json`, no model call) keeps fresh on the Codex cache's schedule;
+  `usage-status --gemini-refresh` (`agy usage --json`, no model call) keeps fresh on the Codex cache's schedule (from 2026-12-14.1 a refresh started without a console hides its children's consoles: on Windows each one
+  had opened a visible `agy.EXE` window, every few minutes);
   `USAGE_OPTIMIZER_GEMINI=off` hides it. Codex on the free plan is hidden (the picker skips it too, `explore.skip_plans`);
   `USAGE_OPTIMIZER_CODEX=on` shows it.
   From 2026-11-16.4 each weekly bar (and a plan's 30-day bar) carries its pace (adapted from antiburn). From 2026-12-12.2
