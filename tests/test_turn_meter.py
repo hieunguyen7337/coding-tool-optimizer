@@ -282,6 +282,20 @@ class TurnMeterTests(unittest.TestCase):
         lane_text = self.command("current", "--session", "session-1").stdout
         self.assertIn("lanes in flight: luna xhigh 1.0/~20 min", lane_text)
 
+        # A local run whose lane process is gone died without writing its end: not in flight. One whose lane
+        # still runs, and a cloud run (its lane_pid is not the worker), still count.
+        dead = subprocess.Popen([sys.executable, "-c", "pass"])
+        dead.wait()
+        for name, extra in (("run-dead", {"lane_pid": dead.pid}),
+                            ("run-live", {"lane_pid": os.getpid()}),
+                            ("run-cloud", {"lane_pid": dead.pid, "place": "cloud"})):
+            self.write_json(os.path.join(self.state, "runs", name, "meta.json"), dict({
+                "lane": "grok", "effort": "high", "class": "routine",
+                "started_at": self.stamp(lane_started), "eta_s": 20 * 60}, **extra))
+        flights = json.loads(self.command("current", "--session", "session-1", "--json").stdout)[
+            "turn"]["time"]["lanes_in_flight"]
+        self.assertEqual(len(flights), 3)
+
     def test_current_uses_rule_default_when_history_is_too_short(self):
         started = dt.datetime.now(UTC) - dt.timedelta(minutes=4)
         self.write_json(os.path.join(self.state, "turns", "open", "session-1.json"), {

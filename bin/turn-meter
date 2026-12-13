@@ -2013,6 +2013,53 @@ def _session_time(state, opened, elapsed_minutes, now, rows=None):
             "session_started_at": _iso(min(starts)) if starts else None}
 
 
+PID_REUSE_SLACK_S = 60  # a live process created this long after a run's started_at is not that run's lane
+
+
+def pid_alive(pid, started=None):
+    """bin/lane's pid_alive (a copy, as in usage-status): whether pid runs and, with started (epoch seconds), was created by then (else reused)."""
+    if isinstance(pid, bool) or not isinstance(pid, int) or not 0 < pid < 2 ** 32:
+        return False
+    created = None
+    if os.name == "nt":
+        import ctypes
+        from ctypes import wintypes
+        kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        kernel32.OpenProcess.restype = wintypes.HANDLE
+        kernel32.OpenProcess.argtypes = (wintypes.DWORD, wintypes.BOOL, wintypes.DWORD)
+        kernel32.GetExitCodeProcess.argtypes = (wintypes.HANDLE, ctypes.POINTER(wintypes.DWORD))
+        kernel32.GetProcessTimes.argtypes = (wintypes.HANDLE,) + (ctypes.POINTER(wintypes.FILETIME),) * 4
+        kernel32.CloseHandle.argtypes = (wintypes.HANDLE,)
+        handle = kernel32.OpenProcess(0x1000, False, pid)  # PROCESS_QUERY_LIMITED_INFORMATION
+        if not handle:
+            return ctypes.get_last_error() == 5  # ERROR_ACCESS_DENIED: it runs, as another user
+        try:
+            code = wintypes.DWORD()
+            if not kernel32.GetExitCodeProcess(handle, ctypes.byref(code)) or code.value != 259:  # STILL_ACTIVE
+                return False
+            times = [wintypes.FILETIME() for _ in range(4)]
+            if kernel32.GetProcessTimes(handle, *[ctypes.byref(item) for item in times]):
+                created = ((times[0].dwHighDateTime << 32) | times[0].dwLowDateTime) / 1e7 - 11644473600
+        finally:
+            kernel32.CloseHandle(handle)
+    else:
+        try:
+            os.kill(pid, 0)
+        except PermissionError:
+            return True
+        except (OSError, OverflowError):
+            return False
+        try:
+            with open("/proc/{}/stat".format(pid), "r", encoding="ascii", errors="replace") as stream:
+                ticks = int(stream.read().rsplit(")", 1)[1].split()[19])
+            with open("/proc/stat", "r", encoding="ascii") as stream:
+                boot = next(int(line.split()[1]) for line in stream if line.startswith("btime "))
+            created = boot + ticks / os.sysconf("SC_CLK_TCK")
+        except (OSError, ValueError, IndexError, StopIteration):
+            created = None
+    return created is None or started is None or created <= started + PID_REUSE_SLACK_S
+
+
 def _lanes_in_flight(all_runs, session_started_at, now):
     session_start = _time(session_started_at)
     cutoff = now - dt.timedelta(hours=12)
@@ -2021,6 +2068,11 @@ def _lanes_in_flight(all_runs, session_started_at, now):
         started = _time(run.get("started_at"))
         if (run.get("ended_at") is not None or started is None or started > now or
                 started < cutoff or (session_start and started < session_start)):
+            continue
+        # A local run whose lane process is gone died without writing its end (seen 2026-12-13: a grok run
+        # counted as in flight for 285 min); bin/lane's local cap already skips it.
+        if (run.get("place") not in ("cloud", "subagent") and run.get("lane_pid") is not None and
+                not pid_alive(run["lane_pid"], started.timestamp())):
             continue
         elapsed = max(0.0, (now - started).total_seconds() / 60.0)
         eta_seconds = _number(run.get("eta_s"))

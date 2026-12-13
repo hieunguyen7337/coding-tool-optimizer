@@ -1,7 +1,7 @@
 # Coding Tool Optimizer: usage policy
 
-Coding Tool Optimizer version: 2026-12-13.2. Installed at `~/.claude/usage-optimizer/`. This file is shared by every machine.
-Claude Usage Optimizer version: 2026-12-13.2. (The kit's name until 2026-11-16.3; this line lets older installs find this release.)
+Coding Tool Optimizer version: 2026-12-13.3. Installed at `~/.claude/usage-optimizer/`. This file is shared by every machine.
+Claude Usage Optimizer version: 2026-12-13.3. (The kit's name until 2026-11-16.3; this line lets older installs find this release.)
 Machine-specific rules (project dispatchers, locked lanes, local paths) belong in
 `~/.claude/CLAUDE.md` above the import line, and they win when the two conflict.
 On Amp or Codex CLI, read that platform's notes first (`~/.claude/usage-optimizer/platforms/<amp|codex>/PLATFORM.md`):
@@ -650,7 +650,9 @@ the other providers' lanes, the Fable advisor and publishing.
   this turn has left: `turn-meter eta <min> --note "<task>"`. Record it again at each milestone and whenever the
   plan changes. `turn-meter current` scales the estimate by how Claude's past estimates landed (`calibrate` shows
   the factor, from 3 finished estimates on). Without an estimate it falls back to turn history, and lane runs
-  still in flight extend it. A progress reply mid-task gives time so far and time to go.
+  still in flight extend it (from 2026-12-13.3 not a local run whose `lane` process is gone: it died without
+  writing its end, as a grok run did that counted for 285 min). A progress reply mid-task gives time so far and
+  time to go.
 - **Report it.** End every report on a task that used tools with its cost line and its time line, both from
   `turn-meter current`, e.g.
   `Cost: $1.84 list ≈ 0.07% of Claude's week; lanes: codex 2 runs (wk +1%), claude lanes $0.40`

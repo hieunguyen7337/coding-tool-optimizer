@@ -22,6 +22,7 @@ from unittest import mock
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LANE = os.path.join(ROOT, "bin", "lane")
 USAGE = os.path.join(ROOT, "bin", "usage-status")
+TURN_METER = os.path.join(ROOT, "bin", "turn-meter")
 CAP_ENV = ("LANES_LOCAL_CAP", "LANES_LOCAL_MAX_PROCESSES", "LANES_LOCAL_MAX_SUBAGENTS", "CLAUDE_CODE_REMOTE",
            "LANES_MEM_FAKE", "LANES_MEM_WAIT")
 CPUS = os.cpu_count() or 1
@@ -37,6 +38,7 @@ def load_script(name, path):
 
 lane = load_script("lane_local_cap", LANE)
 usage = load_script("usage_status_local_cap", USAGE)
+turn_meter = load_script("turn_meter_local_cap", TURN_METER)
 
 
 def iso(moment):
@@ -176,7 +178,7 @@ class CapsTests(CapCase):
 
 class CountTests(CapCase):
     def test_pid_alive(self):
-        for module in (lane, usage):
+        for module in (lane, usage, turn_meter):
             with self.subTest(script=module.__name__):
                 self.assertTrue(module.pid_alive(os.getpid()))
                 self.assertTrue(module.pid_alive(os.getpid(), time.time()))
