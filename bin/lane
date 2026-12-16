@@ -5321,6 +5321,9 @@ def build_parser():
                         help="skip the keep check against the project's keep-list and ledger (LANES_KEEP_CHECK=off)")
     parser.add_argument("--keep-ok", metavar="REASON",
                         help="dispatch despite a keep check HOLD; REASON records why the items may go (the owner's call)")
+    parser.add_argument("--no-brief-lint", action="store_true",
+                        help="skip the brief lint: no warnings, and no refusal of a credential-looking string "
+                             "(LANES_BRIEF_LINT=off does the same)")
     parser.add_argument("--no-facts", action="store_true",
                         help="do not add repository facts to the brief or mine new ones (LANES_FACTS=off does the same)")
     parser.add_argument("--stuck-kill", action="store_true",
@@ -5404,6 +5407,8 @@ def prepare_subagent_run(opts, model, arm_name, dir_path, brief_bytes, sent_byte
         meta["facts_sent"] = list(facts_sent)
     if getattr(opts, "keep_check_record", None):
         meta["keep_check"] = opts.keep_check_record
+    if getattr(opts, "brief_lint", None) is not None:
+        meta["brief_lint"] = opts.brief_lint
     with open(prompt_path, "w", encoding="utf-8", newline="\n") as stream:
         stream.write(prompt_text)
     # The subagent runs inside Claude Code's own process: no memory or task-headroom wait.
@@ -6244,6 +6249,92 @@ def dry_run(opts, dir_path, outdir, sent_bytes, sent_text, executable, executabl
     return 0
 
 
+# Brief lint (from 2026-12-16): every run's brief is checked before dispatch. A credential-shaped VALUE refuses the
+# run (exit 2, naming the line and the kind, never the text); plain words such as "token" or "password" refuse nothing.
+# A missing part, an unvalidated data file or an e-mail address (noreply@ ones excepted) only warns.
+BRIEF_SECRET_RE = re.compile(
+    r"(?i)(?P<private>-----BEGIN[A-Z ]*PRIVATE KEY)|(?P<url>://[^/\s:@]+:[^/\s@]+@)|"
+    r"(?P<prefix>\bsk-[A-Za-z0-9_\-]{8,}|\bgh[pousr]_[A-Za-z0-9]{8,}|\bxox[abprs]-[A-Za-z0-9\-]{8,}|\bAKIA[0-9A-Z]{16}\b)"
+)
+BRIEF_EMAIL_RE = re.compile(r"[^\s@'\"<>]+@[^\s@'\"<>]+\.[a-z]{2,}", re.I)
+BRIEF_KEYLIKE_RE = re.compile(r"[A-Za-z0-9+_=\-]{32,}")
+BRIEF_PARTS = (
+    ("goal", re.compile(r"(?i)\b(?:goals?|done means|objectives?)")),
+    ("scope", re.compile(r"(?i)\b(?:scope|files?)\b")),
+    ("constraints with a verifier command", re.compile(r"(?i)\b(?:constraints?|verifiers?|tests?|run)")),
+    ("return contract", re.compile(r"(?i)\b(?:return|report|reply)")),
+)
+BRIEF_DATA_FILE_RE = re.compile(r"(?i)\.(?:jsonl?|csv)\b|\b(?:jsonl?|csv)\s+(?:file|output)")
+# "csv" counts as a validator only as the module (csv.reader, import csv); a bare .csv file name would always pass.
+BRIEF_VALIDATOR_RE = re.compile(r"(?i)json\.tool|\bjq\b|json\.loads|validat|(?<![.\w])csv\.\w|\bimport csv\b|\bcsv module")
+
+
+def brief_keylike(line):
+    """A 32+ char string mixing letters and digits that is not hex, hex with hyphens, a path or a URL."""
+    for word in line.split():
+        word = word.strip("`'\"()[]{}<>,;:*")
+        if "/" in word or "\\" in word or "." in word or "://" in word:
+            continue
+        if not BRIEF_KEYLIKE_RE.fullmatch(word):
+            continue
+        if all(len(part) < 20 for part in re.split(r"[-_]", word)):
+            continue  # a run id, slug or snake_case name: every hyphen- or underscore-separated part is short
+        if re.fullmatch(r"[0-9a-fA-F\-]+", word):
+            continue
+        if re.search(r"\d", word) and re.search(r"[A-Za-z]", word):
+            return True
+    return False
+
+
+def brief_secret_kind(line):
+    """The kind of credential-shaped value on this line, or None."""
+    found = BRIEF_SECRET_RE.search(line)
+    if found:
+        if found.group("private"):
+            return "private key block"
+        if found.group("url"):
+            return "password in a URL"
+        return "key or token prefix"
+    if brief_keylike(line):
+        return "long key-like string"
+    return None
+
+
+def brief_lint(text):
+    """Return (secrets, warnings): secrets as (line number, kind) pairs, warnings as the `brief has no ...` lines."""
+    secrets = []
+    emails = []
+    for number, line in enumerate(text.splitlines(), 1):
+        kind = brief_secret_kind(line)
+        if kind:
+            secrets.append((number, kind))
+        for mail in BRIEF_EMAIL_RE.findall(line):
+            if not mail.lower().startswith("noreply@") and number not in emails:
+                emails.append(number)
+    warnings = ["brief has no " + name for name, pattern in BRIEF_PARTS if not pattern.search(text)]
+    if BRIEF_DATA_FILE_RE.search(text) and not BRIEF_VALIDATOR_RE.search(text):
+        warnings.append("brief asks for a JSON, JSONL or CSV file but names no validator")
+    for number in emails:
+        warnings.append("brief holds an e-mail address on line {}".format(number))
+    return secrets, warnings
+
+
+def brief_lint_gate(opts, brief_text):
+    """Lint every run's brief (not only --verify). Refuse on a credential-looking string; print warnings and keep
+    them as opts.brief_lint for meta.json. --no-brief-lint or LANES_BRIEF_LINT=off skips it."""
+    opts.brief_lint = None
+    if getattr(opts, "no_brief_lint", False) or os.environ.get("LANES_BRIEF_LINT", "").strip().lower() == "off":
+        return
+    secrets, warnings = brief_lint(brief_text)
+    if secrets:
+        shown = ", ".join("line {} ({})".format(number, kind) for number, kind in secrets[:10])
+        raise LaneError("lane: the brief holds a credential-looking string: {}. Remove it (briefs are copied into "
+                        "worker prompts and run logs), or pass --no-brief-lint if it is not one.".format(shown), 2)
+    for warning in warnings:
+        print("warning: " + warning, file=sys.stderr)
+    opts.brief_lint = warnings
+
+
 def run_lane(opts, parser):
     catalog = load_catalog_or_warn()
     validate_options(parser, opts, catalog)
@@ -6281,6 +6372,7 @@ def run_lane(opts, parser):
     cloud_mode = bool(opts.cloud or opts.lane == "codex-cloud")
     if cloud_mode and not opts.dry_run:
         refuse_cloud_in_cloud()
+    brief_lint_gate(opts, brief_bytes.decode("utf-8"))
     keep_gate(opts, dir_path, brief_bytes.decode("utf-8"))
     if opts.subagent:
         # A subagent runs inside the session's own process, yet it loads this PC: the local cap counts it, before any
@@ -6407,6 +6499,8 @@ def run_lane(opts, parser):
         meta["role"] = opts.role
     if getattr(opts, "keep_check_record", None):
         meta["keep_check"] = opts.keep_check_record
+    if getattr(opts, "brief_lint", None) is not None:
+        meta["brief_lint"] = opts.brief_lint
     write_meta(meta_path, meta)
     stdout_text = None
     stderr_text = ""
@@ -6995,7 +7089,7 @@ def main_push_picks(path, table):
 
 
 # The installed kit's items that the mirror's VM needs to run install.sh (install.sh's own KIT_ITEMS plus itself).
-MAIN_KIT_ITEMS = ("install.sh", "POLICY.md", "LANES.md", "README.md", "IMPROVING.md", "improve", "SETUP_PROMPT.md", "LICENSE",
+MAIN_KIT_ITEMS = ("install.sh", "ROOT.md", "POLICY.md", "LANES.md", "README.md", "IMPROVING.md", "improve", "SETUP_PROMPT.md", "LICENSE",
                   "settings.fragment.json", "arms.json", "bin", "agents", "mods", "output-styles", "findings",
                   "measure")
 MAIN_KIT_NO_INSTALLER = ("warning: the installed kit has no install.sh (installed before 2026-10-31.18); reinstall "

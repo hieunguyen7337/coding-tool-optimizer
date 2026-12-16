@@ -54,7 +54,7 @@ class LaneTests(unittest.TestCase):
         for directory in (self.workspace, self.bin):
             os.makedirs(directory)
         self.write(self.brief, "Edit worker.txt and return the verifier output.\n")
-        self.env = dict(os.environ, LANES_STATE=self.state, LANE_NO_USAGE="1", LANE_NO_ETA="1", LANES_MEM_CHECK="off",
+        self.env = dict(os.environ, LANES_STATE=self.state, LANE_NO_USAGE="1", LANE_NO_ETA="1", LANES_MEM_CHECK="off", LANES_BRIEF_LINT="off",
                         PYTHONUTF8="1",
                         LANES_CONFIG=os.path.join(self.root, "config"), FAKE_CAPTURE=self.capture,
                         LANES_ARMS=os.path.join(ROOT, "arms.json"),
@@ -457,12 +457,12 @@ class LaneTests(unittest.TestCase):
         self.assertIn("lane: luna xhigh (gpt-9) is not in the arms catalog", result.stderr)
 
     def test_gemini_effort_is_inferred_from_the_model_suffix(self):
-        for model, code in (("gemini-3.8-flash-high", 0), ("gemini-3.8-flash-medium", 0), ("gemini-3.8-flash-xhigh", 8)):
+        for model, code in (("gemini-4-hydrogen-high", 0), ("gemini-4-hydrogen-medium", 0), ("gemini-4-hydrogen-max", 8)):
             with self.subTest(model=model):
                 result = self.run_lane("gemini", ["--model", model, "--dry-run"], effort=None)
                 self.assertEqual(result.returncode, code, result.stderr)
                 if code:
-                    self.assertIn("lane: gemini xhigh ({}) is not in the arms catalog".format(model), result.stderr)
+                    self.assertIn("lane: gemini max ({}) is not in the arms catalog".format(model), result.stderr)
 
     def test_missing_catalog_warns_and_keeps_built_in_refusals(self):
         missing = os.path.join(self.root, "missing-arms.json")

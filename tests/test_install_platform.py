@@ -289,7 +289,7 @@ class InstallPlatformTests(unittest.TestCase):
         self.assertEqual(read_text(os.path.join(self.amp_dir, "AGENTS.md")).splitlines(), [
             "# Coding Tool Optimizer on Amp (shared across machines; edit its source, not this line)",
             "@~/.claude/usage-optimizer/platforms/amp/PLATFORM.md",
-            "@~/.claude/usage-optimizer/POLICY.md",
+            "@~/.claude/usage-optimizer/ROOT.md",
         ])
         self.assertIn("restart Amp or run `plugins: reload`", result.stdout)
         self.assertEqual(read_text(os.path.join(self.prefix, "platforms.installed")), "amp\n")
@@ -304,15 +304,16 @@ class InstallPlatformTests(unittest.TestCase):
         # Git Bash prints its own spelling of the path (/tmp/... on Windows), so match the tail.
         self.assertRegex(second.stdout, r"Identical, skipping: \S*/\.config/amp/plugins/usage-optimizer\.ts")
 
-    def test_amp_keeps_other_text_in_agents_md_and_adds_only_the_missing_import(self):
+    def test_amp_keeps_other_text_in_agents_md_and_re_points_the_policy_import_in_place(self):
         os.makedirs(self.amp_dir)
         agents = os.path.join(self.amp_dir, "AGENTS.md")
         with open(agents, "w", encoding="utf-8") as stream:
             stream.write("# my notes\n@~/.claude/usage-optimizer/POLICY.md\n")
         self.install("--platform", "amp")
         text = read_text(agents)
-        self.assertTrue(text.startswith("# my notes\n@~/.claude/usage-optimizer/POLICY.md\n"))
-        self.assertEqual(text.count("@~/.claude/usage-optimizer/POLICY.md"), 1)
+        self.assertTrue(text.startswith("# my notes\n@~/.claude/usage-optimizer/ROOT.md\n"))
+        self.assertEqual(text.count("@~/.claude/usage-optimizer/ROOT.md"), 1)
+        self.assertNotIn("@~/.claude/usage-optimizer/POLICY.md", text.splitlines())
         self.assertEqual(text.count("@~/.claude/usage-optimizer/platforms/amp/PLATFORM.md"), 1)
         backup = os.path.join(self.backups()[0], "amp", "AGENTS.md")
         self.assertEqual(read_text(backup), "# my notes\n@~/.claude/usage-optimizer/POLICY.md\n")

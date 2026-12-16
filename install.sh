@@ -237,7 +237,7 @@ if [[ -n "$codex_version" && "$codex_version" =~ ([0-9]+)\.([0-9]+)\.([0-9]+) ]]
   fi
 fi
 
-required_files=(POLICY.md LANES.md README.md IMPROVING.md SETUP_PROMPT.md settings.fragment.json arms.json output-styles/Mobile.md
+required_files=(ROOT.md POLICY.md LANES.md README.md IMPROVING.md SETUP_PROMPT.md settings.fragment.json arms.json output-styles/Mobile.md
                 mods/mobile-view/.claude-plugin/plugin.json mods/mobile-view/hooks/hooks.json)
 for file in "${required_files[@]}"; do
   if [[ ! -f "$SOURCE_DIR/$file" ]]; then
@@ -396,7 +396,7 @@ printf '\nCopying Coding Tool Optimizer to %s\n' "$PREFIX"
 action mkdir -p "$PREFIX"
 # install.sh goes too: `lane main` builds the mirror's lean kit branch from the installed kit, and that copy must be
 # able to install itself in the mirror's cloud VM.
-KIT_ITEMS=(install.sh POLICY.md LANES.md README.md IMPROVING.md improve SETUP_PROMPT.md settings.fragment.json arms.json bin agents mods output-styles findings measure LICENSE)
+KIT_ITEMS=(install.sh ROOT.md POLICY.md LANES.md README.md IMPROVING.md improve SETUP_PROMPT.md settings.fragment.json arms.json bin agents mods output-styles findings measure LICENSE)
 PRESENT_KIT_ITEMS=()
 for item in "${KIT_ITEMS[@]}"; do
   # Only LICENSE may be missing (trees before 2026-11-01.6 have none); any other missing item still fails the copy.
@@ -507,6 +507,63 @@ if [[ "$OS_NAME" == Windows ]]; then
     action chmod 755 "$PREFIX/bin/$tool"
   done
 fi
+
+# The policy import is ROOT.md, a short file that CLAUDE.md and AGENTS.md import. POLICY.md is the manual: it is
+# never imported. Every import line an older install wrote (the claude-kit name first) is re-pointed to ROOT.md.
+ROOT_IMPORT='@~/.claude/usage-optimizer/ROOT.md'
+POLICY_IMPORTS=('@~/.claude/kit/POLICY.md' '@~/.claude/usage-optimizer/POLICY.md')
+OLD_HEADING='# Usage policy (shared across machines; edit the kit, not this line)'
+NEW_HEADING='# Coding Tool Optimizer policy (shared across machines; edit its source, not this line)'
+
+# True when FILE holds an old policy import line.
+has_policy_import() {
+  local old_import
+  for old_import in "${POLICY_IMPORTS[@]}"; do
+    # tr: a CRLF file must match too (GNU grep -x keeps the \r).
+    if tr -d '\r' < "$1" | grep -Fqx "$old_import"; then return 0; fi
+  done
+  return 1
+}
+
+# Re-point FILE to ROOT.md in place. The first old import line becomes the ROOT.md line where it stands; any later
+# old import line, and any ROOT.md line beyond the first, is dropped, so the file imports ROOT.md exactly once.
+# The heading OLD_HEADING becomes NEW_HEADING. Every other line is kept as it is.
+# The import lines go to Python without their "@~/.claude/" head: Git Bash rewrites an argument that starts with
+# "@~/" for a Windows Python (it arrived as "@~C:/Program Files/Git/.claude/..."), so nothing matched there.
+retarget_root_import() {
+  local tails=() old_import
+  for old_import in "${POLICY_IMPORTS[@]}"; do tails+=("${old_import#@~/.claude/}"); done
+  "$PYTHON" - "$1" "${ROOT_IMPORT#@~/.claude/}" "$2" "$3" "${tails[@]}" <<'PY'
+import sys
+path, root_tail, old_heading, new_heading, *old_tails = sys.argv[1:]
+root_import = "@~/.claude/" + root_tail
+old_imports = ["@~/.claude/" + tail for tail in old_tails]
+with open(path, encoding="utf-8", newline="") as stream:
+    lines = stream.read().splitlines(keepends=True)
+bodies = [line.rstrip("\r\n") for line in lines]
+root_later = root_import in bodies
+seen = False
+out = []
+for line, body in zip(lines, bodies):
+    if body in old_imports:
+        if root_later or seen:
+            continue
+        seen = True
+        out.append(root_import + line[len(body):])
+    elif body == root_import:
+        if seen:
+            continue
+        seen = True
+        out.append(line)
+    elif body == old_heading:
+        out.append(new_heading + line[len(body):])
+    else:
+        out.append(line)
+with open(path, "w", encoding="utf-8", newline="") as stream:
+    stream.write("".join(out))
+PY
+}
+
 
 if has_platform claude-code; then
 # The Claude Code steps (agents, skills, mods, the mobile view, CLAUDE.md, settings.json) run only for that platform.
@@ -623,42 +680,28 @@ if { [[ -e "$CLAUDE_MD" || -L "$CLAUDE_MD" ]] && [[ ! -f "$CLAUDE_MD" ]]; }; the
   printf 'Error: %s is not a regular file.\n' "$CLAUDE_MD" >&2
   exit 1
 fi
-OLD_IMPORT='@~/.claude/kit/POLICY.md'
-OLD_HEADING='# Usage policy (shared across machines; edit the kit, not this line)'
-NEW_IMPORT='@~/.claude/usage-optimizer/POLICY.md'
-NEW_HEADING='# Coding Tool Optimizer policy (shared across machines; edit its source, not this line)'
 import_migrated=0
-if [[ -f "$CLAUDE_MD" ]] && grep -Fqx "$OLD_IMPORT" "$CLAUDE_MD"; then
-  # Installed under the old name, claude-kit: re-point the import in place, keeping its position.
+if [[ -f "$CLAUDE_MD" ]] && has_policy_import "$CLAUDE_MD"; then
+  # Installed under an older name, or with the POLICY.md import: re-point it in place, keeping its position.
   backup_file "$CLAUDE_MD" 'CLAUDE.md'
   import_migrated=1
   if ((DRY_RUN)); then
-    printf 'DRY-RUN: replace %s with %s in %q\n' "$OLD_IMPORT" "$NEW_IMPORT" "$CLAUDE_MD"
+    printf 'DRY-RUN: re-point the policy import in %q to %s\n' "$CLAUDE_MD" "$ROOT_IMPORT"
   else
-    "$PYTHON" - "$CLAUDE_MD" "$OLD_IMPORT" "$NEW_IMPORT" "$OLD_HEADING" "$NEW_HEADING" <<'PY'
-import sys
-path, old_import, new_import, old_heading, new_heading = sys.argv[1:]
-with open(path, encoding="utf-8", newline="") as stream:
-    lines = stream.read().splitlines(keepends=True)
-swap = {old_import: new_import, old_heading: new_heading}
-out = []
-for line in lines:
-    body = line.rstrip("\r\n")
-    out.append(swap[body] + line[len(body):] if body in swap else line)
-with open(path, "w", encoding="utf-8", newline="") as stream:
-    stream.write("".join(out))
-PY
-    printf 'Re-pointed the policy import from claude-kit to Coding Tool Optimizer.\n'
+    retarget_root_import "$CLAUDE_MD" "$OLD_HEADING" "$NEW_HEADING"
+    printf 'Re-pointed the policy import to ROOT.md.\n'
   fi
 fi
-if ((import_migrated)) || { [[ -f "$CLAUDE_MD" ]] && grep -Fqx "$NEW_IMPORT" "$CLAUDE_MD"; }; then
+if ((import_migrated)); then
+  :
+elif [[ -f "$CLAUDE_MD" ]] && tr -d '\r' < "$CLAUDE_MD" | grep -Fqx "$ROOT_IMPORT"; then
   printf 'Usage policy import already present; skipping.\n'
 else
   backup_file "$CLAUDE_MD" 'CLAUDE.md'
   if ((DRY_RUN)); then
-    printf 'DRY-RUN: append policy heading and @~/.claude/usage-optimizer/POLICY.md to %q\n' "$CLAUDE_MD"
+    printf 'DRY-RUN: append policy heading and %s to %q\n' "$ROOT_IMPORT" "$CLAUDE_MD"
   else
-    printf '\n# Coding Tool Optimizer policy (shared across machines; edit its source, not this line)\n@~/.claude/usage-optimizer/POLICY.md\n' >> "$CLAUDE_MD"
+    printf '\n%s\n%s\n' "$NEW_HEADING" "$ROOT_IMPORT" >> "$CLAUDE_MD"
   fi
 fi
 
@@ -1035,15 +1078,29 @@ PY
     exit 1
   fi
   AMP_HEADING='# Coding Tool Optimizer on Amp (shared across machines; edit its source, not this line)'
-  AMP_IMPORTS=('@~/.claude/usage-optimizer/platforms/amp/PLATFORM.md' '@~/.claude/usage-optimizer/POLICY.md')
+  AMP_IMPORTS=('@~/.claude/usage-optimizer/platforms/amp/PLATFORM.md' "$ROOT_IMPORT")
+  amp_migrated=0
+  if [[ -f "$AMP_AGENTS" ]] && has_policy_import "$AMP_AGENTS"; then
+    # An AGENTS.md from an older install imports POLICY.md: re-point that line in place, never add ROOT.md beside it.
+    backup_file "$AMP_AGENTS" 'amp/AGENTS.md'
+    amp_migrated=1
+    if ((DRY_RUN)); then
+      printf 'DRY-RUN: re-point the policy import in %q to %s\n' "$AMP_AGENTS" "$ROOT_IMPORT"
+    else
+      retarget_root_import "$AMP_AGENTS" "$AMP_HEADING" "$AMP_HEADING"
+      printf 'Re-pointed the Amp policy import to ROOT.md in %s\n' "$AMP_AGENTS"
+    fi
+  fi
   amp_missing=()
   for line in "${AMP_IMPORTS[@]}"; do
+    if ((amp_migrated)) && [[ "$line" == "$ROOT_IMPORT" ]]; then continue; fi
     if [[ ! -f "$AMP_AGENTS" ]] || ! grep -Fqx "$line" "$AMP_AGENTS"; then amp_missing+=("$line"); fi
   done
   if ((${#amp_missing[@]} == 0)); then
     printf 'Amp policy imports already present; skipping.\n'
   else
-    if [[ -f "$AMP_AGENTS" ]]; then backup_file "$AMP_AGENTS" 'amp/AGENTS.md'; fi
+    # The original was backed up above when it held a POLICY.md import; a second backup would keep the rewritten text.
+    if [[ -f "$AMP_AGENTS" ]] && ((!amp_migrated)); then backup_file "$AMP_AGENTS" 'amp/AGENTS.md'; fi
     if ((DRY_RUN)); then
       printf 'DRY-RUN: append the Amp heading and %s to %q\n' "${amp_missing[*]}" "$AMP_AGENTS"
     else

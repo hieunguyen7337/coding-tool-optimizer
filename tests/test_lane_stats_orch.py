@@ -59,7 +59,7 @@ class OrchTestCase(unittest.TestCase):
         ("sonnet", "claude-sonnet-5-5", "high", "active", ("substantive", "hard", "research", "review"), 3.0, 0.8),
         ("sonnet", "claude-sonnet-5-5", "medium", "active", ("mechanical", "substantive"), 1.5, 0.75),
         ("haiku", "claude-haiku-5-5", "medium", "active", ("mechanical", "research", "review"), 0.5, 0.6),
-        ("gemini", "gemini-3.8-flash-medium", "medium", "active", ("mechanical", "substantive", "research"), 1.2, 0.5),
+        ("gemini", "gemini-4-hydrogen-medium", "medium", "active", ("mechanical", "substantive", "research"), 1.2, 0.5),
         ("sonnet", "claude-sonnet-5-5", "max", "manual", ("hard", "design"), 6.0, 0.9),
         ("haiku", "claude-haiku-5-5", "xhigh", "retired", CLASSES, 2.0, 0.7),
     )
@@ -93,7 +93,7 @@ class OrchTestCase(unittest.TestCase):
                       "sol": {"model": "gpt-6.1-sol", "provider": "codex"},
                       "sonnet": {"model": "claude-sonnet-5-5", "provider": "claude"},
                       "haiku": {"model": "claude-haiku-5-5", "provider": "claude"},
-                      "gemini": {"model": "gemini-3.8-flash-medium", "provider": "gemini"}},
+                      "gemini": {"model": "gemini-4-hydrogen-medium", "provider": "gemini"}},
             "providers": {
                 "codex": {"scarcity": 0.3, "prior_plan": "prolite", "plan_scale": {"prolite": 1.0, "plus": 5.0},
                           "plan_prices": {"prolite": {"usd_per_month": 100}}},
@@ -391,7 +391,7 @@ class MainPicksTests(OrchTestCase):
         data, _ = self.main_picks(seed=1)
         for class_name in ("mechanical", "substantive", "research"):
             rows = {row["arm"]: row for row in data["classes"][class_name]["arms"]}
-            gemini = rows["gemini/gemini-3.8-flash-medium/medium"]
+            gemini = rows["gemini/gemini-4-hydrogen-medium/medium"]
             self.assertTrue(gemini["forced"], class_name)
             self.assertAlmostEqual(gemini["p_pick"], 1.0, places=2)
             for arm, row in rows.items():
@@ -412,7 +412,7 @@ class MainPicksTests(OrchTestCase):
         data, _ = self.main_picks(seed=1)
         rows = {row["arm"]: row for row in data["classes"]["mechanical"]["arms"]}
         forced = {arm for arm, row in rows.items() if row["forced"]}
-        self.assertEqual(forced, {"gemini/gemini-3.8-flash-medium/medium", self.HAIKU_MEDIUM})
+        self.assertEqual(forced, {"gemini/gemini-4-hydrogen-medium/medium", self.HAIKU_MEDIUM})
         for arm, row in rows.items():
             if arm in forced:
                 self.assertGreater(row["p_pick"], 0, arm)

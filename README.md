@@ -232,7 +232,7 @@ and Codex CLI get.
 
 | Path | What it is |
 |---|---|
-| `POLICY.md` | The shared usage policy. Imported into `~/.claude/CLAUDE.md` as `@~/.claude/usage-optimizer/POLICY.md`; Amp and Codex CLI read it through their `AGENTS.md` (see [Platforms](#platforms)) |
+| `POLICY.md` | The shared usage policy. The manual, opened section by section on demand. `ROOT.md` is the always-loaded root, imported into `~/.claude/CLAUDE.md` as `@~/.claude/usage-optimizer/ROOT.md`; Amp and Codex CLI read the manual through their `AGENTS.md` (see [Platforms](#platforms)) |
 | `IMPROVING.md` | How the kit records lessons, updates its research and methods, and builds and publishes releases |
 | `improve/` | Reusable audit and release briefs |
 | `bin/lane` | One dispatcher for fourteen lanes on seven CLIs: luna, terra, sol, astra and codex-cloud/codex, haiku, sonnet, opus and fable/claude, gemini/agy, cursor/cursor-agent, grok, glm/cline, amp. It checks each arm against the catalog, encodes each CLI's failure modes, masks credentials, prints a verdict, and records every run's usage, time, ETA and peak memory in a ledger; it waits for memory before launching. A Claude arm can also run as a subagent of the main session (`--subagent`) or in a cloud VM (`--cloud`, and `codex-cloud`) |

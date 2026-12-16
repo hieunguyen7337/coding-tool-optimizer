@@ -5,6 +5,8 @@ description: Run the blind hill-climb on an artifact, with reviewers from anothe
 
 # Kit hill-climb
 
+The full manual is `~/.claude/usage-optimizer/POLICY.md`; open only its Explore (Hill-climb) section when you need more than this skill gives, never the whole file.
+
 A capability test. It spends quota on blind reviews. Start it only after the owner approves, and pass that approval as `--approved`.
 
 Your agent, or a worker, edits the artifact between rounds. A reviewer must be from another model family than the builder. Families are `claude`, `openai`, `google` and `xai`. A same-family review does not gate.

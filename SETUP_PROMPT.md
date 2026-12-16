@@ -37,7 +37,7 @@ these:
 **3. Dry run.** Run `bash <bundle> --dry-run` and summarise what it would change. Then wait for my "go".
 
 **4. Install.** On my "go", run `bash <bundle>`. Then verify:
-- `grep -c '^@~/.claude/usage-optimizer/POLICY.md' ~/.claude/CLAUDE.md` prints 1;
+- `grep -c '^@~/.claude/usage-optimizer/ROOT.md' ~/.claude/CLAUDE.md` prints 1 (ROOT.md is the imported root; POLICY.md is the manual, opened on demand);
 - `~/.claude/usage-optimizer/bin/usage-status --no-agy` runs;
 - `~/.claude/usage-optimizer/bin/lane luna -C <a scratch git repo you create> -b <a one-line brief file> -e medium --dry-run`
   prints the argv it would run;
@@ -62,7 +62,7 @@ Give me the exact commands, but don't install CLIs, log in, or change account se
 - If I name project-specific secret folders, add their absolute paths to
   `~/.config/lanes/mask.local`. Don't search for credentials yourself.
 - If this machine needs its own rules, such as different lanes or local dispatchers, propose them
-  for `~/.claude/CLAUDE.md` above the import line. Never edit `~/.claude/usage-optimizer/POLICY.md`: it's shared,
+  for `~/.claude/CLAUDE.md` above the import line. Never edit `~/.claude/usage-optimizer/ROOT.md` or `POLICY.md`: they're shared,
   and the next update overwrites it.
 
 **Machine notes**

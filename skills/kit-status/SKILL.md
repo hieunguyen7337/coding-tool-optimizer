@@ -5,6 +5,8 @@ description: Read the meters and the dispatch mode before a fan-out or a long ta
 
 # Kit status
 
+The full manual is `~/.claude/usage-optimizer/POLICY.md`; open only its Modes, Meters and Measure every task sections when you need more than this skill gives, never the whole file.
+
 Read this before a fan-out or a long task. It changes nothing.
 
 1. `~/.claude/usage-optimizer/bin/usage-status` prints plan headroom for each metered provider, and local memory. `--brief` caps it at six lines, `--no-local` skips the memory line, and `--json` prints one JSON document.

@@ -5,6 +5,8 @@ description: Find unused agents, skills and MCP servers, overpowered sub-agents 
 
 # Kit waste
 
+The full manual is `~/.claude/usage-optimizer/POLICY.md`; open only its Claude's own discipline (Waste report) section when you need more than this skill gives, never the whole file.
+
 Find waste. Change nothing until the owner agrees.
 
 1. `~/.claude/usage-optimizer/bin/turn-meter waste [--days N] [--json] [--platform claude-code|codex|all]`

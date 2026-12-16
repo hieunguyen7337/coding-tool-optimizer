@@ -2339,7 +2339,7 @@ class MainTwoPartArmTests(unittest.TestCase):
 
     def catalog_lane(self, directory):
         arms = [{"lane": "opus", "model": "claude-opus-5-5", "effort": "medium", "status": "active"},
-                {"lane": "gemini", "model": "gemini-3.8-flash-low", "effort": "low", "status": "active"},
+                {"lane": "gemini", "model": "gemini-4-hydrogen-low", "effort": "low", "status": "active"},
                 {"lane": "sonnet", "model": "claude-sonnet-5-5", "effort": "high", "status": "active"},
                 {"lane": "sonnet", "model": "claude-sonnet-5-6", "effort": "high", "status": "active"}]
         path = os.path.join(directory, "arms.json")
@@ -2383,7 +2383,7 @@ class MainTwoPartArmTests(unittest.TestCase):
             self.assertIn(" -e medium", opus)
             self.assertNotIn(" -m ", opus)
             gemini = lane.main_local_next("acme/shop", self.ENTRY, "unit-a", "gemini/low", self.BRIEF)
-            self.assertIn(" -m gemini-3.8-flash-low", gemini)
+            self.assertIn(" -m gemini-4-hydrogen-low", gemini)
             self.assertNotIn(" -e ", gemini)
             three = lane.main_local_next("acme/shop", self.ENTRY, "unit-a", "opus/claude-opus-5-5/medium", self.BRIEF)
             self.assertEqual(three, opus)

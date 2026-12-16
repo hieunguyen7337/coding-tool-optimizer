@@ -5,6 +5,8 @@ description: Weigh review findings by each reviewer arm's tier before applying t
 
 # Kit review
 
+The full manual is `~/.claude/usage-optimizer/POLICY.md`; open only its Reviewer policy and Explore (step 4) sections when you need more than this skill gives, never the whole file.
+
 Weigh findings. The tier decides the default, not the wording.
 
 1. `~/.claude/usage-optimizer/bin/lane-stats reviewers` gives each arm a tier (`--json` for one object, `--min-findings N` to change when live precision takes over).

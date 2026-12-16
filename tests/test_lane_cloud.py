@@ -212,6 +212,7 @@ class LaneCloudTests(unittest.TestCase):
             "LANE_NO_USAGE": "1",
             "LANE_NO_ETA": "1",
             "LANES_MEM_CHECK": "off",
+            "LANES_BRIEF_LINT": "off",
             "LANES_CLOUD_ANY_REMOTE": "1",
             "LANES_CLOUD_POLL": "0.05",
             "LANES_CLOUD_START_TIMEOUT": "2",

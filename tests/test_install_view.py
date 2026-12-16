@@ -124,7 +124,7 @@ class InstallViewTests(unittest.TestCase):
             self.assertTrue(os.path.lexists(os.path.join(self.home, ".local", "bin", tool)), tool)
 
         with open(os.path.join(self.claude, "CLAUDE.md"), encoding="utf-8") as stream:
-            self.assertIn("@~/.claude/usage-optimizer/POLICY.md", stream.read().splitlines())
+            self.assertIn("@~/.claude/usage-optimizer/ROOT.md", stream.read().splitlines())
         with open(os.path.join(self.prefix, "view-settings.applied.json"), encoding="utf-8") as stream:
             self.assertEqual(json.load(stream), {"verbose": False, "viewMode": "default", "tui": "fullscreen", "outputStyle": "Mobile"})
 

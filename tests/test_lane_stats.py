@@ -46,7 +46,7 @@ class LaneStatsTests(unittest.TestCase):
         self.catalog = {
             "lanes": {lane: {"model": model, "provider": provider} for lane, model, provider in (
                 ("luna", "luna", "codex"), ("sol", "sol", "codex"),
-                ("sonnet", "sonnet", "claude"), ("gemini", "gemini-3.8-flash-medium", "gemini"))},
+                ("sonnet", "sonnet", "claude"), ("gemini", "gemini-4-hydrogen-medium", "gemini"))},
             "providers": {"codex": {"scarcity": 0.3, "prior_plan": "prolite",
                                       "plan_scale": {"prolite": 1.0, "plus": 5.0}},
                           "claude": {"scarcity": 1.0}, "gemini": {"scarcity": 0.2}},
@@ -63,7 +63,7 @@ class LaneStatsTests(unittest.TestCase):
                      for lane, self_model, effort, cost, usable in (
                          ("luna", "luna", "medium", 0.1, 0.7), ("sol", "sol", "xhigh", 0.8, 0.8),
                          ("sonnet", "sonnet", "high", 0.1, 0.8),
-                         ("gemini", "gemini-3.8-flash-medium", "medium", 0.6, 0.5))]}
+                         ("gemini", "gemini-4-hydrogen-medium", "medium", 0.6, 0.5))]}
         self.save_catalog()
 
     def tearDown(self):
@@ -537,7 +537,7 @@ class LaneStatsTests(unittest.TestCase):
             self.add_run("gem-{}".format(index), lane="gemini", model="outside-catalog", effort="low",
                          started="2026-10-17T0{}:00:00Z".format(index), ended="2026-10-17T0{}:02:00Z".format(index),
                          usage=self.usage(10, 11, tokens=100))
-        self.add_run("gem-weight", lane="gemini", model="gemini-3.8-flash-medium", effort=None,
+        self.add_run("gem-weight", lane="gemini", model="gemini-4-hydrogen-medium", effort=None,
                      usage={"tokens": {"total": 50}})
         self.add_run("claude-weight", lane="sonnet", effort="high", usage={"list_usd": 2})
         self.assertEqual(self.context()["stats"][2]["tier"], "prior")
@@ -1052,7 +1052,7 @@ class LaneStatsTests(unittest.TestCase):
         for effort in (None, "max"):
             run = self.add_run("legacy-{}".format(effort), model="legacy-luna", effort=effort)
             self.add_review(run)
-        run = self.add_run("inferred", lane="gemini", model="gemini-3.8-flash-medium", effort=None)
+        run = self.add_run("inferred", lane="gemini", model="gemini-4-hydrogen-medium", effort=None)
         self.add_review(run)
         self.add_run("off-catalog", lane="sol", model="unknown-model", effort="max")
         result = json.loads(self.direct_cli("arms", "--json"))
@@ -1067,8 +1067,8 @@ class LaneStatsTests(unittest.TestCase):
         self.catalog["lanes"]["gemini"]["model"] = "gemini-default"
         self.save_catalog()
         result = self.run_cli("pick", "--class", "hard", "--exclude", "luna,sol,sonnet", "--no-usage", "--seed", "1")
-        self.assertIn("gemini medium (gemini-3.8-flash-medium)", result.stdout)
-        self.assertIn("-m gemini-3.8-flash-medium", result.stdout)
+        self.assertIn("gemini medium (gemini-4-hydrogen-medium)", result.stdout)
+        self.assertIn("-m gemini-4-hydrogen-medium", result.stdout)
 
     def test_discovery_reads_cache_and_only_invokes_agy_models(self):
         os.environ["CODEX_HOME"] = self.temp
@@ -1082,7 +1082,7 @@ class LaneStatsTests(unittest.TestCase):
         self.catalog["providers"]["codex"]["rate_card"] = {
             "sol": {"input": 50, "cached_input": 2.5, "output": 250},
             "brand-new-sol": {"input": 25, "cached_input": 1.25, "output": 125}}
-        agy = ("Fetching available models...\ngemini-3.8-flash-medium\tGemini 3.8 Flash (Medium)\n"
+        agy = ("Fetching available models...\ngemini-4-hydrogen-medium\tGemini 3.8 Flash (Medium)\n"
                "gemini-new-high\tGemini New (High)\nclaude-sonnet-4-6\tClaude Sonnet 4.6 (Thinking)\n")
         with mock.patch.object(stats.subprocess, "run", return_value=subprocess.CompletedProcess([], 0, agy)) as run:
             found = stats.discover_models(self.catalog)
@@ -1231,7 +1231,7 @@ class LaneStatsTests(unittest.TestCase):
         lines = result.stdout.splitlines()
         self.assertEqual(lines[0].split(), ["arm", "eta_min", "p80_min", "tier", "runs"])
         self.assertEqual([line.split()[0] for line in lines[2:]],
-                         ["luna/luna/medium", "gemini/gemini-3.8-flash-medium/medium", "sonnet/sonnet/high",
+                         ["luna/luna/medium", "gemini/gemini-4-hydrogen-medium/medium", "sonnet/sonnet/high",
                           "sol/sol/xhigh"])
         self.assertEqual(lines[2].split()[1:4], ["3.6", "8.3", "prior"])
         result = self.run_cli("eta", "--class", "mechanical", "--json")

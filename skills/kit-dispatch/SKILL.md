@@ -5,6 +5,8 @@ description: Hand one ready unit to a worker and record the review. Use when the
 
 # Kit dispatch
 
+The full manual is `~/.claude/usage-optimizer/POLICY.md`; open only its Explore, Routing, Briefs and Keep what already works sections when you need more than this skill gives, never the whole file.
+
 Hand one unit to one worker. You still read the diff and run the verifier.
 
 Write the brief in four parts first (the kit policy, Briefs). If any part is missing, the unit is not ready:

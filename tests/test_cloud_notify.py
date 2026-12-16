@@ -824,7 +824,7 @@ class KitReinstallTests(CloudNotifyTestCase):
             with open(os.path.join(prefix, name), "w", encoding="utf-8") as handle:
                 handle.write("x\n")
         with open(os.path.join(self.home, ".claude", "CLAUDE.md"), "w", encoding="utf-8") as handle:
-            handle.write("@~/.claude/usage-optimizer/POLICY.md\n")
+            handle.write("@~/.claude/usage-optimizer/ROOT.md\n")
 
     def test_existing_prefix_does_nothing(self):
         self.publish_kit(self.GOOD)

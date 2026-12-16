@@ -1135,7 +1135,7 @@ class SummaryTests(BenchCase):
                                      "arms": [
             {"lane": "luna", "model": "gpt-6-luna", "effort": "high", "status": "active", "classes": ["review"]},
             {"lane": "haiku", "model": "claude-haiku-5-5", "effort": "high", "status": "active", "classes": ["review"]},
-            {"lane": "gemini", "model": "gemini-3.8-flash-low", "effort": "low", "status": "active", "classes": ["mechanical"]},
+            {"lane": "gemini", "model": "gemini-4-hydrogen-low", "effort": "low", "status": "active", "classes": ["mechanical"]},
             {"lane": "sol", "model": "gpt-6.1-sol", "effort": "max", "status": "retired", "classes": [],
              "reason": "no gain over xhigh"},
             {"lane": "luna", "model": "gpt-5.6-luna", "effort": "*", "status": "manual", "classes": [],
@@ -1195,7 +1195,7 @@ class SummaryTests(BenchCase):
     def test_catalog_only_arms_are_not_run_and_keep_their_public_numbers(self):
         _, report, _ = self.summarise()
         rows = self.rows(report)
-        gemini = rows[("gemini", "gemini-3.8-flash-low", "low", "not run")]
+        gemini = rows[("gemini", "gemini-4-hydrogen-low", "low", "not run")]
         self.assertEqual((gemini["reps"], gemini["items_run"], gemini["recall"], gemini["tokens_per_item"]), (0, 0, None, None))
         self.assertEqual(gemini["public"]["aa_ii_score"]["value"], 12.0)
         self.assertEqual(gemini["public"]["aa_cai_tb4_pct"]["value"], 7.25)
@@ -1250,13 +1250,13 @@ class SummaryTests(BenchCase):
         self.assertEqual([(r["lane"], r["model"], r["effort"]) for r in report["rows"]], [
             ("opus", "claude-fable-5-1", "max"), ("haiku", "claude-haiku-5-5", "high"),
             ("luna", "gpt-5.6-luna", "*"), ("luna", "gpt-6-luna", "high"), ("sol", "gpt-6.1-sol", "max"),
-            ("gemini", "gemini-3.8-flash-low", "low")])
+            ("gemini", "gemini-4-hydrogen-low", "low")])
         markdown = read_text(os.path.join(first, "by-arm.md"))
         self.assertIn("Capability is this suite's review recall and precision; usage is what one item cost in the "
                       "provider's weekly window. Public columns are Artificial Analysis numbers from `public.json`.", markdown)
         self.assertIn("## Capability", markdown)
         self.assertIn("## Usage", markdown)
-        self.assertIn("| gemini | gemini-3.8-flash-low | low | active | not run | n/a |", markdown)
+        self.assertIn("| gemini | gemini-4-hydrogen-low | low | active | not run | n/a |", markdown)
         self.assertIn("| luna | gpt-6-luna | high | active | 2 | 0.50 [", markdown)
 
 

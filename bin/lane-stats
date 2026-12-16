@@ -2787,6 +2787,17 @@ def pick(args):
     for provider, plan in plan_skipped_for_class(context, catalog, args.class_name, set(split_lane_list(include_text))):
         if not args.json:
             print("pick: {}: {} plan, explore.skip_plans".format(provider, plan), file=sys.stderr)
+    if rows and not model_check_off():
+        listed = cached_cli_models(sorted({row["provider"] for row in rows}), context["now"])
+        gone = {id(arm) for arm in gone_arms(catalog, listed)}
+        said = set()
+        for row in rows:
+            if id(row["entry"]) in gone and row["entry"]["model"] not in said:
+                said.add(row["entry"]["model"])
+                if not args.json:
+                    print("pick: {} {}: the CLI no longer lists this model".format(
+                        row["entry"]["lane"], row["entry"]["model"]), file=sys.stderr)
+        rows = [row for row in rows if id(row["entry"]) not in gone]
     uninstalled = {provider: cli for provider, cli in context.get("uninstalled", {}).items()
                    if any(arm["status"] == "active" and args.class_name in arm["classes"]
                           and catalog["lanes"][arm["lane"]]["provider"] == provider for arm in catalog["arms"])}
@@ -2895,36 +2906,131 @@ def recommend(args):
     return 0
 
 
-def discover_models(catalog):
-    models = []
+def codex_cache_models():
+    """[(slug, visible, efforts, note)] from Codex's models_cache.json, or None when it cannot be read."""
     path = os.path.join(os.path.expanduser(os.environ.get("CODEX_HOME", "~/.codex")), "models_cache.json")
     try:
         with open(path, "r", encoding="utf-8") as stream:
             cache = json.load(stream)
-        if isinstance(cache, dict) and isinstance(cache.get("models"), list):
-            for item in cache["models"]:
-                # Hidden entries (codex-auto-review, gpt-reserve) serve Codex itself; nothing routes work to them.
-                if (not isinstance(item, dict) or not isinstance(item.get("slug"), str) or not item["slug"]
-                        or item.get("visibility") == "hide"):
-                    continue
-                levels = item.get("supported_reasoning_levels")
-                efforts = {level.get("effort") for level in levels if isinstance(level, dict)} if isinstance(
-                    levels, list) else set()
-                note = item.get("description") if isinstance(item.get("description"), str) else None
-                models.append(("codex", item["slug"], efforts, note))
     except (OSError, ValueError):
-        pass
+        return None
+    if not (isinstance(cache, dict) and isinstance(cache.get("models"), list)):
+        return None
+    found = []
+    for item in cache["models"]:
+        if not isinstance(item, dict) or not isinstance(item.get("slug"), str) or not item["slug"]:
+            continue
+        levels = item.get("supported_reasoning_levels")
+        efforts = {level.get("effort") for level in levels if isinstance(level, dict)} if isinstance(
+            levels, list) else set()
+        note = item.get("description") if isinstance(item.get("description"), str) else None
+        # Hidden entries (codex-auto-review, gpt-reserve) serve Codex itself; nothing routes work to them.
+        found.append((item["slug"], item.get("visibility") != "hide", efforts, note))
+    return found
+
+
+def agy_models():
+    """The model ids `agy models` prints, or None when it failed (no agy, a timeout, a non-zero exit)."""
     try:
         result = subprocess.run(["agy", "models"], stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                                 text=True, encoding="utf-8", timeout=20, check=False)
-        if result.returncode == 0:
-            # agy prints "<id>\t<display name>": the id is the model, and a line with spaces in it is not one.
-            for line in result.stdout.splitlines():
-                model = line.split("\t", 1)[0].strip()
-                if model and not any(char.isspace() for char in model):
-                    models.append(("gemini", model, set(), None))
     except (OSError, subprocess.TimeoutExpired, ValueError):
-        pass
+        return None
+    if result.returncode != 0:
+        return None
+    found = []
+    # agy prints "<id>\t<display name>": the id is the model, and a line with spaces in it is not one.
+    for line in result.stdout.splitlines():
+        model = line.split("\t", 1)[0].strip()
+        if model and not any(char.isspace() for char in model):
+            found.append(model)
+    return found
+
+
+def grok_models():
+    """The models `grok models` lists, or None when it failed or the CLI is not signed in (the list is partial then)."""
+    try:
+        result = subprocess.run(["grok", "models"], stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                text=True, encoding="utf-8", timeout=20, check=False)
+    except (OSError, subprocess.TimeoutExpired, ValueError):
+        return None
+    lines = result.stdout.splitlines()
+    if result.returncode != 0 or "not authenticated" in result.stdout.lower() or "Available models:" not in lines:
+        return None
+    found = []
+    for line in lines[lines.index("Available models:") + 1:]:
+        words = line.replace("*", " ").split()
+        if words and line[:1].isspace():
+            found.append(words[0])
+    return found
+
+
+def read_cli_models(providers):
+    """{provider: set of the models its CLI lists}, for the providers whose list was read.
+
+    A failed or empty read leaves the provider out: it is never taken for a CLI that lists no models."""
+    readers = {"codex": lambda: [slug for slug, _, _, _ in codex_cache_models() or []],
+               "gemini": agy_models, "grok": grok_models}
+    found = {}
+    for provider in sorted(set(providers) & set(readers)):
+        listed = readers[provider]()
+        if listed:
+            found[provider] = set(listed)
+    return found
+
+
+CLI_MODELS_MAX_AGE_H = 24
+
+
+def model_check_off():
+    return any(os.environ.get(name, "").strip().lower() in ("off", "0", "false", "no")
+               for name in ("LANES_MODEL_CHECK", "LANES_CLI_CHECK"))
+
+
+def cached_cli_models(providers, now, refresh=True):
+    """{provider: set} from state/cli-models.json; a provider's entry is read again when missing or over 24 h old."""
+    path = os.path.join(state_dir(), "cli-models.json")
+    try:
+        with open(path, "r", encoding="utf-8") as stream:
+            cache = json.load(stream)
+    except (OSError, ValueError):
+        cache = {}
+    if not isinstance(cache, dict):
+        cache = {}
+
+    def fresh(entry):
+        read_at = parse_time(entry.get("read_at")) if isinstance(entry, dict) else None
+        return read_at is not None and 0 <= (now - read_at).total_seconds() < CLI_MODELS_MAX_AGE_H * 3600
+
+    stale = [provider for provider in providers if not fresh(cache.get(provider))]
+    if stale and refresh:
+        read = read_cli_models(stale)
+        for provider, models in read.items():
+            cache[provider] = {"read_at": now.isoformat(timespec="seconds").replace("+00:00", "Z"),
+                               "models": sorted(models)}
+        if read:
+            try:
+                write_json(path, cache)
+            except OSError:
+                pass
+    found = {}
+    for provider in providers:
+        entry = cache.get(provider)
+        if isinstance(entry, dict) and isinstance(entry.get("models"), list) and entry["models"]:
+            found[provider] = {model for model in entry["models"] if isinstance(model, str)}
+    return found
+
+
+def gone_arms(catalog, listed):
+    """The active or manual catalog arms whose provider's CLI was read and no longer lists their model."""
+    return [arm for arm in catalog["arms"] if arm["status"] in ("active", "manual")
+            and arm["model"] not in listed.get(catalog["lanes"][arm["lane"]]["provider"], {arm["model"]})]
+
+
+def discover_models(catalog):
+    models = [("codex", slug, efforts, note) for slug, visible, efforts, note in codex_cache_models() or []
+              if visible]
+    models += [("gemini", model, set(), None) for model in agy_models() or []]
     known = {arm["model"] for arm in catalog["arms"]}
     rate_card = catalog["providers"].get("codex", {}).get("rate_card") or {}
     discovered, seen = [], set()
@@ -2980,9 +3086,17 @@ def arms(args):
                    for identity, count in sorted(context["off_catalog"].items(), key=lambda item: tuple(
                        str(value or "") for value in item[0]))]
     discovered = discover_models(context["catalog"]) if args.discover else []
+    gone = []
+    if args.discover and not model_check_off():
+        catalog = context["catalog"]
+        listed = read_cli_models({catalog["lanes"][arm["lane"]]["provider"] for arm in catalog["arms"]})
+        gone = [{"provider": catalog["lanes"][arm["lane"]]["provider"], "lane": arm["lane"], "model": arm["model"],
+                 "effort": arm["effort"], "status": arm["status"]} for arm in gone_arms(catalog, listed)]
     if args.json:
-        print(json.dumps({"arms": rows, "off_catalog": off_catalog, "new": discovered},
-                         ensure_ascii=False, allow_nan=False))
+        payload = {"arms": rows, "off_catalog": off_catalog, "new": discovered}
+        if args.discover:
+            payload["gone"] = gone
+        print(json.dumps(payload, ensure_ascii=False, allow_nan=False))
     else:
         print("arm  status  classes  weight  reviewed  last run  pts/run  tier")
         for row, stat in zip(rows, context["stats"]):
@@ -3005,6 +3119,9 @@ def arms(args):
                 if row.get("priced") is False:
                     line += "  no rate card price: lane cannot measure its credits until the kit's arms.json has one"
             print(line)
+        for row in gone:
+            print("gone: {} {} {} {} ({})  the CLI no longer lists this model; pick skips the arm".format(
+                row["provider"], row["lane"], row["model"], row["effort"], row["status"]))
     return 0
 
 
